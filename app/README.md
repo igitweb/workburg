@@ -120,6 +120,14 @@ Variables opcionales:
   - La pantalla 🔑 activa una clave. El proveedor se cambia en `product.js` (`licenseProvider`): hoy es `none`, sin venta abierta; `mock` sirve para las pruebas.
   - Para conectar Lemon Squeezy, Gumroad u otro, basta agregar un proveedor con `activate` y `validate`.
   - Una clave activada sigue valiendo 14 días sin internet.
+- **🔌 Conecta tu cuenta de Claude** (`src/main/claudeCli.js`, `ui/claudeLogin.js`):
+  - Al empezar el onboarding, Office revisa si hay sesión con `claude auth status`. Si ya la hay, el paso ni aparece.
+  - Si no, un botón corre `claude auth login`: se abre la página de Anthropic y Office espera solo hasta que se inicia sesión.
+  - Hay una caja por si la página da un código; los avisos de Claude Code salen en español.
+  - También sirve una cuenta de Anthropic Console (API), y hay un enlace para crear cuenta.
+  - Si una ciudad existente pierde la sesión, aparece la misma pantalla al abrir, con «Lo hago después».
+  - Usa el Claude Code que Office trae adentro: no hay que instalar nada más.
+  - ⚠️ Interruptor `guidedLogin` en `product.js` (`OFFICE_GUIDED_LOGIN=0`): hay que validarlo con Anthropic antes de vender.
 - **Instaladores** (electron-builder):
   - `npm run dist:mac`, `dist:win` y `dist:linux` generan `.dmg`, instalador `.exe` (NSIS), AppImage y `.deb` en `app/release/`.
   - El flujo `.github/workflows/installers.yml` los construye en los 3 sistemas: a mano desde Actions, o al subir un tag `v*`.
@@ -164,6 +172,8 @@ Desde la fase 4, la autoprueba también llena una pizarra y se la manda a un age
 `OFFICE_SELFTEST=product` (fase 6, sin agentes; con `OFFICE_LICENSE_PROVIDER=mock`) manda a los agentes al parque y llena una sugerencia. También deja vencer la prueba, comprueba que bloquea el chat y activa una clave de prueba. Resultado (2026-12-15): 5 agentes en el parque, URL del issue correcta, chat bloqueado, clave mala rechazada y licencia activa. `OFFICE_SELFTEST=ping` le manda un mensaje corto al alcalde. Se corrió desde la app empacada (`release/mac-arm64`) y contestó «pong»: el `.app` sí arranca Claude Code.
 
 `OFFICE_SELFTEST=catalog` (fase 5, sin agentes) pone los 6 modelos de edificio y la decoración nueva, y edita personajes con accesorios. También decora una oficina (sofá, planta, tele, librero movido, piso y muros) y exporta una plantilla de sprites. Luego repinta una pieza y carga el paquete. Resultado (2026-12-15): 6 modelos, 8 muebles y colores guardados, y 28 piezas exportadas y cargadas.
+
+`OFFICE_SELFTEST=login` prueba el inicio de sesión con una carpeta de configuración vacía (`CLAUDE_CONFIG_DIR`) y `BROWSER=/usr/bin/true`, así que nunca toca la sesión ni el navegador reales. Resultado (2026-12-15): aparece la pantalla, sale el enlace de Anthropic, un código incompleto muestra el aviso en español y «Cancelar» regresa. Con `OFFICE_SELFTEST_SIGNED_IN=1` y la sesión real, el paso no aparece.
 
 `OFFICE_SELFTEST=general` corre una junta general desde la alcaldía con dos edificios (IGITWEB y Taller). Cada oficina tiene que crear su archivo. Resultado (2026-12-15): `general-a.txt` = «uno» y `general-b.txt` = «dos», con los mensajeros en la ciudad y el resumen de la alcaldesa con los dos reportes.
 

@@ -41,7 +41,7 @@ const CLI_TOOLS = [
 // When Office is started from inside a Claude Code session (a terminal in the
 // desktop app, for instance), that session's variables would leak into the
 // agents and change their tools or even where requests go. Drop them.
-function cleanEnvironment() {
+export function cleanEnvironment() {
   const env = {};
   const launchedFromClaude = Boolean(process.env.CLAUDECODE);
   for (const [key, value] of Object.entries(process.env)) {

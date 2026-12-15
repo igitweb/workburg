@@ -3,6 +3,7 @@
 import { CHARACTER_CATALOG, EXTRAS, FACIAL_HAIR, GLASSES, HAIR_STYLES, drawCharacterOnCanvas, randomBody } from '../characters.js';
 import { closeModal, dialogBox, h, openModal, toast } from './dom.js';
 import { BUILDING_COLORS, BUILDING_MODELS } from '../iso/buildings.js';
+import { ensureClaudeSession } from './claudeLogin.js';
 
 // Building model and color, from the catalog.
 export function buildingStylePicker({ model = 'tower', color = BUILDING_COLORS[0] } = {}) {
@@ -120,8 +121,21 @@ export function runOnboarding(onDone) {
         { class: 'onboarding' },
         h('h1', { class: 'title-logo' }, 'OFFICE', h('small', { class: 'logo-by' }, 'by igitweb')),
         h('p', {}, 'Tu Claude Code, convertido en una ciudad. Cada edificio es una empresa o un proyecto grande, y cada oficina es un proyecto con su propio agente.'),
-        h('p', { class: 'muted' }, 'Office usa el Claude Code que ya tienes en tu computadora. No te pide iniciar sesión.'),
-        h('button', { class: 'pixel-btn primary', 'data-test': 'onboarding-start', onclick: stepName }, 'Empezar'),
+        h('p', { class: 'muted' }, 'Office trabaja con tu propia cuenta de Claude. Si ya usas Claude Code, no tienes que hacer nada más.'),
+        h(
+          'button',
+          {
+            class: 'pixel-btn primary',
+            'data-test': 'onboarding-start',
+            onclick: async (event) => {
+              event.target.disabled = true;
+              const info = await window.office.productInfo();
+              await ensureClaudeSession({ guided: info.guidedLogin });
+              stepName();
+            },
+          },
+          'Empezar',
+        ),
       ),
       { testId: 'onboarding' },
     );

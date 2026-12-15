@@ -41,6 +41,41 @@ export async function runSelfTest({ window, getCity }) {
     }
   };
 
+  // OFFICE_SELFTEST=login: onboarding with Claude signed out. Run with
+  // CLAUDE_CONFIG_DIR set to an empty folder and BROWSER=/usr/bin/true, so the
+  // real session and the real browser are never touched.
+  if (process.env.OFFICE_SELFTEST === 'login') {
+    try {
+      await waitFor('window.__officeReady === true');
+      const result = {};
+      await click('[data-test=onboarding-start]');
+      if (process.env.OFFICE_SELFTEST_SIGNED_IN) {
+        // Signed in already: the connect step must not show up.
+        await waitFor(`!!document.querySelector('[data-test=assistant-name]')`, 20000);
+        console.log('LOGIN', JSON.stringify({ skipped: true, connectShown: await js(`!!document.querySelector('[data-test=claude-connect]')`) }));
+        return;
+      }
+      await waitFor(`!!document.querySelector('[data-test=claude-login]')`);
+      await shot('l-1-connect');
+      await click('[data-test=claude-login]');
+      await waitFor(`!!document.querySelector('[data-test=claude-reopen]')`, 20000);
+      await shot('l-2-waiting');
+      result.waiting = await js(`!!document.querySelector('[data-test=claude-waiting]')`);
+      await fill('[data-test=claude-code]', 'codigo-falso');
+      await click('[data-test=claude-code-send]');
+      // A wrong code: Claude Code says so and keeps waiting; the screen shows it.
+      await waitFor(`!!document.querySelector('[data-test=claude-message]')`, 30000);
+      result.message = await js(`document.querySelector('[data-test=claude-message]').textContent`);
+      await shot('l-3-after-bad-code');
+      await click('[data-test=claude-cancel]');
+      result.backToChoose = await js(`!!document.querySelector('[data-test=claude-login]')`);
+      console.log('LOGIN', JSON.stringify(result));
+    } catch (error) {
+      console.log('LOGIN TEST FAILED:', error.stack ?? error);
+    }
+    return;
+  }
+
   // OFFICE_SELFTEST=general: a general meeting from the town hall with two
   // buildings (run on the city a full test left, with OFFICE_SELFTEST_FOLDER).
   // Each building's office must create its own file.

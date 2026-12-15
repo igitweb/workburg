@@ -88,6 +88,7 @@ Linux, macOS y Windows.
   - `canUseTool` muestra el diálogo de permiso dentro del juego. `AskUserQuestion` y los modos de permiso (`default`, `acceptEdits`, `plan`) tienen su equivalente en la UI.
   - Cada agente guarda su identidad (nombre, cuerpo, carpeta y `session_id`) para retomar conversaciones.
 - **Requisito de instalación:** que el usuario tenga Claude Code con sesión iniciada, ya sea de terminal o de escritorio. El SDK trae su propio ejecutable de Claude Code y usa la sesión que ya existe en la computadora. *Comprobado en Mac (fase 0):* aquí solo está la app de escritorio, sin `claude` en la terminal, y funcionó sin pedir login. Falta comprobarlo en Windows y Linux.
+- **Inicio de sesión guiado** (2026-12-15, decisión de Carlos): si no hay sesión de Claude, el onboarding ofrece «Conecta tu cuenta de Claude». Office corre el `claude auth login` oficial del Claude Code que trae adentro. El navegador abre la página de Anthropic y Office espera hasta que exista la sesión, sin ver la contraseña. No hace falta instalar Claude Code aparte. Se apaga con `OFFICE_GUIDED_LOGIN=0` (en `product.js`); entonces solo explica cómo iniciar sesión. ⚠️ Antes de vender, hay que confirmar con Anthropic que una app de terceros puede lanzar este login (ver «Modelo de negocio»).
 - **Shell de escritorio: Electron** *(propuesta)*. El SDK es Node, así que Electron lo corre directo en Linux, macOS y Windows. Tauri es más ligero, pero obligaría a empaquetar Node aparte.
 - **Render: PixiJS** *(propuesta)* para la ciudad isométrica en pixel art.
 

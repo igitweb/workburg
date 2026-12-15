@@ -9,6 +9,7 @@ import { Decorator } from './ui/decorator.js';
 import { ParkLife } from './iso/parklife.js';
 import { openFeedback } from './ui/feedback.js';
 import { licenseChip, openLicense } from './ui/license.js';
+import { ensureClaudeSession } from './ui/claudeLogin.js';
 import { defaultLayout } from './iso/rooms.js';
 import { activatePack, activePackId, exportTemplate } from './iso/packs.js';
 import { ChatStore, renderChat } from './ui/chat.js';
@@ -662,6 +663,12 @@ async function start() {
     });
   } else {
     renderScene();
+    // An existing city whose Claude session is gone (expired or signed out).
+    window.office.claudeAuthStatus().then(async (status) => {
+      if (status.loggedIn) return;
+      const info = await window.office.productInfo();
+      ensureClaudeSession({ guided: info.guidedLogin, onSkip: closeModal }).then(closeModal);
+    });
   }
   window.__officeReady = true;
 }

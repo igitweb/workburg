@@ -8,6 +8,7 @@ import { AgentManager } from './agents.js';
 import { addAsset, assetPath, loadBoard, saveBoard } from './boards.js';
 import { listPacks, packFile, writePack } from './packs.js';
 import { PRODUCT, feedbackUrl, systemInfo } from './product.js';
+import { authStatus, cancelLogin, sendLoginCode, startLogin } from './claudeCli.js';
 import { activateLicense, canUseAgents, licenseStatus, refreshLicense, removeLicense } from './license.js';
 import { absolutePath, listFolder, previewFile } from './files.js';
 import { isFolderTrusted, trustFolder } from './trust.js';
@@ -175,7 +176,16 @@ const handlers = {
   'board:asset': (_e, { key, name, data }) => addAsset(key, { name, data }),
   'board:list-files': (_e, { key, path: relativePath }) => listFolder(folderForKey(key), relativePath),
   // Suggestions: opens GitHub with the issue ready; the user posts it.
-  'product:info': () => ({ ...systemInfo(), feedbackRepo: PRODUCT.feedbackRepo }),
+  'product:info': () => ({ ...systemInfo(), feedbackRepo: PRODUCT.feedbackRepo, guidedLogin: PRODUCT.guidedLogin }),
+  // Claude sign-in (the bundled Claude Code's own login).
+  'claude:auth-status': () => authStatus(),
+  'claude:login-start': (event, { mode }) => {
+    if (!PRODUCT.guidedLogin) return false;
+    startLogin(mode, (data) => !event.sender.isDestroyed() && event.sender.send('claude:login-event', data));
+    return true;
+  },
+  'claude:login-code': (_e, { code }) => sendLoginCode(code),
+  'claude:login-cancel': () => cancelLogin(),
   'feedback:send': (_e, data) => {
     const url = feedbackUrl(data);
     if (!process.env.OFFICE_SELFTEST) shell.openExternal(url);
@@ -248,6 +258,8 @@ app.on('web-contents-created', (_event, contents) => {
     });
   }
 });
+
+app.on('will-quit', () => cancelLogin());
 
 app.on('window-all-closed', () => {
   agents.closeAll();

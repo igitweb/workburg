@@ -10,6 +10,11 @@ export const PRODUCT = {
   // License provider (see license.js): 'none' until the sales channel is decided.
   licenseProvider: process.env.OFFICE_LICENSE_PROVIDER ?? 'none',
   buyUrl: process.env.OFFICE_BUY_URL ?? null,
+  // Guided sign-in: when Claude has no session, onboarding offers to run the
+  // official `claude auth login`. ⚠️ Confirm with Anthropic that a third-party
+  // app may start this login before selling Office; turn it off with
+  // OFFICE_GUIDED_LOGIN=0 (the user then signs in with Claude Code themselves).
+  guidedLogin: process.env.OFFICE_GUIDED_LOGIN !== '0',
 };
 
 export function systemInfo() {
