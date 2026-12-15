@@ -41,19 +41,48 @@ export async function runSelfTest({ window, getCity }) {
     }
   };
 
-  // OFFICE_SELFTEST=scenes: no agents, just screenshots of an existing city (OFFICE_HOME).
+  // OFFICE_SELFTEST=scenes: no agents. Screenshots of an existing city (OFFICE_HOME)
+  // in every skin, plus a pass through build mode.
   if (process.env.OFFICE_SELFTEST === 'scenes') {
     await waitFor('window.__officeReady === true');
     const c = getCity();
     const building = c.buildings[0];
-    await js(`window.__officeTest.navigate({ type: 'meeting', buildingId: ${JSON.stringify(building.id)} })`);
-    await shot('scene-meeting');
-    await js(`window.__officeTest.openChat(${JSON.stringify(building.director.id)})`);
-    await waitFor(`!!document.querySelector('[data-test=chat-log]')`);
+    const office = building.offices[0];
+    const t = 'window.__officeTest';
+    for (const skinId of ['cozy', 'soft', 'retro', 'sticker']) {
+      await js(`${t}.applySkin('${skinId}')`);
+      await js(`${t}.navigate({ type: 'city' })`);
+      await shot(`skin-${skinId}-1-city`);
+      await js(`${t}.navigate({ type: 'building', buildingId: ${JSON.stringify(building.id)} })`);
+      await shot(`skin-${skinId}-2-building`);
+      await js(`${t}.navigate({ type: 'office', officeId: ${JSON.stringify(office.id)} })`);
+      await shot(`skin-${skinId}-3-office`);
+      await js(`${t}.navigate({ type: 'meeting', buildingId: ${JSON.stringify(building.id)} })`);
+      await shot(`skin-${skinId}-4-meeting`);
+      await js(`${t}.navigate({ type: 'hall' })`);
+      await shot(`skin-${skinId}-5-hall`);
+    }
+    await js(`${t}.applySkin('cozy')`);
+    await js(`${t}.navigate({ type: 'city' })`);
+    await js(`${t}.enterBuildMode('road')`);
+    await js(`${t}.paintRoad([{x:11,y:4},{x:12,y:4},{x:13,y:4},{x:13,y:5},{x:13,y:6},{x:13,y:7}])`);
+    await js(`${t}.builder.setTool('fountain')`);
+    await js(`${t}.buildAt(12, 5)`);
+    await js(`${t}.builder.setTool('flowers')`);
+    await js(`${t}.buildAt(12, 3)`);
+    await js(`${t}.builder.setTool('park')`);
+    await js(`${t}.buildAt(14, 5)`);
+    await js(`${t}.builder.setTool('move')`);
+    await js(`${t}.buildAt(${building.tile.x}, ${building.tile.y})`);
+    await js(`${t}.buildAt(12, 7)`);
+    await js(`${t}.builder.setTool('building')`);
+    await shot('build-1-mode');
+    const after = getCity();
+    console.log(JSON.stringify({ roads: after.map.roads.length, decor: after.map.decor.slice(-3), buildingTile: after.buildings[0].tile, skin: after.settings.skin }));
+    await js(`document.querySelector('[data-test=build-done]').click()`);
+    await js(`${t}.walkToFirstBuilding()`);
     await sleep(1500);
-    await shot('scene-director-chat');
-    await js(`window.__officeTest.navigate({ type: 'hall' })`);
-    await shot('scene-hall');
+    await shot('build-2-messenger');
     return;
   }
 
@@ -213,6 +242,46 @@ export async function runSelfTest({ window, getCity }) {
       await js(`window.__officeTest.tap('hall')`);
       await waitFor(`window.__officeTest.state.view.type === 'hall'`);
       await shot('11-hall');
+    });
+    await step('build mode', async () => {
+      const t = 'window.__officeTest';
+      await click('[data-test=crumb-city]');
+      await click('[data-test=build-mode]');
+      await waitFor(`!!document.querySelector('[data-test=buildbar]')`);
+      const before = getCity().map.roads.length;
+      await js(`${t}.paintRoad([{x:11,y:6},{x:12,y:6},{x:13,y:6}])`);
+      if (getCity().map.roads.length !== before + 3) throw new Error('roads were not added');
+      await click('[data-test=tool-fountain]');
+      await js(`${t}.buildAt(12, 7)`);
+      if (!getCity().map.decor.some((d) => d.type === 'fountain' && d.x === 12 && d.y === 7)) throw new Error('fountain missing');
+      // A second building on a chosen plot, through the real form.
+      await click('[data-test=tool-building]');
+      await js(`${t}.buildAt(12, 5)`);
+      await waitFor(`!!document.querySelector('[data-test=building-name]')`);
+      await fill('[data-test=building-name]', 'Laboratorio');
+      await click('[data-test=choose-folder]');
+      await waitFor(`document.querySelector('[data-test=folder-path]').textContent.includes('/')`);
+      await click('[data-test=submit]');
+      await waitFor(`window.__officeTest.state.view.type === 'building'`);
+      const lab = getCity().buildings.find((b) => b.name === 'Laboratorio');
+      if (!lab || lab.tile.x !== 12 || lab.tile.y !== 5) throw new Error('building not on the chosen plot');
+      await click('[data-test=crumb-city]');
+      await click('[data-test=build-mode]');
+      await click('[data-test=tool-move]');
+      await js(`${t}.buildAt(12, 5)`);
+      await js(`${t}.buildAt(13, 7)`);
+      const moved = getCity().buildings.find((b) => b.name === 'Laboratorio');
+      if (moved.tile.x !== 13 || moved.tile.y !== 7) throw new Error('building did not move');
+      await shot('21-build-mode');
+      await click('[data-test=build-done]');
+    });
+    await step('skins', async () => {
+      for (const id of ['soft', 'retro', 'sticker', 'cozy']) {
+        await js(`(() => { const s = document.querySelector('[data-test=skin-select]'); s.value = '${id}'; s.dispatchEvent(new Event('change')); })()`);
+        await sleep(300);
+        await shot(`22-skin-${id}`);
+      }
+      if (getCity().settings.skin !== 'cozy') throw new Error('skin was not saved');
     });
   } catch {}
 

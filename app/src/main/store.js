@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { ensureMap } from './cityMap.js';
 
 export const dataDir = process.env.OFFICE_HOME || path.join(os.homedir(), '.office');
 const cityFile = path.join(dataDir, 'city.json');
@@ -13,7 +14,9 @@ const BUILDING_COLORS = ['#e07a5f', '#3d85c6', '#81b29a', '#9b5de5', '#f2a541', 
 const OFFICE_COLORS = ['#f6bd60', '#84a59d', '#f28482', '#90be6d', '#a2d2ff', '#cdb4db', '#ffafcc', '#bde0fe'];
 
 function emptyCity() {
-  return { version: 1, assistant: null, buildings: [], sessions: {}, tasks: {} };
+  const city = { version: 1, assistant: null, buildings: [], sessions: {}, tasks: {} };
+  ensureMap(city);
+  return city;
 }
 
 // Body for directors of buildings made before directors existed (phase 1 data).
@@ -32,6 +35,7 @@ export function loadCity() {
     return emptyCity();
   }
   for (const building of city.buildings) building.director ??= newDirector();
+  ensureMap(city);
   return city;
 }
 
@@ -49,16 +53,6 @@ export function readCustomTheme() {
   } catch {
     return '';
   }
-}
-
-// Plots for buildings, in order, around the town hall at (5,5).
-const PLOTS = [
-  [2, 8], [8, 2], [8, 8], [1, 5], [9, 5], [5, 9], [2, 2], [5, 1], [1, 9], [9, 1], [9, 9], [1, 1],
-];
-
-export function freePlots(city) {
-  const used = new Set(city.buildings.map((b) => `${b.tile.x},${b.tile.y}`));
-  return PLOTS.filter(([x, y]) => !used.has(`${x},${y}`)).map(([x, y]) => ({ x, y }));
 }
 
 export function createAssistant(city, { name, body }) {

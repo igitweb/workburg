@@ -1,7 +1,10 @@
 // Office renderer: app state, navigation between city, building and office,
 // and the side panel (chat, board, file cabinet).
 import { MEETING_SPOT, SceneManager, buildBuilding, buildCity, buildOffice, floorsOf, officeSpot } from './iso/scenes.js';
+import { freePlots, mapBounds } from '../main/cityMap.js';
+import { SKIN_LIST, setSkin, skin } from './iso/skins.js';
 import { renderBoard } from './ui/board.js';
+import { Builder, streetPath } from './ui/builder.js';
 import { ChatStore, renderChat } from './ui/chat.js';
 import { closeModal, h, toast } from './ui/dom.js';
 import { renderFiles } from './ui/files.js';
@@ -32,10 +35,14 @@ function renderScene() {
   const view = state.view;
   if (view.type === 'city') {
     scenes.show((world) =>
-      buildCity(world, { city: city(), freePlots: state.snapshot.freePlots, status }, {
+      buildCity(world, {
+        city: city(),
+        bounds: mapBounds(city(), builder.active ? 3 : 1),
+        status,
+        build: builder.active ? { tool: builder.tool, freePlots: freePlots(city()) } : null,
+      }, {
         openHall: () => navigate({ type: 'hall' }),
         openBuilding: (id) => navigate({ type: 'building', buildingId: id }),
-        buildOnPlot: () => openBuildingForm(),
       }), { key: 'city' });
   } else if (view.type === 'building') {
     const building = findBuilding(view.buildingId);
@@ -108,6 +115,7 @@ function conveneMeeting(agentId, { title, intro, team, scope }) {
 }
 
 function navigate(view) {
+  if (builder.active && view.type !== 'city') builder.exit();
   state.view = view;
   closePanel();
   renderScene();
@@ -191,7 +199,9 @@ function renderHud() {
       'div',
       { class: 'hud-right' },
       ...extra,
-      view.type === 'city' ? h('button', { class: 'pixel-btn small', 'data-test': 'build-button', onclick: openBuildingForm }, '+ Construir edificio') : null,
+      skinSelect(),
+      view.type === 'city' && !builder.active ? h('button', { class: 'pixel-btn small', 'data-test': 'build-mode', onclick: () => enterBuildMode('road') }, '🏗 Construir') : null,
+      view.type === 'city' && !builder.active ? h('button', { class: 'pixel-btn small', 'data-test': 'build-button', onclick: () => enterBuildMode('building') }, '+ Edificio') : null,
       assistant ? h('button', { class: 'pixel-btn small', 'data-test': 'talk-mayor', onclick: () => openChat('mayor') }, `💬 ${assistant.name}`) : null,
     ),
   );
@@ -293,10 +303,50 @@ async function openPanel(target) {
 }
 
 // ---------- Forms ----------
-function openBuildingForm() {
-  if (!state.snapshot.freePlots.length) return toast('Ya no hay terrenos libres en la ciudad.', 'warn');
+// ---------- Build mode and skins ----------
+const builder = new Builder({
+  scenes,
+  getCity: () => city(),
+  applySnapshot: (snapshot) => {
+    state.snapshot = { ...state.snapshot, ...snapshot };
+    renderScene();
+  },
+  onPlaceBuilding: (tile) => openBuildingForm(tile),
+  onExit: () => renderScene(),
+});
+
+function enterBuildMode(tool) {
+  if (state.view.type !== 'city') navigate({ type: 'city' });
+  closePanel();
+  builder.enter(tool);
+  renderScene();
+}
+
+function applySkin(id) {
+  setSkin(id);
+  scenes.setBackground(skin.background);
+  document.body.dataset.skin = skin.id;
+}
+
+function skinSelect() {
+  const select = h(
+    'select',
+    { class: 'mode-select skin-select', title: 'Estilo visual', 'data-test': 'skin-select' },
+    SKIN_LIST.map((entry) => h('option', { value: entry.id, title: entry.description }, `🎨 ${entry.label}`)),
+  );
+  select.value = skin.id;
+  select.addEventListener('change', async () => {
+    applySkin(select.value);
+    city().settings = await window.office.setSettings({ skin: select.value });
+    renderScene();
+  });
+  return select;
+}
+
+function openBuildingForm(tile) {
+  if (!tile && !freePlots(city()).length) return toast('No hay terrenos libres junto a una calle. Traza más calles en el modo construcción.', 'warn');
   buildingForm(async (data) => {
-    const { snapshot, buildingId } = await window.office.createBuilding(data);
+    const { snapshot, buildingId } = await window.office.createBuilding({ ...data, tile });
     state.snapshot = { ...state.snapshot, ...snapshot };
     closeModal();
     toast(`¡${data.name} construido! ${data.directorName} ya dirige la sala de juntas.`);
@@ -333,10 +383,10 @@ window.office.onTasksChanged(({ officeId, tasks }) => {
 });
 
 // A meeting assignment or report: a messenger walks the streets and a toast says who got what.
-const HALL_TILE = { x: 5, y: 5 };
 function tileOfAgent(agentId) {
-  if (agentId === 'mayor') return HALL_TILE;
-  return city().buildings.find((b) => b.director.id === agentId || b.offices.some((o) => o.agent.id === agentId))?.tile ?? HALL_TILE;
+  const hall = city().map.hall;
+  if (agentId === 'mayor') return hall;
+  return city().buildings.find((b) => b.director.id === agentId || b.offices.some((o) => o.agent.id === agentId))?.tile ?? hall;
 }
 window.office.onAssignment(({ fromAgentId, toAgentId, task, toName, report }) => {
   const from = tileOfAgent(fromAgentId);
@@ -344,7 +394,7 @@ window.office.onAssignment(({ fromAgentId, toAgentId, task, toName, report }) =>
   const sender = agentContext(fromAgentId)?.agent;
   const body = sender?.body ?? city().assistant.body;
   const text = report ? 'reporte' : task;
-  if (from !== to) scenes.messenger({ from, to, body, text });
+  if (from !== to) scenes.messenger({ path: streetPath(city(), from, to), body, text });
   else if (state.view.type === 'building') {
     // Inside one building: from the meeting room to an office, or back.
     const building = findBuilding(state.view.buildingId);
@@ -356,7 +406,7 @@ window.office.onAssignment(({ fromAgentId, toAgentId, task, toName, report }) =>
     const a = spotOf(fromAgentId);
     const b = spotOf(toAgentId);
     const floor = state.view.floor ?? 0;
-    if (a && b && a.floor === floor && b.floor === floor) scenes.messenger({ key: `b:${building.id}:${floor}`, from: a, to: b, body, text });
+    if (a && b && a.floor === floor && b.floor === floor) scenes.messenger({ key: `b:${building.id}:${floor}`, path: [a, { x: b.x, y: a.y }, b], body, text });
   }
   if (!report) toast(`📋 ${sender?.name ?? 'Alguien'} le encargó a ${toName}: ${task}`);
   else toast(`📨 ${sender?.name ?? 'Un agente'} entregó su reporte a ${agentContext(toAgentId)?.agent.name ?? '?'}`);
@@ -365,6 +415,8 @@ window.office.onAssignment(({ fromAgentId, toAgentId, task, toName, report }) =>
 // ---------- Start ----------
 async function start() {
   state.snapshot = await window.office.getCity();
+  setSkin(state.snapshot.city.settings?.skin);
+  document.body.dataset.skin = skin.id;
   if (state.snapshot.customTheme) document.getElementById('customTheme').textContent = state.snapshot.customTheme;
   await scenes.init(document.getElementById('stage'));
   window.addEventListener('resize', () => renderScene());
@@ -402,7 +454,19 @@ window.__officeTest = {
   },
   labels: () => scenes.world.children.map((child) => child.label).filter(Boolean),
   messengers: () => scenes.fx.children.length,
-  walkToFirstBuilding: () => scenes.messenger({ from: HALL_TILE, to: city().buildings[0].tile, body: city().assistant.body, text: 'Encargo de prueba' }),
+  walkToFirstBuilding: () => scenes.messenger({ path: streetPath(city(), city().map.hall, city().buildings[0].tile), body: city().assistant.body, text: 'Encargo de prueba' }),
+  builder,
+  enterBuildMode,
+  applySkin: (id) => {
+    applySkin(id);
+    renderScene();
+  },
+  // Simulates a build-mode click on a tile (same handler a real click uses).
+  buildAt: (x, y) => builder.down({ x, y }),
+  paintRoad: async (tiles) => {
+    for (const tile of tiles) await builder.paint(tile);
+    builder.painted.clear();
+  },
   // Approves every pending permission card, of any agent.
   async approveAll() {
     let count = 0;
