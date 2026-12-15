@@ -9,6 +9,8 @@ import { ChatStore, renderChat } from './ui/chat.js';
 import { closeModal, h, toast } from './ui/dom.js';
 import { renderFiles } from './ui/files.js';
 import { buildingForm, meetingForm, officeForm, runOnboarding, trustDialog } from './ui/forms.js';
+import { closeScreen, currentScreen, openScreen, showOnScreen, trackTerminal } from './ui/screen.js';
+import { boardChanged, boardIsOpen, closeWhiteboard, currentWhiteboard, openWhiteboard } from './ui/whiteboard.js';
 
 const state = {
   snapshot: null,
@@ -58,6 +60,7 @@ function renderScene() {
       buildOffice(world, { kind: 'meeting', title: 'Sala de juntas', agent: building.director, color: building.color, tasks: buildingTasks(building), status: status[building.director.id] }, {
         openChat: () => openChat(building.director.id),
         openBoard: () => openPanel({ type: 'board', buildingId: building.id }),
+        ...roomHandlers(),
       }), { zoom: 1.5, key: `m:${building.id}` });
   } else if (view.type === 'office') {
     const { office } = findOffice(view.officeId);
@@ -66,12 +69,14 @@ function renderScene() {
         openChat: () => openChat(office.agent.id),
         openBoard: () => openPanel({ type: 'board', officeId: office.id }),
         openFiles: () => openPanel({ type: 'files', officeId: office.id }),
+        ...roomHandlers(),
       }), { zoom: 1.5, key: `o:${office.id}` });
   } else if (view.type === 'hall') {
     scenes.show((world) =>
       buildOffice(world, { kind: 'hall', title: 'ALCALDÍA', agent: city().assistant, color: '#d8cfbf', tasks: allTasks(), status: status.mayor }, {
         openChat: () => openChat('mayor'),
         openBoard: () => openPanel({ type: 'board', hall: true }),
+        ...roomHandlers(),
       }), { zoom: 1.5, key: 'hall' });
   }
   renderHud();
@@ -114,8 +119,59 @@ function conveneMeeting(agentId, { title, intro, team, scope }) {
   });
 }
 
+// ---------- Whiteboard and screen of the current room ----------
+function roomOf(view = state.view) {
+  if (view.type === 'hall') return { key: 'hall', title: 'Alcaldía', agentId: 'mayor', agent: city().assistant };
+  if (view.type === 'meeting') {
+    const building = findBuilding(view.buildingId);
+    return { key: building.id, title: `Sala de juntas · ${building.name}`, agentId: building.director.id, agent: building.director };
+  }
+  if (view.type === 'office') {
+    const { office } = findOffice(view.officeId);
+    return { key: office.id, title: office.name, agentId: office.agent.id, agent: office.agent };
+  }
+  return null;
+}
+
+function roomHandlers() {
+  return { openWhiteboard: () => openRoomWhiteboard(), openScreen: () => openRoomScreen() };
+}
+
+function openRoomScreen(show) {
+  const room = roomOf();
+  if (!room) return;
+  if (show) showOnScreen({ key: room.key, ...show });
+  return openScreen({ key: room.key, title: room.title, agentId: room.agentId, agentName: room.agent.name });
+}
+
+async function openRoomWhiteboard() {
+  const room = roomOf();
+  if (!room) return;
+  closePanel();
+  return openWhiteboard({
+    key: room.key,
+    title: room.title,
+    agentName: room.agent.name,
+    onOpenUrl: (url) => openRoomScreen({ url }),
+    onOpenFile: (path) => openRoomScreen({ path }),
+    onSend: async (goal) => {
+      closeWhiteboard();
+      await openChat(room.agentId);
+      chats.push(room.agentId, { kind: 'user', text: `🧑‍🏫 Pizarra: ${goal}` });
+      chats.setBusy(room.agentId, true);
+      const text = `Te comparto la pizarra de este cuarto. Lo que quiero: ${goal}\n\nLéela completa con read_whiteboard (notas, flechas, marcos, imágenes, links y archivos). Antes de empezar, dime en pocas líneas qué entendiste y qué vas a hacer, y espera mi confirmación.`;
+      window.office.sendMessage({ agentId: room.agentId, text }).catch((error) => {
+        chats.push(room.agentId, { kind: 'error', text: `Error: ${error.message}` });
+        chats.setBusy(room.agentId, false);
+      });
+    },
+  });
+}
+
 function navigate(view) {
   if (builder.active && view.type !== 'city') builder.exit();
+  closeWhiteboard();
+  closeScreen();
   state.view = view;
   closePanel();
   renderScene();
@@ -365,7 +421,23 @@ function openOfficeForm(building) {
 }
 
 // ---------- Events from the agents ----------
-window.office.onAgentMessage(({ agentId, message }) => chats.handleMessage(agentId, message));
+window.office.onAgentMessage(({ agentId, message }) => {
+  trackTerminal(agentId, message);
+  chats.handleMessage(agentId, message);
+});
+const roomName = (key) => (key === 'hall' ? 'la alcaldía' : findBuilding(key) ? `la sala de juntas de ${findBuilding(key).name}` : findOffice(key)?.office.name ?? 'su cuarto');
+window.office.onBoardChanged(({ key, board }) => {
+  if (boardIsOpen(key)) boardChanged(key, board);
+  else toast(`🧑‍🏫 Hay notas nuevas en la pizarra de ${roomName(key)}.`);
+});
+window.office.onScreenShow(({ key, agentId, url, path, title }) => {
+  showOnScreen({ key, url, path, title });
+  const room = roomOf();
+  const who = agentContext(agentId)?.agent.name ?? 'Un agente';
+  if (room?.key === key) {
+    if (currentScreen()?.key !== key) openRoomScreen();
+  } else toast(`📺 ${who} puso algo en la pantalla de ${roomName(key)}: ${title ?? url ?? path}`);
+});
 window.office.onPermissionRequest((request) => {
   chats.addPermission(request);
   if (!(state.panel?.type === 'chat' && state.panel.agentId === request.agentId)) {
@@ -457,6 +529,11 @@ window.__officeTest = {
   walkToFirstBuilding: () => scenes.messenger({ path: streetPath(city(), city().map.hall, city().buildings[0].tile), body: city().assistant.body, text: 'Encargo de prueba' }),
   builder,
   enterBuildMode,
+  openRoomWhiteboard,
+  openRoomScreen,
+  whiteboard: () => currentWhiteboard(),
+  trackTerminal,
+  screen: () => currentScreen(),
   applySkin: (id) => {
     applySkin(id);
     renderScene();

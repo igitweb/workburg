@@ -6,15 +6,28 @@ import { randomUUID } from 'node:crypto';
 import { createSdkMcpServer, getSessionMessages, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { createAgentSession } from './agentSession.js';
+import { addFromAgent, describeBoard, loadBoard, saveBoard } from './boards.js';
+import { absolutePath } from './files.js';
 import { findAgent, findTarget, saveCity } from './store.js';
+import fs from 'node:fs';
 
 const ASSIGN_TOOL = 'mcp__office__assign_task';
 const TEAM_TOOL = 'mcp__office__list_team';
+// Office's own tools that only touch Office itself (its whiteboard and screen): no permission card.
+const ROOM_TOOLS = ['mcp__office__read_whiteboard', 'mcp__office__add_to_whiteboard', 'mcp__office__show_on_screen'];
+
+// The room (whiteboard and screen) of an agent: the hall, its meeting room or its office.
+export function roomKeyOf(found) {
+  if (found.role === 'mayor') return 'hall';
+  if (found.role === 'director') return found.building.id;
+  return found.office.id;
+}
 
 export class AgentManager {
-  constructor({ getCity, send }) {
+  constructor({ getCity, send, folderForKey }) {
     this.getCity = getCity;
     this.send = send;
+    this.folderForKey = folderForKey;
     this.sessions = new Map();
     this.pendingPermissions = new Map();
     this.pendingTaskCreates = new Map();
@@ -27,12 +40,18 @@ export class AgentManager {
     const intro = 'In this app (Office, a visual interface for Claude Code shaped like a city)';
     const plain = 'The user may not know how to use a terminal: explain things simply and in the language the user writes in.';
     const tasks = 'Track multi-step work with your task list tool: those tasks appear as post-its on your board.';
+    const room = [
+      'Your room has a whiteboard: the user lays out ideas there with notes, boxes, frames, arrows, sketches, images, links and files. Read it with read_whiteboard whenever the user mentions the whiteboard ("pizarra"). Arrows mean connections or order; frames group related items.',
+      'When the user sends you the whiteboard with a request, first restate in a few short lines what you understood (goal, steps, materials you will use) and wait for their confirmation before doing the work.',
+      'You can add notes and arrows to the whiteboard with add_to_whiteboard (for a plan, a diagram or questions), and show a web page (for example a local dev server) or a file on your room\'s screen with show_on_screen.',
+    ].join(' ');
     if (found.role === 'mayor') {
       return [
         `${intro} you are "${found.agent.name}", the user's general assistant, working from the town hall.`,
         plain,
         'You can call a general meeting: use list_team to see every building (company), its director and its offices (projects), then assign_task to hand each piece of work to an office, or to a building to give it to its director.',
         'Each assignment shows up as a post-it in that office and the agent starts on it; when it finishes, its report comes back to you as a message. Then summarize the results for the user.',
+        room,
       ].join('\n');
     }
     if (found.role === 'director') {
@@ -41,6 +60,7 @@ export class AgentManager {
         plain,
         "You run this building's meeting room: use list_team to see its offices (projects) and assign_task to hand work to them. Their reports come back to you as messages; then summarize for the user or for whoever assigned you the work.",
         tasks,
+        room,
       ].join('\n');
     }
     return [
@@ -48,6 +68,7 @@ export class AgentManager {
       plain,
       tasks,
       'Work assigned in a meeting arrives as a message starting with "Encargo de". When you finish it, end with a one- or two-sentence summary of what you did: it is sent back as your report.',
+      room,
     ].join('\n');
   }
 
@@ -63,13 +84,60 @@ export class AgentManager {
     }));
   }
 
-  meetingServer(agentId, found) {
+  officeServer(agentId, found) {
     const text = (value) => ({ content: [{ type: 'text', text: value }] });
     const targets = found.role === 'mayor' ? 'an office_id, or a building_id to give it to that building\'s director' : 'an office_id of this building';
+    const key = roomKeyOf(found);
+    const roomTools = [
+      tool('read_whiteboard', "Read your room's whiteboard: every note, box, frame, link, file and image, which frame holds what, and the arrows between items. Images come attached.", {}, async () => {
+        const { text: description, images } = describeBoard(key, loadBoard(key), { folder: found.cwd });
+        return {
+          content: [
+            { type: 'text', text: description },
+            ...images.flatMap((image) => [{ type: 'text', text: `Image [${image.id}]:` }, { type: 'image', data: image.data, mimeType: image.mimeType }]),
+          ],
+        };
+      }),
+      tool(
+        'add_to_whiteboard',
+        "Add sticky notes and arrows to your room's whiteboard, for a plan, a diagram, questions or results. Notes without \"near\" go in a column next to the existing content. Arrows connect item ids (from read_whiteboard or from the notes you just added, which this tool returns).",
+        {
+          notes: z.array(z.object({ text: z.string(), near: z.string().optional().describe('id of an item to place the note next to'), color: z.string().optional() })).optional(),
+          arrows: z.array(z.object({ from: z.string(), to: z.string(), label: z.string().optional() })).optional(),
+        },
+        async ({ notes, arrows }) => {
+          const board = loadBoard(key);
+          const { added, errors } = addFromAgent(board, { notes, arrows }, found.agent.name);
+          const saved = saveBoard(key, board);
+          this.send('board-changed', { key, board: saved });
+          return text(`Added: ${added.join(', ') || 'nothing'}.${errors.length ? ` Problems: ${errors.join(' ')}` : ''}`);
+        },
+      ),
+      tool(
+        'show_on_screen',
+        "Show something on your room's screen in Office: a web page (url, for example http://localhost:3000) or a file of your folder (path, relative to it: video, PDF, image, or a Markdown presentation with slides separated by ---).",
+        { url: z.string().optional(), path: z.string().optional(), title: z.string().optional() },
+        async ({ url, path: relativePath, title }) => {
+          if (url && !/^https?:\/\//.test(url)) return { ...text('Only http:// or https:// addresses.'), isError: true };
+          if (relativePath) {
+            try {
+              if (!fs.statSync(absolutePath(found.cwd, relativePath)).isFile()) throw new Error();
+            } catch {
+              return { ...text(`No file "${relativePath}" inside ${found.cwd}.`), isError: true };
+            }
+          }
+          if (!url && !relativePath) return { ...text('Give a url or a path.'), isError: true };
+          this.send('screen-show', { key, agentId, url, path: relativePath, title });
+          return text('It is on the screen now.');
+        },
+      ),
+    ];
+    if (found.role === 'office') return createSdkMcpServer({ name: 'office', version: '1.0.0', tools: roomTools });
     return createSdkMcpServer({
       name: 'office',
       version: '1.0.0',
       tools: [
+        ...roomTools,
         tool('list_team', 'List the buildings (companies), their directors and their offices (projects) you can assign work to, with their ids and folders.', {}, async () =>
           text(JSON.stringify(this.teamFor(found), null, 2)),
         ),
@@ -152,7 +220,8 @@ export class AgentManager {
       resumeSessionId: city.sessions[agentId],
       appendSystemPrompt: this.systemPromptFor(found),
       claudePath: process.env.OFFICE_CLAUDE_PATH,
-      ...(leads ? { mcpServers: { office: this.meetingServer(agentId, found) }, allowedTools: [TEAM_TOOL] } : {}),
+      mcpServers: { office: this.officeServer(agentId, found) },
+      allowedTools: leads ? [TEAM_TOOL, ...ROOM_TOOLS] : ROOM_TOOLS,
       onPermissionRequest: (request) =>
         new Promise((resolve) => {
           const id = randomUUID();

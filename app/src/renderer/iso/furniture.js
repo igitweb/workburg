@@ -277,3 +277,27 @@ export function tv(g, x, y) {
   isoBox(g, sx, sy, f.darkWood, { w: 50, h: 25, height: 12 });
   outline(g.poly([sx - 18, sy - 20, sx + 14, sy - 36, sx + 14, sy - 56, sx - 18, sy - 40]).fill(f.screen));
 }
+
+// A whiteboard on an easel, facing the viewer, with a few notes on it.
+export function easel(g, x, y) {
+  const f = skin.furniture;
+  const { x: sx, y: sy } = at(x, y);
+  softShadow(g, sx, sy, 34, 12);
+  const a = { x: sx - 20, y: sy - 10 };
+  const b = { x: sx + 20, y: sy + 10 };
+  const quad = (z1, z2, t1 = 0, t2 = 1) => {
+    const p = (t, z) => [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - z];
+    return [...p(t1, z2), ...p(t2, z2), ...p(t2, z1), ...p(t1, z1)];
+  };
+  // Legs and tray.
+  const metal = toNumber(f.metal);
+  g.rect(a.x + 4, a.y - 26, 3, 30).fill(metal).rect(b.x - 7, b.y - 26, 3, 30).fill(metal);
+  g.rect(sx - 1, sy - 30, 3, 26).fill(shade(metal, 0.8));
+  outline(g.poly(quad(26, 30)).fill(metal), 2);
+  // Board.
+  outline(g.poly(quad(30, 76)).fill(0xf8f8f2));
+  g.poly(quad(30, 76, 0, 1)).stroke({ width: 2, color: 0x9aa0a6 });
+  g.poly(quad(56, 70, 0.1, 0.38)).fill(0xfde68a);
+  g.poly(quad(52, 66, 0.5, 0.78)).fill(0xbfdbfe);
+  g.poly(quad(38, 46, 0.18, 0.7)).fill(0x94a3b8);
+}

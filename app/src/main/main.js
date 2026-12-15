@@ -1,9 +1,10 @@
 // Office main process: owns the city data, the agents and file access.
-import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, net, protocol, session, shell } from 'electron';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { AgentManager } from './agents.js';
+import { addAsset, assetPath, loadBoard, saveBoard } from './boards.js';
 import { absolutePath, listFolder, previewFile } from './files.js';
 import { isFolderTrusted, trustFolder } from './trust.js';
 import { applyMapEdit, canPlaceBuilding, freePlots } from './cityMap.js';
@@ -21,8 +22,24 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 let mainWindow;
 let city = loadCity();
 
+// office-asset://board/<key>/<file> serves whiteboard images;
+// office-asset://folder/<key>/<path> serves files of that room's folder (screen viewer, board images).
+protocol.registerSchemesAsPrivileged([{ scheme: 'office-asset', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
+
 const send = (channel, payload) => mainWindow?.webContents.send(channel, payload);
-const agents = new AgentManager({ getCity: () => city, send });
+
+// The folder behind a room key: an office, a building (its meeting room) or the town hall (home).
+function folderForKey(key) {
+  if (key === 'hall') return os.homedir();
+  for (const building of city.buildings) {
+    if (building.id === key) return building.folder;
+    const office = building.offices.find((o) => o.id === key);
+    if (office) return office.folder;
+  }
+  throw new Error('Unknown room');
+}
+
+const agents = new AgentManager({ getCity: () => city, send, folderForKey });
 
 function snapshot() {
   return { city, freePlots: freePlots(city), customTheme: readCustomTheme(), dataDir, homeDir: os.homedir(), platform: process.platform };
@@ -100,11 +117,34 @@ const handlers = {
   'files:list': (_e, { scope, path: relativePath }) => listFolder(rootFor(scope), relativePath),
   'files:preview': (_e, { scope, path: relativePath }) => previewFile(rootFor(scope), relativePath),
   'files:open': (_e, { scope, path: relativePath }) => shell.openPath(absolutePath(rootFor(scope), relativePath)),
+  // Whiteboards and the screen.
+  'board:load': (_e, { key }) => loadBoard(key),
+  'board:save': (_e, { key, board }) => saveBoard(key, board),
+  'board:asset': (_e, { key, name, data }) => addAsset(key, { name, data }),
+  'board:list-files': (_e, { key, path: relativePath }) => listFolder(folderForKey(key), relativePath),
+  'screen:open-external': (_e, { url }) => /^https?:\/\//.test(url) && shell.openExternal(url),
 };
 
 for (const [channel, handler] of Object.entries(handlers)) ipcMain.handle(channel, handler);
 
 app.whenReady().then(() => {
+  const serveAsset = async (request) => {
+    try {
+      const url = new URL(request.url);
+      const [key, ...rest] = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+      const file = url.hostname === 'board' ? assetPath(key, rest.join('/')) : absolutePath(folderForKey(key), rest.join('/'));
+      const response = await net.fetch(pathToFileURL(file).toString(), { headers: request.headers });
+      // The app page (file://) reads these with fetch: allow it.
+      const headers = new Headers(response.headers);
+      headers.set('Access-Control-Allow-Origin', '*');
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    } catch {
+      return new Response('Not found', { status: 404 });
+    }
+  };
+  // The app window and the screen's browser (its own session) both read room files.
+  protocol.handle('office-asset', serveAsset);
+  session.fromPartition('persist:office-screen').protocol.handle('office-asset', serveAsset);
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -118,6 +158,9 @@ app.whenReady().then(() => {
       nodeIntegration: false,
       // The self-test window may sit behind other windows: keep it painting.
       backgroundThrottling: !process.env.OFFICE_SELFTEST,
+      // The screen's browser runs in a <webview> without Node access.
+      webviewTag: true,
+      plugins: true,
     },
   });
   mainWindow.loadFile(path.join(here, '..', '..', 'dist', 'index.html'));
@@ -126,6 +169,22 @@ app.whenReady().then(() => {
       const { runSelfTest } = await import('./selftest.js');
       await runSelfTest({ window: mainWindow, getCity: () => city });
       app.quit();
+    });
+  }
+});
+
+// The screen's <webview>: never Node, never a preload, popups open in the system browser.
+app.on('web-contents-created', (_event, contents) => {
+  contents.on('will-attach-webview', (_e, webPreferences, params) => {
+    delete webPreferences.preload;
+    webPreferences.nodeIntegration = false;
+    webPreferences.contextIsolation = true;
+    if (!/^(https?:|about:blank|office-asset:)/.test(params.src ?? '')) params.src = 'about:blank';
+  });
+  if (contents.getType() === 'webview') {
+    contents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//.test(url)) contents.loadURL(url);
+      return { action: 'deny' };
     });
   }
 });

@@ -21,7 +21,7 @@ import {
   tree,
   windows,
 } from './draw.js';
-import { bookshelf, chair, lamp, meetingTable, plant, roomOverlay, roomShell, rug, wallFrame, wallQuad, wallShelf, wallWindow, workDesk } from './furniture.js';
+import { bookshelf, chair, easel, lamp, meetingTable, plant, roomOverlay, roomShell, rug, wallFrame, wallQuad, wallShelf, wallWindow, workDesk } from './furniture.js';
 import { mix, skin, toNumber } from './skins.js';
 
 const OFFICE_SLOTS = [
@@ -530,7 +530,7 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status },
   // Name plate on the right wall (the meeting room's wall is full; the HUD names it).
   if (kind !== 'meeting') {
     const plate = label(title, { size: 12 });
-    const platePos = wallQuad(T, R, 0.8, 0.8, 108, 108);
+    const platePos = wallQuad(T, R, 0.8, 0.8, kind === 'hall' ? 96 : 108, kind === 'hall' ? 96 : 108);
     plate.position.set(platePos[0], platePos[1]);
     world.addChild(plate);
   }
@@ -559,30 +559,42 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status },
     world.addChild(node);
   }
 
-  if (kind === 'meeting') {
+  // Whiteboard and screen: clickable, they open the editor and the screen.
+  const wallItem = (name, draw, captionText, captionAt, onTap) => {
+    const node = new Container();
     const g = new Graphics();
-    outline(g.poly(wallQuad(T, R, 0.04, 0.3, 40, 92)).fill(0xf4f1de));
-    g.poly(wallQuad(T, R, 0.04, 0.3, 40, 44)).fill(0x9aa0a6);
-    outline(g.poly(wallQuad(T, R, 0.36, 0.58, 50, 88)).fill(skin.furniture.screen));
-    world.addChild(g);
-    const whiteboard = label('Pizarra · fase 4', { size: 9 });
-    const wbPos = wallQuad(T, R, 0.17, 0.17, 66, 66);
-    whiteboard.position.set(wbPos[0], wbPos[1]);
-    world.addChild(whiteboard);
-    const screenCaption = label('Pantalla · fase 4', { size: 9 });
-    const sPos = wallQuad(T, R, 0.47, 0.47, 69, 69);
-    screenCaption.position.set(sPos[0], sPos[1]);
-    world.addChild(screenCaption);
+    draw(g);
+    node.addChild(g);
+    const caption = label(captionText, { size: 9 });
+    caption.position.set(captionAt[0], captionAt[1]);
+    node.addChild(caption);
+    makeClickable(node, onTap);
+    node.label = name;
+    world.addChild(node);
+  };
+  const screenFace = (g, quad) => {
+    outline(g.poly(quad).fill(skin.furniture.screen));
+    if (status) g.poly(quad).fill({ color: 0x8ecae6, alpha: 0.18 });
+  };
+  if (kind === 'meeting') {
+    wallItem(
+      'whiteboard',
+      (g) => {
+        outline(g.poly(wallQuad(T, R, 0.04, 0.3, 40, 92)).fill(0xf4f1de));
+        g.poly(wallQuad(T, R, 0.04, 0.3, 40, 44)).fill(0x9aa0a6);
+        g.poly(wallQuad(T, R, 0.07, 0.15, 74, 84)).fill(0xfde68a).poly(wallQuad(T, R, 0.17, 0.25, 70, 80)).fill(0xbfdbfe);
+      },
+      'Pizarra',
+      wallQuad(T, R, 0.17, 0.17, 60, 60),
+      handlers.openWhiteboard,
+    );
+    wallItem('screen', (g) => screenFace(g, wallQuad(T, R, 0.36, 0.58, 50, 88)), 'Pantalla', wallQuad(T, R, 0.47, 0.47, 69, 69), handlers.openScreen);
   }
-
   if (kind === 'office') {
-    const screen = new Graphics();
-    outline(screen.poly(wallQuad(T, R, 0.12, 0.42, 46, 88)).fill(skin.furniture.screen));
-    world.addChild(screen);
-    const screenCaption = label('Pantalla · fase 4', { size: 9 });
-    const screenPos = wallQuad(T, R, 0.27, 0.27, 67, 67);
-    screenCaption.position.set(screenPos[0], screenPos[1]);
-    world.addChild(screenCaption);
+    wallItem('screen', (g) => screenFace(g, wallQuad(T, R, 0.12, 0.42, 46, 88)), 'Pantalla', wallQuad(T, R, 0.27, 0.27, 67, 67), handlers.openScreen);
+  }
+  if (kind === 'hall') {
+    wallItem('screen', (g) => screenFace(g, wallQuad(T, R, 0.63, 0.93, 28, 64)), 'Pantalla', wallQuad(T, R, 0.78, 0.78, 46, 46), handlers.openScreen);
   }
 
   const objects = [];
@@ -626,6 +638,21 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status },
     chair(props, 1.2, 3.6);
     lamp(props, 5.2, 4.4);
     objects.push({ depth: 5.5, node: props });
+  }
+
+  if (kind !== 'meeting') {
+    const node = new Container();
+    const g = new Graphics();
+    const spot = kind === 'office' ? { x: 5.1, y: 2.3 } : { x: 4.9, y: 2.6 };
+    easel(g, spot.x, spot.y);
+    node.addChild(g);
+    const { x: sx, y: sy } = tileToScreen(spot.x, spot.y);
+    const caption = label('Pizarra', { size: 9 });
+    caption.position.set(sx, sy - 84);
+    node.addChild(caption);
+    makeClickable(node, handlers.openWhiteboard);
+    node.label = 'whiteboard';
+    objects.push({ depth: spot.x + spot.y, node });
   }
 
   if (kind === 'meeting') {

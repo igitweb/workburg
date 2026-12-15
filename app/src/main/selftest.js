@@ -41,6 +41,99 @@ export async function runSelfTest({ window, getCity }) {
     }
   };
 
+  // OFFICE_SELFTEST=boards: no agents. Whiteboard and screen on an existing city (OFFICE_HOME).
+  if (process.env.OFFICE_SELFTEST === 'boards') {
+    try {
+      await boardsTest();
+    } catch (error) {
+      console.log('BOARDS TEST FAILED:', error.stack ?? error);
+    }
+    return;
+  }
+  async function boardsTest() {
+    await waitFor('window.__officeReady === true');
+    const c = getCity();
+    const office = c.buildings[0].offices[0];
+    const t = 'window.__officeTest';
+    const folder = office.folder;
+    fs.writeFileSync(path.join(folder, 'slides.md'), '# Plan de lanzamiento\n\nUna presentación de **prueba** hecha en Markdown.\n\n---\n\n## Pasos\n\n1. Diseñar la landing\n2. Conectar pagos\n3. Lanzar la campaña\n\n> Las diapositivas se separan con ---\n\n---\n\n## Gracias\n\n![captura](captura.png)\n');
+    fs.writeFileSync(path.join(folder, 'demo.html'), '<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;background:#fef3c7;padding:40px"><h1>Sitio de prueba</h1><p>Servido dentro de la pantalla de Office.</p></body>');
+    fs.writeFileSync(path.join(folder, 'captura.png'), (await window.webContents.capturePage()).resize({ width: 480 }).toPNG());
+    await js(`${t}.applySkin('cozy')`);
+    await js(`${t}.navigate({ type: 'office', officeId: ${JSON.stringify(office.id)} })`);
+    await shot('p4-1-office');
+    await js(`${t}.tap('whiteboard')`);
+    await waitFor(`!!document.querySelector('[data-test=whiteboard]')`);
+    await js(`(async () => {
+      const wb = ${t}.whiteboard();
+      wb.board.items = [];
+      const frame = wb.add({ type: 'frame', x: 0, y: 0, w: 640, h: 360, color: '#3d85c6', text: 'Ideas para la landing' });
+      const a = wb.add({ type: 'note', x: 30, y: 40, w: 180, h: 110, color: '#fde68a', text: 'Hero con video corto' });
+      const b = wb.add({ type: 'note', x: 260, y: 40, w: 180, h: 110, color: '#bbf7d0', text: 'Precios: 3 planes' });
+      const box = wb.add({ type: 'rect', x: 30, y: 210, w: 200, h: 100, color: '#bfdbfe', text: 'Formulario de contacto' });
+      const circle = wb.add({ type: 'ellipse', x: 470, y: 60, w: 140, h: 100, color: '#fecaca', text: '¿Dark mode?' });
+      wb.add({ type: 'arrow', x: 0, y: 0, w: 0, h: 0, from: a.id, to: b.id, text: 'luego', color: '#1f2937' });
+      wb.add({ type: 'arrow', x: 0, y: 0, w: 0, h: 0, from: b.id, to: box.id, text: '', color: '#e07a5f' });
+      wb.add({ type: 'sketch', x: 300, y: 220, w: 160, h: 90, color: '#7c3aed', points: [[0,80],[30,20],[60,70],[90,10],[120,60],[150,30]] });
+      wb.add({ type: 'link', x: 700, y: 40, w: 260, h: 56, url: 'https://www.clonify.com/en/studio', text: 'Referencia: Clonify Studio', color: '#ffffff' });
+      wb.add({ type: 'file', x: 700, y: 120, w: 220, h: 52, path: 'slides.md', color: '#ffffff' });
+      wb.add({ type: 'image', x: 700, y: 200, w: 260, h: 160, path: 'captura.png', text: 'captura' });
+      wb.add({ type: 'text', x: 0, y: -80, w: 500, h: 40, color: '#1f2937', text: 'Lanzamiento de la landing' });
+      wb.selected.clear();
+      wb.fitView();
+      wb.render();
+      wb.flushSave();
+      return wb.board.items.length;
+    })()`);
+    await sleep(700);
+    await shot('p4-2-whiteboard');
+    // Undo, delete and redo through the keyboard.
+    const count = await js(`${t}.whiteboard().board.items.length`);
+    await js(`(() => { const wb = ${t}.whiteboard(); wb.selected = new Set([wb.board.items.find(i => i.type === 'ellipse').id]); wb.render(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' })); return wb.board.items.length; })()`);
+    const afterDelete = await js(`${t}.whiteboard().board.items.length`);
+    await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true }))`);
+    const afterUndo = await js(`${t}.whiteboard().board.items.length`);
+    await js(`${t}.whiteboard().toggleSend()`);
+    await fill('[data-test=wb-send-text]', 'Arma la landing con lo del marco Ideas');
+    await shot('p4-3-whiteboard-send');
+    await js(`${t}.whiteboard().toggleSend()`);
+    await js(`${t}.whiteboard().flushSave()`);
+    await sleep(300);
+    const saved = JSON.parse(fs.readFileSync(path.join(process.env.OFFICE_HOME, 'boards', `${office.id}.json`), 'utf8'));
+    console.log('step: close whiteboard');
+    await click('[data-test=wb-close]');
+    console.log('step: screen', await js(`${t}.labels()`));
+    // Screen: viewer with the slides, the browser with a local page, the terminal.
+    await js(`${t}.tap('screen')`);
+    await waitFor(`!!document.querySelector('[data-test=screen]')`);
+    await js(`void ${t}.openRoomScreen({ path: 'slides.md' })`);
+    await waitFor(`!!document.querySelector('.scr-slide h1')`);
+    await shot('p4-4-screen-slides');
+    await click('[data-test=screen-slide-next]');
+    await click('[data-test=screen-slide-next]');
+    await sleep(500);
+    await shot('p4-5-screen-slide3');
+    await js(`void ${t}.openRoomScreen({ path: 'captura.png' })`);
+    await shot('p4-6-screen-image');
+    await js(`void ${t}.openRoomScreen({ url: 'office-asset://folder/${office.id}/demo.html' })`);
+    await sleep(1500);
+    await shot('p4-7-screen-browser');
+    const agentId = office.agent.id;
+    await js(`(() => {
+      ${t}.trackTerminal('${agentId}', { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'npm test', description: 'Corre las pruebas' } }] } });
+      ${t}.trackTerminal('${agentId}', { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'PASS  src/app.test.js\\n  ✓ suma (3 ms)\\n\\nTests: 1 passed, 1 total' }] } });
+      ${t}.trackTerminal('${agentId}', { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't2', name: 'Bash', input: { command: 'ls -la' } }] } });
+      ${t}.screen().setTab('terminal');
+    })()`);
+    await shot('p4-8-screen-terminal');
+    await click('[data-test=screen-close]');
+    await js(`${t}.navigate({ type: 'meeting', buildingId: ${JSON.stringify(c.buildings[0].id)} })`);
+    await shot('p4-9-meeting');
+    await js(`${t}.navigate({ type: 'hall' })`);
+    await shot('p4-10-hall');
+    console.log(JSON.stringify({ count, afterDelete, afterUndo, savedItems: saved.items.length, labels: await js(`${t}.labels()`) }));
+  }
+
   // OFFICE_SELFTEST=scenes: no agents. Screenshots of an existing city (OFFICE_HOME)
   // in every skin, plus a pass through build mode.
   if (process.env.OFFICE_SELFTEST === 'scenes') {
@@ -282,6 +375,57 @@ export async function runSelfTest({ window, getCity }) {
         await shot(`22-skin-${id}`);
       }
       if (getCity().settings.skin !== 'cozy') throw new Error('skin was not saved');
+    });
+    await step('whiteboard and screen with the agent', async () => {
+      const t = 'window.__officeTest';
+      const office = getCity().buildings[0].offices[0];
+      const agentId = office.agent.id;
+      fs.writeFileSync(path.join(office.folder, 'slides.md'), '# Plan\n\nPrimera diapositiva.\n\n---\n\n## Segunda\n\n- uno\n- dos\n');
+      await js(`${t}.navigate({ type: 'office', officeId: ${JSON.stringify(office.id)} })`);
+      await js(`${t}.tap('whiteboard')`);
+      await waitFor(`!!document.querySelector('[data-test=whiteboard]')`);
+      await js(`(() => {
+        const wb = ${t}.whiteboard();
+        const frame = wb.add({ type: 'frame', x: 0, y: 0, w: 520, h: 220, color: '#3d85c6', text: 'Menú del café' });
+        const a = wb.add({ type: 'note', x: 30, y: 40, w: 180, h: 110, color: '#fde68a', text: 'Café americano 35' });
+        const b = wb.add({ type: 'note', x: 280, y: 40, w: 180, h: 110, color: '#bbf7d0', text: 'Pan dulce 20' });
+        wb.add({ type: 'arrow', x: 0, y: 0, w: 0, h: 0, from: a.id, to: b.id, text: 'combo', color: '#1f2937' });
+        wb.flushSave();
+        return true;
+      })()`);
+      await click('[data-test=wb-send]');
+      await fill('[data-test=wb-send-text]', 'Quiero un archivo menu.md con lo que hay en la pizarra.');
+      await click('[data-test=wb-send-go]');
+      await waitFor(`${t}.state.panel?.type === 'chat'`);
+      const settle = async () => {
+        const start = Date.now();
+        await sleep(1500);
+        while (Date.now() - start < 240000) {
+          const status = await js(`${t}.chats.status(${JSON.stringify(agentId)})`);
+          if (status === 'permission') await js(`${t}.approveAll()`);
+          else if (status === null) return;
+          await sleep(700);
+        }
+        throw new Error('agent did not finish');
+      };
+      await settle();
+      const restated = await js(`[...document.querySelectorAll('.chat-entry')].map(e => e.textContent).join(' ')`);
+      if (!/americano|pan dulce|combo/i.test(restated)) throw new Error('the agent did not restate the whiteboard');
+      if (fs.existsSync(path.join(office.folder, 'menu.md'))) throw new Error('the agent started before confirmation');
+      await shot('23-whiteboard-restated');
+      await fill('[data-test=chat-input]', 'Todavía no hagas el archivo. Solo agrega a la pizarra, con add_to_whiteboard, una nota que diga exactamente "Visto por Bit" junto a la primera nota, y luego muestra slides.md en la pantalla con show_on_screen.');
+      await click('[data-test=chat-send]');
+      await settle();
+      const board = JSON.parse(fs.readFileSync(path.join(process.env.OFFICE_HOME, 'boards', `${office.id}.json`), 'utf8'));
+      if (!board.items.some((i) => i.author === office.agent.name && /visto por bit/i.test(i.text ?? ''))) throw new Error('agent note missing on the whiteboard');
+      await waitFor(`!!document.querySelector('[data-test=screen] .scr-slide')`, 10000);
+      await shot('24-screen-from-agent');
+      await click('[data-test=screen-close]');
+      await js(`${t}.tap('whiteboard')`);
+      await waitFor(`!!document.querySelector('[data-test=whiteboard]')`);
+      await js(`${t}.whiteboard().fitView()`);
+      await shot('25-whiteboard-agent-note');
+      await click('[data-test=wb-close]');
     });
   } catch {}
 
