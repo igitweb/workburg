@@ -165,7 +165,9 @@ Desde la fase 4, la autoprueba también llena una pizarra y se la manda a un age
 
 `OFFICE_SELFTEST=catalog` (fase 5, sin agentes) pone los 6 modelos de edificio y la decoración nueva, y edita personajes con accesorios. También decora una oficina (sofá, planta, tele, librero movido, piso y muros) y exporta una plantilla de sprites. Luego repinta una pieza y carga el paquete. Resultado (2026-12-15): 6 modelos, 8 muebles y colores guardados, y 28 piezas exportadas y cargadas.
 
-Último resultado de la prueba completa (fase 4, entorno limpio, 2026-12-15): **16/16 pasos OK**. `junta.txt` se creó con «hecho por la junta», el post-it de la junta quedó en Hecho y el historial se recuperó.
+`OFFICE_SELFTEST=general` corre una junta general desde la alcaldía con dos edificios (IGITWEB y Taller). Cada oficina tiene que crear su archivo. Resultado (2026-12-15): `general-a.txt` = «uno» y `general-b.txt` = «dos», con los mensajeros en la ciudad y el resumen de la alcaldesa con los dos reportes.
+
+Último resultado de la prueba completa (fase 6, versión 0.6.0, entorno limpio, 2026-12-15): **16/16 pasos OK**. `junta.txt` se creó con «hecho por la junta», el post-it de la junta quedó en Hecho y el historial se recuperó.
 
 > La prueba usa agentes de verdad, así que consume un poco del uso de Claude de quien la corre.
 
@@ -173,8 +175,7 @@ Desde la fase 4, la autoprueba también llena una pizarra y se la manda a un age
 - Probar los instaladores de Windows y Linux (el flujo de Actions los construye, pero no se han instalado en esas máquinas).
 - Firmar y notarizar: cuenta de Apple Developer y certificado de Windows.
 - Elegir precio y canal de venta, y conectar el proveedor de licencias real.
-- Crear el repo público `kaayro/office-feedback` para recibir las sugerencias.
+- ~~Crear el repo público `kaayro/office-feedback`~~: ✅ creado el 2026-12-15, con etiquetas `idea`, `bug` y `feedback`.
 - Dibujar a mano los primeros paquetes de sprites oficiales (la plantilla ya existe), para subir el detalle de Acogedor y Moderno suave.
 - Paquetes de sprites para personajes y para las paredes y pisos de los cuartos (hoy cubren edificios, alcaldía, decoración y muebles).
-- Probar la junta general con varios edificios a la vez (la de edificio ya se probó de punta a punta; el mensajero de la ciudad solo se revisó visualmente).
 - Juntas sin aprobar cada asignación: hoy cada `assign_task` pide permiso, salvo que se elija «Permitir y no volver a preguntar».

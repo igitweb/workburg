@@ -1,6 +1,6 @@
 {
   "name": "office",
-  "version": "1.0.0",
+  "version": "0.6.0",
   "description": "Office by igitweb: una ciudad pixel art para trabajar con tu Claude Code.",
   "main": "src/main/main.js",
   "scripts": {

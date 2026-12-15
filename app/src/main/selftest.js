@@ -41,6 +41,64 @@ export async function runSelfTest({ window, getCity }) {
     }
   };
 
+  // OFFICE_SELFTEST=general: a general meeting from the town hall with two
+  // buildings (run on the city a full test left, with OFFICE_SELFTEST_FOLDER).
+  // Each building's office must create its own file.
+  if (process.env.OFFICE_SELFTEST === 'general') {
+    try {
+      await waitFor('window.__officeReady === true');
+      const t = 'window.__officeTest';
+      const first = getCity().buildings[0];
+      const folderA = first.offices[0].folder;
+      const folderB = path.join(folderA, 'taller');
+      fs.mkdirSync(folderB, { recursive: true });
+      for (const file of [path.join(folderA, 'general-a.txt'), path.join(folderB, 'general-b.txt')]) fs.rmSync(file, { force: true });
+      await js(`window.office.trustFolder(${JSON.stringify(folderB)})`);
+      if (!getCity().buildings.find((b) => b.name === 'Taller')) {
+        await js(`window.office.createBuilding({ name: 'Taller', folder: ${JSON.stringify(folderB)}, model: 'factory', color: '#3d85c6', directorName: 'Tere' })`);
+        const taller = getCity().buildings.find((b) => b.name === 'Taller');
+        await js(`window.office.createOffice({ buildingId: ${JSON.stringify(taller.id)}, name: 'Bodega', folder: ${JSON.stringify(folderB)}, agentName: 'Beto', body: ${t}.state.snapshot.city.assistant.body })`);
+      }
+      await js(`${t}.refresh()`);
+      await js(`${t}.navigate({ type: 'hall' })`);
+      await click('[data-test=convene]');
+      await waitFor(`!!document.querySelector('[data-test=junta-goal]')`);
+      await fill('[data-test=junta-goal]', 'Dos encargos, uno por edificio: que la oficina Prueba (edificio ${first.name}) cree el archivo general-a.txt con el texto exacto: uno. Y que la oficina Bodega (edificio Taller) cree el archivo general-b.txt con el texto exacto: dos. Nada más.');
+      await click('[data-test=junta-submit]');
+      await waitFor(`${t}.chats.status('mayor') === 'permission'`, 240000);
+      await js(`${t}.navigate({ type: 'city' })`);
+      await js(`${t}.approveAll()`);
+      await waitFor(`${t}.messengers() > 0`, 30000);
+      await sleep(800);
+      await shot('g-1-city-messengers');
+      const ids = () => getCity().buildings.flatMap((b) => [b.director.id, ...b.offices.map((o) => o.agent.id)]).concat('mayor');
+      const start = Date.now();
+      let done = false;
+      while (Date.now() - start < 600000) {
+        await js(`${t}.approveAll()`);
+        const files = fs.existsSync(path.join(folderA, 'general-a.txt')) && fs.existsSync(path.join(folderB, 'general-b.txt'));
+        const idle = await js(`${JSON.stringify(ids())}.every((id) => ${t}.chats.status(id) === null)`);
+        if (files && idle) {
+          done = true;
+          break;
+        }
+        await sleep(1500);
+      }
+      await js(`${t}.navigate({ type: 'hall' })`);
+      await js(`${t}.tap('board')`);
+      await sleep(800);
+      await shot('g-2-hall-board');
+      await js(`${t}.openChat('mayor')`);
+      await sleep(800);
+      await shot('g-3-mayor-summary');
+      const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : null);
+      console.log('GENERAL', JSON.stringify({ done, a: read(path.join(folderA, 'general-a.txt')), b: read(path.join(folderB, 'general-b.txt')), seconds: Math.round((Date.now() - start) / 1000) }));
+    } catch (error) {
+      console.log('GENERAL TEST FAILED:', error.stack ?? error);
+    }
+    return;
+  }
+
   // OFFICE_SELFTEST=ping: one short message to the mayor, to check that the
   // installed app can start Claude Code (the binary unpacked next to app.asar).
   if (process.env.OFFICE_SELFTEST === 'ping') {
