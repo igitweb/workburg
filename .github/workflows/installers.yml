@@ -28,8 +28,8 @@ jobs:
         working-directory: app
     env:
       OFFICE_SELFTEST: smoke
-      OFFICE_HOME: ${{ runner.temp }}/office-home
-      OFFICE_SELFTEST_SHOTS: ${{ runner.temp }}/shots
+      OFFICE_HOME: ${{ github.workspace }}/smoke/office-home
+      OFFICE_SELFTEST_SHOTS: ${{ github.workspace }}/smoke/shots
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -68,7 +68,7 @@ jobs:
         if: always()
         with:
           name: smoke-${{ matrix.os }}
-          path: ${{ runner.temp }}/shots
+          path: smoke/shots
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v5
         with:
