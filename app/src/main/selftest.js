@@ -41,6 +41,25 @@ export async function runSelfTest({ window, getCity }) {
     }
   };
 
+  // OFFICE_SELFTEST=smoke: the installed app on a clean machine (CI, no Claude
+  // account). The window loads, onboarding shows and the bundled Claude Code
+  // runs. Returns false on failure so the process exits with code 1.
+  if (process.env.OFFICE_SELFTEST === 'smoke') {
+    try {
+      await waitFor('window.__officeReady === true', 60000);
+      const onboarding = await js(`!!document.querySelector('[data-test=onboarding]')`);
+      const auth = await js('window.office.claudeAuthStatus()');
+      const info = await js('window.office.productInfo()');
+      await shot('smoke');
+      const ok = onboarding && typeof auth.loggedIn === 'boolean' && !auth.error;
+      console.log(`SMOKE ${ok ? 'OK' : 'FAILED'}`, JSON.stringify({ onboarding, auth: { loggedIn: auth.loggedIn, error: auth.error ?? null }, version: info.version, platform: info.platform }));
+      return ok;
+    } catch (error) {
+      console.log('SMOKE FAILED:', error.stack ?? error);
+      return false;
+    }
+  }
+
   // OFFICE_SELFTEST=login: onboarding with Claude signed out. Run with
   // CLAUDE_CONFIG_DIR set to an empty folder and BROWSER=/usr/bin/true, so the
   // real session and the real browser are never touched.

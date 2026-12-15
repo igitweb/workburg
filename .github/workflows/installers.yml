@@ -1,5 +1,6 @@
 # Builds the Office installers on each operating system (the SDK ships a
-# platform-specific Claude Code binary, so each one is built natively).
+# platform-specific Claude Code binary, so each one is built natively), then
+# opens the packaged app once (OFFICE_SELFTEST=smoke) before keeping it.
 # Runs by hand (Actions → Instaladores → Run workflow) or when a v* tag is pushed.
 # The installers are unsigned for now; they are kept as workflow artifacts.
 name: Instaladores
@@ -25,23 +26,55 @@ jobs:
     defaults:
       run:
         working-directory: app
+    env:
+      OFFICE_SELFTEST: smoke
+      OFFICE_HOME: ${{ runner.temp }}/office-home
+      OFFICE_SELFTEST_SHOTS: ${{ runner.temp }}/shots
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
-      - run: npm run ${{ matrix.script }} -- --publish never
+      - name: Build installer
+        run: npm run ${{ matrix.script }} -- --publish never
         env:
+          OFFICE_SELFTEST: ''
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - uses: actions/upload-artifact@v4
+
+      # Smoke test: the packaged app starts, shows onboarding, runs its bundled
+      # Claude Code and quits by itself. A failure here keeps the installer out.
+      - name: Smoke test (macOS)
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        run: '"release/mac-arm64/Office by igitweb.app/Contents/MacOS/Office by igitweb"'
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath "release/win-unpacked/Office by igitweb.exe" -Wait -PassThru
+          Write-Host "Office exit code: $($process.ExitCode)"
+          if ($process.ExitCode -ne 0) { exit 1 }
+          if (Get-Process -Name "Office by igitweb" -ErrorAction SilentlyContinue) { Write-Error "Office is still running after quitting"; exit 1 }
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: xvfb-run -a release/linux-unpacked/office-by-igitweb --no-sandbox
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: smoke-${{ matrix.os }}
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v5
         with:
           name: office-${{ matrix.os }}
           path: |
             app/release/*.dmg
             app/release/*.exe
             app/release/*.AppImage
-            app/release/*.deb
           if-no-files-found: error

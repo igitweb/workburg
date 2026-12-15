@@ -1,6 +1,6 @@
 {
   "name": "office",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Office by igitweb: una ciudad pixel art para trabajar con tu Claude Code.",
   "main": "src/main/main.js",
   "scripts": {
@@ -70,16 +70,17 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
       "shortcutName": "Office by igitweb"
     },
     "linux": {
       "target": [
-        "AppImage",
-        "deb"
+        "AppImage"
       ],
       "category": "Development",
-      "maintainer": "IGITWEB"
+      "executableName": "office-by-igitweb"
     }
-  }
+  },
+  "homepage": "https://github.com/kaayro/office-feedback"
 }

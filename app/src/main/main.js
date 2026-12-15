@@ -237,8 +237,10 @@ app.whenReady().then(() => {
   if (process.env.OFFICE_SELFTEST) {
     mainWindow.webContents.once('did-finish-load', async () => {
       const { runSelfTest } = await import('./selftest.js');
-      await runSelfTest({ window: mainWindow, getCity: () => city });
-      app.quit();
+      const result = await runSelfTest({ window: mainWindow, getCity: () => city });
+      // A mode that returns false failed: exit with an error code (for CI).
+      if (result === false) app.exit(1);
+      else app.quit();
     });
   }
 });

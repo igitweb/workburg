@@ -129,7 +129,9 @@ Variables opcionales:
   - Usa el Claude Code que Office trae adentro: no hay que instalar nada más.
   - ⚠️ Interruptor `guidedLogin` en `product.js` (`OFFICE_GUIDED_LOGIN=0`): hay que validarlo con Anthropic antes de vender.
 - **Instaladores** (electron-builder):
-  - `npm run dist:mac`, `dist:win` y `dist:linux` generan `.dmg`, instalador `.exe` (NSIS), AppImage y `.deb` en `app/release/`.
+  - `npm run dist:mac`, `dist:win` y `dist:linux` generan `.dmg`, instalador `.exe` (NSIS) y AppImage en `app/release/`. El `.deb` está apagado hasta tener un correo de mantenedor.
+  - En Windows se instala en la carpeta por defecto del usuario, sin pedir administrador ni dejar elegir otra carpeta (2026-12-15). Elegir `D:\Program Files` provocó errores en la primera prueba de Carlos.
+  - Antes de guardar cada instalador, Actions abre la app empacada una vez (`OFFICE_SELFTEST=smoke`). Comprueba que carga, que muestra el onboarding, que corre su Claude Code y que se cierra sola. Si algo falla, termina con código 1 y el instalador no se guarda.
   - El flujo `.github/workflows/installers.yml` los construye en los 3 sistemas: a mano desde Actions, o al subir un tag `v*`.
   - El binario de Claude Code del SDK va fuera de `app.asar`, porque si no, no se puede ejecutar.
   - Por ahora van **sin firmar**: macOS y Windows muestran advertencias al instalar. Cada instalador pesa unos 290 MB, por ese binario.
