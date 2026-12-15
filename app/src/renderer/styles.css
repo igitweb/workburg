@@ -296,3 +296,19 @@ select { width: auto; }
 .chat-entry.md code { background: rgba(0,0,0,.08); padding: 0 4px; }
 .chat-entry.md .scr-code { white-space: pre-wrap; background: rgba(0,0,0,.08); padding: 6px; }
 .chat-entry.md blockquote { border-left: 3px solid var(--accent); padding-left: 8px; }
+
+/* ---------- Phase 5: catalogs and editors ---------- */
+.model-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.model-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; font: inherit; color: var(--ink); background: var(--panel-2); border: 3px solid var(--border); cursor: pointer; text-align: center; }
+.model-card small { color: var(--muted); font-size: 10px; line-height: 1.2; }
+.model-card.active { border-color: #9ccc65; background: #3a4a30; }
+.model-icon { font-size: 22px; }
+.color-row { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.swatch { width: 24px; height: 24px; border: 3px solid var(--border); cursor: pointer; padding: 0; }
+.swatch.active { outline: 2px solid var(--accent); }
+.style-picker { display: flex; flex-direction: column; gap: 6px; }
+.chat-edit { margin-left: auto; }
+
+.deco-color { display: flex; flex-direction: column; align-items: center; font-size: 11px; gap: 2px; position: relative; }
+.deco-color input { width: 40px; height: 26px; border: 3px solid var(--border); padding: 0; background: none; }
+.deco-clear { position: absolute; top: -4px; right: -8px; font: inherit; font-size: 10px; line-height: 1; padding: 1px 3px; background: var(--danger); color: #fff; border: 2px solid var(--border); cursor: pointer; }

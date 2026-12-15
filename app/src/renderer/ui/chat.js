@@ -167,7 +167,7 @@ export class ChatStore {
   }
 }
 
-export function renderChat(container, { store, agent, subtitle, trusted, onTrust, onModeChange }) {
+export function renderChat(container, { store, agent, subtitle, trusted, onTrust, onModeChange, onEdit }) {
   const chat = store.get(agent.id);
   const log = h('div', { class: 'chat-log', 'data-test': 'chat-log' });
   const textarea = h('textarea', { class: 'chat-input', rows: 2, placeholder: trusted ? `Escríbele a ${agent.name}…` : 'Primero confía en la carpeta', disabled: !trusted, 'data-test': 'chat-input' });
@@ -223,6 +223,7 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
         { class: 'chat-header' },
         portraitCanvas(agent.body, 3),
         h('div', { class: 'chat-title' }, h('strong', {}, agent.name), h('span', { class: 'muted' }, subtitle)),
+        onEdit ? h('button', { class: 'pixel-btn small chat-edit', title: 'Editar nombre y apariencia', 'data-test': 'edit-agent', onclick: onEdit }, '✏️') : null,
       ),
       h(
         'div',

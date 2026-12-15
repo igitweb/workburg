@@ -333,7 +333,14 @@ export class AgentManager {
   }
 
   sendMessage(agentId, text) {
-    this.ensureSession(agentId).send(text);
+    const newName = this.renamed?.get(agentId);
+    if (newName) this.renamed.delete(agentId);
+    this.ensureSession(agentId).send(newName ? `(Nota de Office: ahora te llamas «${newName}».)\n\n${text}` : text);
+  }
+
+  // A running conversation keeps its old system prompt: tell the agent with its next message.
+  noteRename(agentId, name) {
+    (this.renamed ??= new Map()).set(agentId, name);
   }
 
   answerPermission(id, result) {

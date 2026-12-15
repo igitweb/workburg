@@ -41,6 +41,97 @@ export async function runSelfTest({ window, getCity }) {
     }
   };
 
+  // OFFICE_SELFTEST=catalog: no agents. Building models, decoration, character
+  // accessories and decorate mode on an existing city (OFFICE_HOME).
+  if (process.env.OFFICE_SELFTEST === 'catalog') {
+    try {
+      await waitFor('window.__officeReady === true');
+      const t = 'window.__officeTest';
+      const c = getCity();
+      const folder = c.buildings[0].folder;
+      // One building of each model.
+      const models = ['tower', 'lowrise', 'house', 'factory', 'cafe', 'studio'];
+      const colors = ['#e07a5f', '#3d85c6', '#81b29a', '#9b5de5', '#f2a541', '#2ec4b6'];
+      for (let i = 0; i < models.length; i++) {
+        const existing = getCity().buildings[i];
+        if (existing) await js(`window.office.updateBuilding({ buildingId: ${JSON.stringify(existing.id)}, model: '${models[i]}', color: '${colors[i]}' })`);
+        else await js(`window.office.createBuilding({ name: 'Modelo ${models[i]}', folder: ${JSON.stringify(folder)}, model: '${models[i]}', color: '${colors[i]}', directorName: 'Dir' })`);
+      }
+      const decor = [['pine', 2, 2], ['bush', 3, 2], ['lamp', 7, 3], ['statue', 7, 7], ['pond', 2, 8], ['parking', 8, 2]];
+      for (const [type, x, y] of decor) await js(`window.office.editMap({ op: 'decor', type: '${type}', x: ${x}, y: ${y} })`);
+      // Character accessories on the mayor and the first office agent.
+      const office = getCity().buildings[0].offices[0];
+      await js(`window.office.updateAgent({ agentId: 'mayor', body: { skin: '#c68642', hair: '#111111', hairStyle: 'curly', shirt: '#ef476f', pants: '#264653', shoes: '#ffffff', glasses: 'round', facialHair: 'beard', extra: 'tie' } })`);
+      await js(`window.office.updateAgent({ agentId: ${JSON.stringify(office.agent.id)}, name: 'Bit', body: { skin: '#ffdbac', hair: '#e07a5f', hairStyle: 'ponytail', shirt: '#2ec4b6', pants: '#1d3557', shoes: '#c1121f', glasses: 'sun', facialHair: 'none', extra: 'headphones' } })`);
+      await js(`${t}.refresh()`);
+      await js(`${t}.navigate({ type: 'city' })`);
+      await shot('c-1-city-models');
+      // Building editor and character editor forms.
+      await js(`${t}.navigate({ type: 'building', buildingId: ${JSON.stringify(getCity().buildings[0].id)} })`);
+      await click('[data-test=edit-building]');
+      await waitFor(`!!document.querySelector('[data-test=model-factory]')`);
+      await shot('c-2-building-editor');
+      await js(`document.querySelector('.modal-backdrop .form-actions .pixel-btn:not(.primary)').click()`);
+      await js(`${t}.navigate({ type: 'office', officeId: ${JSON.stringify(office.id)} })`);
+      await js(`${t}.openChat(${JSON.stringify(office.agent.id)})`);
+      await waitFor(`!!document.querySelector('[data-test=edit-agent]')`);
+      await click('[data-test=edit-agent]');
+      await waitFor(`!!document.querySelector('[data-test=picker-glasses]')`);
+      await shot('c-3-agent-editor');
+      await js(`document.querySelector('.modal-backdrop .form-actions .pixel-btn:not(.primary)').click()`);
+      // Decorate mode: add a sofa and a plant, move the bookshelf, color the floor and walls.
+      await js(`${t}.navigate({ type: 'office', officeId: ${JSON.stringify(office.id)} })`);
+      await click('[data-test=decorate]');
+      await waitFor(`!!document.querySelector('[data-test=decobar]')`);
+      await js(`(() => {
+        const d = ${t}.decorator;
+        d.pick('sofa'); d.down({ x: 1.2, y: 4.6 }); d.up();
+        d.pick('bigPlant'); d.down({ x: 5.3, y: 5.3 }); d.up();
+        d.pick('tv'); d.down({ x: 0.6, y: 2.6 }); d.up();
+        d.pick(null);
+        const shelf = d.layout.items.find((i) => i.type === 'bookshelf');
+        d.down({ x: shelf.x, y: shelf.y }); d.move({ x: 1.8, y: 0.5 }); d.up();
+        d.setColor('floorColor', '#6b8f71');
+        d.setColor('wallColor', '#f4a261');
+        d.down({ x: 1.2, y: 4.6 });
+        return d.layout.items.length;
+      })()`);
+      await sleep(400);
+      await shot('c-4-decorating');
+      await click('[data-test=deco-done]');
+      await sleep(400);
+      await shot('c-5-decorated');
+      const saved = getCity().rooms?.[office.id];
+      await js(`${t}.navigate({ type: 'hall' })`);
+      await shot('c-6-hall-mayor');
+      // Sprite pack: export a template, "repaint" one piece, load it.
+      await js(`${t}.navigate({ type: 'city' })`);
+      const exported = await js(`(async () => {
+        const sprites = await ${t}.exportTemplate();
+        const result = await window.office.exportPack({ name: 'Prueba Pack', base: 'cozy', sprites });
+        return { id: result.id, count: sprites.length };
+      })()`);
+      const packDir = path.join(process.env.OFFICE_HOME, 'custom', 'skins', exported.id);
+      // Stand-in for an artist's work: the tower becomes the fountain drawing, scaled up.
+      const { nativeImage } = await import('electron');
+      const fountain = nativeImage.createFromPath(path.join(packDir, 'decor.fountain.png'));
+      const size = fountain.getSize();
+      fs.writeFileSync(path.join(packDir, 'building.tower.png'), fountain.resize({ width: size.width * 2, height: size.height * 2, quality: 'good' }).toPNG());
+      const manifest = JSON.parse(fs.readFileSync(path.join(packDir, 'skin.json'), 'utf8'));
+      const a = manifest.sprites['decor.fountain'].anchor;
+      manifest.sprites['building.tower'].anchor = [a[0] * 2, a[1] * 2];
+      fs.writeFileSync(path.join(packDir, 'skin.json'), JSON.stringify(manifest, null, 2));
+      const packList = await js(`${t}.reloadPacks()`);
+      const loaded = await js(`${t}.usePack(${JSON.stringify(exported.id)})`);
+      await shot('c-7-city-with-pack');
+      console.log(JSON.stringify({ exported, packList, loaded, files: fs.readdirSync(packDir).length }));
+      console.log(JSON.stringify({ models: getCity().buildings.map((b) => b.model), decor: getCity().map.decor.length, roomItems: saved?.items.length, floor: saved?.floorColor, wall: saved?.wallColor, bit: getCity().buildings[0].offices[0].agent.body.extra }));
+    } catch (error) {
+      console.log('CATALOG TEST FAILED:', error.stack ?? error);
+    }
+    return;
+  }
+
   // OFFICE_SELFTEST=boards: no agents. Whiteboard and screen on an existing city (OFFICE_HOME).
   if (process.env.OFFICE_SELFTEST === 'boards') {
     try {

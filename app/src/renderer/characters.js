@@ -15,10 +15,46 @@ export const HAIR_STYLES = [
   { id: 'bun', label: 'Chongo' },
   { id: 'cap', label: 'Gorra' },
   { id: 'bald', label: 'Calvo' },
+  { id: 'curly', label: 'Rizado' },
+  { id: 'ponytail', label: 'Coleta' },
+  { id: 'mohawk', label: 'Mohicano' },
 ];
 
+export const GLASSES = [
+  { id: 'none', label: 'Sin lentes' },
+  { id: 'round', label: 'Lentes' },
+  { id: 'sun', label: 'Lentes de sol' },
+];
+export const FACIAL_HAIR = [
+  { id: 'none', label: 'Nada' },
+  { id: 'beard', label: 'Barba' },
+  { id: 'mustache', label: 'Bigote' },
+];
+export const EXTRAS = [
+  { id: 'none', label: 'Nada' },
+  { id: 'headphones', label: 'Audífonos' },
+  { id: 'tie', label: 'Corbata' },
+  { id: 'badge', label: 'Gafete' },
+];
+
+const SKIN_TONES = ['#ffe0bd', '#ffdbac', '#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#5c3a1e'];
+const HAIR_COLORS = ['#111111', '#3b2a1a', '#6b4226', '#b5651d', '#d4a017', '#e5e5e5', '#9b5de5', '#e07a5f', '#2ec4b6'];
+const CLOTHES = ['#3d85c6', '#e07a5f', '#81b29a', '#f2cc8f', '#2ec4b6', '#6d597a', '#ef476f', '#264653', '#f4a261', '#1d3557', '#ffffff', '#2b2d42'];
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+// A character from scratch: random tones, clothes, hair and accessories.
 export function randomBody() {
-  return { ...CHARACTER_CATALOG[Math.floor(Math.random() * CHARACTER_CATALOG.length)].body };
+  return {
+    skin: pick(SKIN_TONES),
+    hair: pick(HAIR_COLORS),
+    hairStyle: pick(HAIR_STYLES).id,
+    shirt: pick(CLOTHES),
+    pants: pick(CLOTHES),
+    shoes: pick(['#2b2b2b', '#6b4226', '#ffffff', '#c1121f']),
+    glasses: Math.random() < 0.25 ? pick(['round', 'sun']) : 'none',
+    facialHair: Math.random() < 0.2 ? pick(['beard', 'mustache']) : 'none',
+    extra: Math.random() < 0.3 ? pick(['headphones', 'tie', 'badge']) : 'none',
+  };
 }
 
 // 10 x 18 grid. Letters map to body colors; '.' is transparent.
@@ -49,23 +85,50 @@ const HAIR_OVERLAYS = {
   bun: { 0: '....HH....', 1: '...HHHH...', 2: '..HHHHHH..' },
   cap: { 1: '..CCCCCC..', 2: '.CCCCCCCC.', 3: '..SSSSSS..' },
   bald: { 1: '..........', 2: '...SSSS...', 3: '..SSSSSS..' },
+  curly: { 0: '...H.H....', 1: '..HHHHHH..', 2: '.HHHHHHHH.', 3: '.HSSSSSSH.', 4: '.HSESSESH.' },
+  ponytail: { 2: '..HHHHHH..', 3: '..HSSSSHH.', 4: '..SESSESH.', 5: '..SSSSSSH.', 6: '...SSSS.H.' },
+  mohawk: { 0: '....HH....', 1: '....HH....', 2: '...SHHS...', 3: '..SSSSSS..' },
+};
+
+// Accessories are pixel patches [x, y, color letter], drawn over the body.
+const GLASSES_PATCH = {
+  round: [[2, 4, 'G'], [4, 4, 'G'], [5, 4, 'G'], [7, 4, 'G']],
+  sun: [[2, 4, 'O'], [3, 4, 'O'], [4, 4, 'O'], [5, 4, 'O'], [6, 4, 'O'], [7, 4, 'O']],
+};
+const FACIAL_PATCH = {
+  beard: [[2, 5, 'H'], [7, 5, 'H'], [3, 6, 'H'], [4, 6, 'H'], [5, 6, 'H'], [6, 6, 'H']],
+  mustache: [[4, 5, 'H'], [5, 5, 'H']],
+};
+const EXTRA_PATCH = {
+  headphones: [[2, 1, 'D'], [3, 0, 'D'], [4, 0, 'D'], [5, 0, 'D'], [6, 0, 'D'], [7, 1, 'D'], [1, 3, 'D'], [1, 4, 'D'], [8, 3, 'D'], [8, 4, 'D']],
+  tie: [[4, 7, 'R'], [5, 7, 'R'], [4, 8, 'R'], [5, 8, 'R'], [4, 9, 'R'], [5, 9, 'R'], [4, 10, 'R']],
+  badge: [[6, 8, 'W'], [7, 8, 'W'], [6, 9, 'W'], [7, 9, 'Y']],
 };
 
 export function characterPixels(body) {
   const rows = [...BASE];
   for (const [row, line] of Object.entries(HAIR_OVERLAYS[body.hairStyle] ?? {})) rows[Number(row)] = line;
+  const grid = rows.map((line) => [...line]);
+  const patches = [...(FACIAL_PATCH[body.facialHair] ?? []), ...(GLASSES_PATCH[body.glasses] ?? []), ...(EXTRA_PATCH[body.extra] ?? [])];
+  for (const [x, y, char] of patches) grid[y][x] = char;
   const palette = {
     H: body.hair,
     S: body.skin,
     E: '#1b1b2f',
     T: body.shirt,
     P: body.pants,
-    K: '#2b2b2b',
+    K: body.shoes ?? '#2b2b2b',
     C: body.shirt,
+    G: '#1b1b2f',
+    O: '#11131f',
+    D: '#3a3a4a',
+    R: '#c1121f',
+    W: '#ffffff',
+    Y: '#3d85c6',
   };
   const pixels = [];
-  rows.forEach((line, y) => {
-    [...line].forEach((char, x) => {
+  grid.forEach((line, y) => {
+    line.forEach((char, x) => {
       if (palette[char]) pixels.push({ x, y, color: palette[char] });
     });
   });

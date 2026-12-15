@@ -88,6 +88,21 @@ Variables opcionales:
 - **Chat:** las respuestas de los agentes ahora se ven con formato (negritas, listas, títulos, código), en lugar de Markdown crudo.
 - **Archivos de la carpeta:** se sirven con el protocolo `office-asset://`, siempre dentro de la carpeta del cuarto.
 
+## Qué agrega la fase 5
+- **Editor de personajes:** el botón ✏️ del chat edita el nombre y el aspecto de cualquier agente (director, alcalde u oficina) después de crearlo. Hay peinados nuevos (rizado, coleta y mohicano), lentes (redondos o de sol), barba o bigote, audífonos, corbata, gafete, color de zapatos y «🎲 Al azar». Si cambias el nombre, el agente se entera en su siguiente mensaje.
+- **Catálogo de construcciones:** 6 modelos (torre, oficinas bajas, casa, fábrica con humo, cafetería con toldo y estudio de vidrio) y color al crear el edificio. Se cambian después con «✏️ Edificio» dentro del edificio.
+- **Más decoración** en el modo construcción: pino, arbusto, lago, farola, estatua y estacionamiento.
+- **Modo «🛋 Decorar»** (en oficinas, salas de juntas y la alcaldía):
+  - Pon muebles del catálogo: planta, planta grande, silla, sofá, librero, lámpara, tapete, tele y escritorio.
+  - Arrastra un mueble para moverlo; Supr o 🗑 lo quita.
+  - Elige el color del piso y de los muros (× regresa al de la skin), o vuelve todo a como venía.
+  - Se guarda por cuarto en `city.json` (`rooms`). El escritorio del agente, el archivero, el tablero, la pizarra y la pantalla no se mueven.
+- **Paquetes de sprites** (🎨 → «📦 Paquetes de sprites…»):
+  - «Exportar plantilla» dibuja la skin actual a `~/.office/custom/skins/<nombre>/`: un PNG por pieza (6 edificios, la alcaldía, 12 decoraciones y 9 muebles), más `skin.json` y un `LEEME.txt`.
+  - Cada pixel del PNG es un pixel de arte; `anchor` marca el pixel que toca el piso.
+  - Cada paquete se apoya en una skin base: lo que no traiga se sigue dibujando con código.
+  - Los paquetes instalados aparecen en el selector 🎨.
+
 ## Arquitectura
 ```
 src/main/        proceso principal (Node)
@@ -122,12 +137,15 @@ Desde la fase 3 también usa el modo construcción: traza calles, pone una fuent
 
 Desde la fase 4, la autoprueba también llena una pizarra y se la manda a un agente real. Comprueba que el agente repita lo que entendió sin empezar a trabajar, que luego escriba una nota en la pizarra y que mande una presentación a la pantalla. `OFFICE_SELFTEST=boards` prueba la pizarra y la pantalla sin agentes: deshacer, guardar, diapositivas, imagen, navegador y terminal.
 
-Último resultado (fase 4, entorno limpio, 2026-12-15): **16/16 pasos OK**. `junta.txt` se creó con «hecho por la junta», el post-it de la junta quedó en Hecho y el historial se recuperó.
+`OFFICE_SELFTEST=catalog` (fase 5, sin agentes) pone los 6 modelos de edificio y la decoración nueva, y edita personajes con accesorios. También decora una oficina (sofá, planta, tele, librero movido, piso y muros) y exporta una plantilla de sprites. Luego repinta una pieza y carga el paquete. Resultado (2026-12-15): 6 modelos, 8 muebles y colores guardados, y 28 piezas exportadas y cargadas.
+
+Último resultado de la prueba completa (fase 4, entorno limpio, 2026-12-15): **16/16 pasos OK**. `junta.txt` se creó con «hecho por la junta», el post-it de la junta quedó en Hecho y el historial se recuperó.
 
 > La prueba usa agentes de verdad, así que consume un poco del uso de Claude de quien la corre.
 
 ## Pendiente
 - Probar en Windows y Linux, y crear los instaladores (fase 6).
-- Paquetes de sprites dibujados a mano por skin (fase 5), para subir el detalle de Acogedor y Moderno suave.
+- Dibujar a mano los primeros paquetes de sprites oficiales (la plantilla ya existe), para subir el detalle de Acogedor y Moderno suave.
+- Paquetes de sprites para personajes y para las paredes y pisos de los cuartos (hoy cubren edificios, alcaldía, decoración y muebles).
 - Probar la junta general con varios edificios a la vez (la de edificio ya se probó de punta a punta; el mensajero de la ciudad solo se revisó visualmente).
 - Juntas sin aprobar cada asignación: hoy cada `assign_task` pide permiso, salvo que se elija «Permitir y no volver a preguntar».

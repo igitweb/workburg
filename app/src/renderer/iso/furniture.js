@@ -33,8 +33,9 @@ export function floorCorners(W, D) {
 
 // Floor, front slab, back walls with texture, baseboard and top trim.
 // Returns the corners so furniture can hang things on the walls.
-export function roomShell(world, { W, D, height, wallLeft = skin.room.wallLeft, wallRight = skin.room.wallRight, floor = true }) {
-  const room = skin.room;
+export function roomShell(world, { W, D, height, wallLeft = skin.room.wallLeft, wallRight = skin.room.wallRight, floor = true, floorColor }) {
+  // A room may pick its own floor color (decorate mode).
+  const room = floorColor ? { ...skin.room, floorA: toNumber(floorColor), floorB: shade(floorColor, 0.93), floorLine: shade(floorColor, 0.68) } : skin.room;
   const corners = floorCorners(W, D);
   const { T, L, R, B } = corners;
   const slab = 10;

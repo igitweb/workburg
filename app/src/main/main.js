@@ -1,10 +1,12 @@
 // Office main process: owns the city data, the agents and file access.
 import { app, BrowserWindow, ipcMain, dialog, net, protocol, session, shell } from 'electron';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { AgentManager } from './agents.js';
 import { addAsset, assetPath, loadBoard, saveBoard } from './boards.js';
+import { listPacks, packFile, writePack } from './packs.js';
 import { absolutePath, listFolder, previewFile } from './files.js';
 import { isFolderTrusted, trustFolder } from './trust.js';
 import { applyMapEdit, canPlaceBuilding, freePlots } from './cityMap.js';
@@ -13,9 +15,11 @@ import {
   createBuilding,
   createOffice,
   dataDir,
+  findAgent,
   loadCity,
   readCustomTheme,
   saveCity,
+  updateBuilding,
 } from './store.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -71,14 +75,19 @@ const handlers = {
     });
     return result.canceled ? null : result.filePaths[0];
   },
-  'building:create': (_e, { name, folder, directorName, directorBody, tile }) => {
+  'building:update': (_e, { buildingId, ...data }) => {
+    updateBuilding(city, buildingId, data);
+    saveCity(city);
+    return snapshot();
+  },
+  'building:create': (_e, { name, folder, directorName, directorBody, tile, model, color }) => {
     if (tile) {
       const check = canPlaceBuilding(city, tile.x, tile.y);
       if (!check.ok) throw new Error(check.reason);
     }
     const plot = tile ?? freePlots(city)[0];
     if (!plot) throw new Error('No hay terrenos libres junto a una calle.');
-    const building = createBuilding(city, { name, folder, tile: plot, directorName, directorBody });
+    const building = createBuilding(city, { name, folder, tile: plot, directorName, directorBody, model, color });
     saveCity(city);
     return { snapshot: snapshot(), buildingId: building.id };
   },
@@ -93,10 +102,44 @@ const handlers = {
     if (result.ok) saveCity(city);
     return { ...result, snapshot: snapshot() };
   },
+  // A room's furniture layout and colors (decorate mode).
+  'room:set': (_e, { key, layout }) => {
+    folderForKey(key);
+    city.rooms ??= {};
+    city.rooms[key] = {
+      floorColor: /^#[0-9a-f]{6}$/i.test(layout?.floorColor ?? '') ? layout.floorColor : null,
+      wallColor: /^#[0-9a-f]{6}$/i.test(layout?.wallColor ?? '') ? layout.wallColor : null,
+      items: (layout?.items ?? []).slice(0, 80).map((i) => ({ id: String(i.id), type: String(i.type), x: Number(i.x), y: Number(i.y), ...(i.type === 'rug' ? { w: Number(i.w ?? 2.4), d: Number(i.d ?? 2) } : {}) })),
+    };
+    saveCity(city);
+    return city.rooms[key];
+  },
+  // Sprite packs.
+  'packs:list': () => listPacks(),
+  'packs:export': (_e, data) => {
+    const result = writePack(data);
+    if (!process.env.OFFICE_SELFTEST) shell.openPath(result.dir);
+    return { ...result, packs: listPacks() };
+  },
+  'packs:open-folder': () => {
+    fs.mkdirSync(path.join(dataDir, 'custom', 'skins'), { recursive: true });
+    return shell.openPath(path.join(dataDir, 'custom', 'skins'));
+  },
   'settings:set': (_e, settings) => {
     city.settings = { ...city.settings, ...settings };
     saveCity(city);
     return city.settings;
+  },
+  // Edit an agent's name and look (the mayor, a director or an office agent).
+  'agent:update': (_e, { agentId, name, body }) => {
+    const found = findAgent(city, agentId);
+    if (!found) throw new Error('Unknown agent');
+    const renamed = name && name !== found.agent.name;
+    if (name) found.agent.name = String(name).slice(0, 24);
+    if (body) found.agent.body = body;
+    saveCity(city);
+    if (renamed) agents.noteRename(agentId, found.agent.name);
+    return snapshot();
   },
   'trust:check': (_e, folder) => isFolderTrusted(folder),
   'trust:accept': (_e, folder) => {
@@ -132,7 +175,8 @@ app.whenReady().then(() => {
     try {
       const url = new URL(request.url);
       const [key, ...rest] = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-      const file = url.hostname === 'board' ? assetPath(key, rest.join('/')) : absolutePath(folderForKey(key), rest.join('/'));
+      const file =
+        url.hostname === 'board' ? assetPath(key, rest.join('/')) : url.hostname === 'custom' ? packFile(key, rest.join('/')) : absolutePath(folderForKey(key), rest.join('/'));
       const response = await net.fetch(pathToFileURL(file).toString(), { headers: request.headers });
       // The app page (file://) reads these with fetch: allow it.
       const headers = new Headers(response.headers);

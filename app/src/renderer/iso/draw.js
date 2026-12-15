@@ -164,6 +164,39 @@ export function decorItem(g, type, cx, cy) {
       isoBox(g, cx, cy, f.wood, { w: 30, h: 14, height: 6 });
       isoBox(g, cx - 6, cy - 3, f.wood, { w: 10, h: 18, height: 14, shadow: false });
       break;
+    case 'pine':
+      softShadow(g, cx, cy, 24, 12);
+      g.rect(cx - 2, cy - 10, 4, 10).fill(skin.tree.trunk);
+      for (let i = 0; i < 3; i++) outline(g.poly([cx - 14 + i * 3, cy - 8 - i * 11, cx, cy - 26 - i * 11, cx + 14 - i * 3, cy - 8 - i * 11]).fill(shade(skin.tree.leaves, 0.85 + i * 0.08)), 1);
+      break;
+    case 'bush':
+      softShadow(g, cx, cy, 26, 12);
+      outline(g.circle(cx - 7, cy - 6, 7).fill(skin.tree.leaves), 1);
+      outline(g.circle(cx + 6, cy - 5, 8).fill(skin.tree.leaves), 1);
+      g.circle(cx, cy - 10, 7).fill(skin.tree.light).circle(cx + 3, cy - 8, 2).fill(0xf28482);
+      break;
+    case 'lamp':
+      softShadow(g, cx, cy, 12, 6);
+      g.rect(cx - 1.5, cy - 38, 3, 38).fill(0x2f3542).rect(cx - 1.5, cy - 38, 12, 3).fill(0x2f3542);
+      g.circle(cx + 10, cy - 33, 4).fill(0xfff1a8);
+      g.ellipse(cx + 10, cy - 2, 12, 5).fill({ color: 0xfff1a8, alpha: 0.25 });
+      break;
+    case 'statue':
+      diamond(g, cx, cy, plaza, { w: TILE_W * 0.7, h: TILE_H * 0.7 });
+      isoBox(g, cx, cy, '#b0aba0', { w: 26, h: 13, height: 14 });
+      g.rect(cx - 4, cy - 34, 8, 20).fill(0x8fa3a6).circle(cx, cy - 38, 5).fill(0x8fa3a6).rect(cx + 3, cy - 44, 2, 12).fill(0x8fa3a6);
+      break;
+    case 'pond':
+      diamond(g, cx, cy, shade(grassA, 0.9));
+      g.ellipse(cx, cy, 24, 11).fill(0x4f9fd1).ellipse(cx - 4, cy - 2, 16, 6).fill(0x7cc6e8);
+      g.ellipse(cx + 10, cy + 3, 4, 2).fill(0x5fa55a).rect(cx - 14, cy - 10, 1, 8).fill(0x5f7f3a).rect(cx - 11, cy - 12, 1, 10).fill(0x5f7f3a);
+      break;
+    case 'parking':
+      diamond(g, cx, cy, skin.ground.road);
+      for (const t of [-0.25, 0.05, 0.35]) g.moveTo(cx - 20 + t * 40, cy - 6 + t * 20).lineTo(cx - 8 + t * 40, cy + t * 20).stroke({ width: 2, color: skin.ground.roadLine });
+      isoBox(g, cx + 6, cy + 2, '#e63946', { w: 18, h: 9, height: 6, shadow: false });
+      isoBox(g, cx + 6, cy - 4, '#f1faee', { w: 11, h: 6, height: 4, shadow: false });
+      break;
   }
 }
 

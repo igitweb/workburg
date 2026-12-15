@@ -5,10 +5,13 @@ import { freePlots, mapBounds } from '../main/cityMap.js';
 import { SKIN_LIST, setSkin, skin } from './iso/skins.js';
 import { renderBoard } from './ui/board.js';
 import { Builder, streetPath } from './ui/builder.js';
+import { Decorator } from './ui/decorator.js';
+import { defaultLayout } from './iso/rooms.js';
+import { activatePack, activePackId, exportTemplate } from './iso/packs.js';
 import { ChatStore, renderChat } from './ui/chat.js';
-import { closeModal, h, toast } from './ui/dom.js';
+import { closeModal, h, openModal, toast } from './ui/dom.js';
 import { renderFiles } from './ui/files.js';
-import { buildingForm, meetingForm, officeForm, runOnboarding, trustDialog } from './ui/forms.js';
+import { agentEditor, buildingEditor, buildingForm, meetingForm, officeForm, runOnboarding, trustDialog } from './ui/forms.js';
 import { closeScreen, currentScreen, openScreen, showOnScreen, trackTerminal } from './ui/screen.js';
 import { boardChanged, boardIsOpen, closeWhiteboard, currentWhiteboard, openWhiteboard } from './ui/whiteboard.js';
 
@@ -57,7 +60,7 @@ function renderScene() {
   } else if (view.type === 'meeting') {
     const building = findBuilding(view.buildingId);
     scenes.show((world) =>
-      buildOffice(world, { kind: 'meeting', title: 'Sala de juntas', agent: building.director, color: building.color, tasks: buildingTasks(building), status: status[building.director.id] }, {
+      buildOffice(world, { kind: 'meeting', title: 'Sala de juntas', agent: building.director, color: building.color, tasks: buildingTasks(building), status: status[building.director.id], ...roomLook(building.id, 'meeting') }, {
         openChat: () => openChat(building.director.id),
         openBoard: () => openPanel({ type: 'board', buildingId: building.id }),
         ...roomHandlers(),
@@ -65,7 +68,7 @@ function renderScene() {
   } else if (view.type === 'office') {
     const { office } = findOffice(view.officeId);
     scenes.show((world) =>
-      buildOffice(world, { kind: 'office', title: office.name, agent: office.agent, color: office.color, tasks: city().tasks[office.id] ?? [], status: status[office.agent.id] }, {
+      buildOffice(world, { kind: 'office', title: office.name, agent: office.agent, color: office.color, tasks: city().tasks[office.id] ?? [], status: status[office.agent.id], ...roomLook(office.id, 'office') }, {
         openChat: () => openChat(office.agent.id),
         openBoard: () => openPanel({ type: 'board', officeId: office.id }),
         openFiles: () => openPanel({ type: 'files', officeId: office.id }),
@@ -73,7 +76,7 @@ function renderScene() {
       }), { zoom: 1.5, key: `o:${office.id}` });
   } else if (view.type === 'hall') {
     scenes.show((world) =>
-      buildOffice(world, { kind: 'hall', title: 'ALCALDÍA', agent: city().assistant, color: '#d8cfbf', tasks: allTasks(), status: status.mayor }, {
+      buildOffice(world, { kind: 'hall', title: 'ALCALDÍA', agent: city().assistant, color: '#d8cfbf', tasks: allTasks(), status: status.mayor, ...roomLook('hall', 'hall') }, {
         openChat: () => openChat('mayor'),
         openBoard: () => openPanel({ type: 'board', hall: true }),
         ...roomHandlers(),
@@ -117,6 +120,33 @@ function conveneMeeting(agentId, { title, intro, team, scope }) {
       });
     },
   });
+}
+
+// ---------- Decorate mode ----------
+const roomLayout = (key, kind) => city().rooms?.[key] ?? defaultLayout(kind);
+function roomLook(key, kind) {
+  if (decorator.isDecorating(key)) return { layout: decorator.layout, decor: { selectedId: decorator.selectedId } };
+  return { layout: roomLayout(key, kind) };
+}
+const roomKind = (view) => (view.type === 'hall' ? 'hall' : view.type === 'meeting' ? 'meeting' : 'office');
+const decorator = new Decorator({
+  scenes,
+  getLayout: (room) => roomLayout(room.key, room.kind),
+  onChange: async (layout, { save }) => {
+    renderScene();
+    if (save) {
+      city().rooms ??= {};
+      city().rooms[decorator.room.key] = await window.office.setRoom({ key: decorator.room.key, layout });
+    }
+  },
+  onExit: () => renderScene(),
+});
+
+function startDecorating() {
+  const room = roomOf();
+  if (!room) return;
+  closePanel();
+  decorator.enter({ key: room.key, kind: roomKind(state.view) });
 }
 
 // ---------- Whiteboard and screen of the current room ----------
@@ -170,6 +200,7 @@ async function openRoomWhiteboard() {
 
 function navigate(view) {
   if (builder.active && view.type !== 'city') builder.exit();
+  decorator.exit();
   closeWhiteboard();
   closeScreen();
   state.view = view;
@@ -209,6 +240,26 @@ function renderHud() {
         ),
       );
     }
+  }
+  if (view.type === 'building') {
+    const building = findBuilding(view.buildingId);
+    extra.push(
+      h(
+        'button',
+        {
+          class: 'pixel-btn small',
+          'data-test': 'edit-building',
+          onclick: () =>
+            buildingEditor(building, async (data) => {
+              state.snapshot = await window.office.updateBuilding({ buildingId: building.id, ...data });
+              closeModal();
+              toast(`${data.name} quedó como nuevo.`);
+              renderScene();
+            }),
+        },
+        '✏️ Edificio',
+      ),
+    );
   }
   if (view.type === 'meeting') {
     const building = findBuilding(view.buildingId);
@@ -255,6 +306,7 @@ function renderHud() {
       'div',
       { class: 'hud-right' },
       ...extra,
+      ['office', 'meeting', 'hall'].includes(view.type) && !decorator.active ? h('button', { class: 'pixel-btn small', 'data-test': 'decorate', onclick: startDecorating }, '🛋 Decorar') : null,
       skinSelect(),
       view.type === 'city' && !builder.active ? h('button', { class: 'pixel-btn small', 'data-test': 'build-mode', onclick: () => enterBuildMode('road') }, '🏗 Construir') : null,
       view.type === 'city' && !builder.active ? h('button', { class: 'pixel-btn small', 'data-test': 'build-button', onclick: () => enterBuildMode('building') }, '+ Edificio') : null,
@@ -321,6 +373,17 @@ async function openChat(agentId) {
     onTrust: async () => {
       if (await askTrust(folder)) openChat(agentId);
     },
+    onEdit: () =>
+      agentEditor(context.agent, {
+        roleLabel: context.subtitle,
+        onSubmit: async ({ name, body }) => {
+          state.snapshot = await window.office.updateAgent({ agentId, name, body });
+          closeModal();
+          toast(`Listo: ${name} estrenó look.`);
+          renderScene();
+          openChat(agentId);
+        },
+      }),
   });
 }
 
@@ -384,19 +447,82 @@ function applySkin(id) {
   document.body.dataset.skin = skin.id;
 }
 
+// Skins: the 4 built in, plus the user's sprite packs (each sits on a base skin).
+let packs = [];
+async function usePack(packId) {
+  const pack = packs.find((p) => p.id === packId) ?? null;
+  if (pack) applySkin(pack.base);
+  const { loaded } = await activatePack(pack);
+  return loaded;
+}
+
 function skinSelect() {
   const select = h(
     'select',
     { class: 'mode-select skin-select', title: 'Estilo visual', 'data-test': 'skin-select' },
     SKIN_LIST.map((entry) => h('option', { value: entry.id, title: entry.description }, `🎨 ${entry.label}`)),
+    packs.map((pack) => h('option', { value: `pack:${pack.id}` }, `📦 ${pack.name}`)),
+    h('option', { value: 'manage' }, '📦 Paquetes de sprites…'),
   );
-  select.value = skin.id;
+  select.value = activePackId() ? `pack:${activePackId()}` : skin.id;
   select.addEventListener('change', async () => {
-    applySkin(select.value);
-    city().settings = await window.office.setSettings({ skin: select.value });
+    const value = select.value;
+    if (value === 'manage') {
+      select.value = activePackId() ? `pack:${activePackId()}` : skin.id;
+      return packsDialog();
+    }
+    if (value.startsWith('pack:')) {
+      const id = value.slice(5);
+      const loaded = await usePack(id);
+      city().settings = await window.office.setSettings({ skin: skin.id, pack: id });
+      toast(`Paquete activo: ${loaded} piezas dibujadas a mano.`);
+    } else {
+      await activatePack(null);
+      applySkin(value);
+      city().settings = await window.office.setSettings({ skin: value, pack: null });
+    }
     renderScene();
   });
   return select;
+}
+
+function packsDialog() {
+  const nameInput = h('input', { class: 'text-input', value: `Mi ${skin.label}`, maxlength: 40, 'data-test': 'pack-name' });
+  openModal(
+    h(
+      'div',
+      { class: 'form' },
+      h('h2', {}, '📦 Paquetes de sprites'),
+      h('p', {}, 'Un paquete reemplaza edificios, alcaldía, decoración y muebles por dibujos tuyos en PNG. Lo que no traiga se sigue dibujando con su skin base.'),
+      h('p', { class: 'muted' }, `Paquetes instalados: ${packs.length ? packs.map((p) => p.name).join(', ') : 'ninguno todavía'}.`),
+      h('div', { class: 'picker-title' }, 'Empezar uno nuevo'),
+      h('p', { class: 'muted' }, `Office exporta la skin actual (${skin.label}) como plantilla: un PNG por pieza, listo para pintarle encima.`),
+      nameInput,
+      h(
+        'div',
+        { class: 'form-actions' },
+        h('button', { class: 'pixel-btn', type: 'button', onclick: () => window.office.openPacksFolder() }, '📂 Abrir carpeta'),
+        h('button', { class: 'pixel-btn', type: 'button', onclick: closeModal }, 'Cerrar'),
+        h(
+          'button',
+          {
+            class: 'pixel-btn primary',
+            type: 'button',
+            'data-test': 'pack-export',
+            onclick: async () => {
+              const sprites = await exportTemplate(scenes.app.renderer);
+              const result = await window.office.exportPack({ name: nameInput.value.trim() || 'Mi skin', base: skin.id, sprites });
+              packs = result.packs;
+              closeModal();
+              toast(`Plantilla lista en ~/.office/custom/skins/${result.id}/ (${sprites.length} piezas). Píntala y elígela en 🎨.`);
+              renderHud();
+            },
+          },
+          'Exportar plantilla',
+        ),
+      ),
+    ),
+  );
 }
 
 function openBuildingForm(tile) {
@@ -489,8 +615,10 @@ async function start() {
   state.snapshot = await window.office.getCity();
   setSkin(state.snapshot.city.settings?.skin);
   document.body.dataset.skin = skin.id;
+  packs = await window.office.listPacks().catch(() => []);
   if (state.snapshot.customTheme) document.getElementById('customTheme').textContent = state.snapshot.customTheme;
   await scenes.init(document.getElementById('stage'));
+  if (city().settings?.pack) await usePack(city().settings.pack);
   window.addEventListener('resize', () => renderScene());
   if (!city().assistant) {
     renderScene();
@@ -531,6 +659,18 @@ window.__officeTest = {
   enterBuildMode,
   openRoomWhiteboard,
   openRoomScreen,
+  decorator,
+  startDecorating,
+  exportTemplate: () => exportTemplate(scenes.app.renderer),
+  async reloadPacks() {
+    packs = await window.office.listPacks();
+    return packs.map((p) => ({ id: p.id, sprites: Object.keys(p.sprites).length }));
+  },
+  usePack: async (id) => {
+    const loaded = await usePack(id);
+    renderScene();
+    return loaded;
+  },
   whiteboard: () => currentWhiteboard(),
   trackTerminal,
   screen: () => currentScreen(),
