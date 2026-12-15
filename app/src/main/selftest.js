@@ -41,6 +41,76 @@ export async function runSelfTest({ window, getCity }) {
     }
   };
 
+  // OFFICE_SELFTEST=ping: one short message to the mayor, to check that the
+  // installed app can start Claude Code (the binary unpacked next to app.asar).
+  if (process.env.OFFICE_SELFTEST === 'ping') {
+    try {
+      await waitFor('window.__officeReady === true');
+      const t = 'window.__officeTest';
+      await js(`${t}.openChat('mayor')`);
+      await waitFor(`!!document.querySelector('.chat-input textarea, textarea')`);
+      await js(`(() => { const area = document.querySelector('.chat-panel textarea, textarea'); area.value = 'Responde solo con la palabra: pong'; area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`);
+      await waitFor(`[...document.querySelectorAll('.chat-entry.assistant')].some((e) => /pong/i.test(e.textContent))`, 120000);
+      await shot('ping');
+      console.log('PING OK', JSON.stringify({ packaged: process.resourcesPath.includes('.app'), resources: process.resourcesPath }));
+    } catch (error) {
+      console.log('PING FAILED:', error.stack ?? error);
+    }
+    return;
+  }
+
+  // OFFICE_SELFTEST=product: no agents. Park life, suggestions button and the
+  // license (run with OFFICE_LICENSE_PROVIDER=mock to activate a test key).
+  if (process.env.OFFICE_SELFTEST === 'product') {
+    try {
+      await waitFor('window.__officeReady === true');
+      const t = 'window.__officeTest';
+      const result = {};
+      // Parks: make sure there is a park, then send the free agents out.
+      await js(`window.office.editMap({ op: 'decor', type: 'park', x: 6, y: 6 })`).catch(() => {});
+      await js(`${t}.refresh()`);
+      await js(`${t}.navigate({ type: 'city' })`);
+      await js(`${t}.rushToPark()`);
+      await sleep(2500);
+      await shot('p-1-walking');
+      await sleep(7000);
+      result.walkers = await js(`${t}.parkWalkers()`);
+      await shot('p-2-park');
+      // Suggestions.
+      await click('[data-test=feedback]');
+      await waitFor(`!!document.querySelector('[data-test=feedback-title]')`);
+      await click('[data-test=feedback-bug]');
+      await fill('[data-test=feedback-title]', 'El zoom salta en el trackpad');
+      await fill('[data-test=feedback-body]', 'Cuando pellizco muy rápido, el zoom brinca dos niveles.');
+      await shot('p-3-feedback');
+      const sent = await js(`window.office.sendFeedback({ kind: 'bug', title: 'El zoom salta en el trackpad', body: 'Cuando pellizco muy rápido, el zoom brinca dos niveles.', includeSystem: true })`);
+      result.feedbackUrl = decodeURIComponent(sent.url).slice(0, 160);
+      await js(`document.querySelector('.modal-backdrop .form-actions .pixel-btn:not(.primary)').click()`);
+      // License: trial, then expired, then activated with a test key.
+      result.trial = await js('window.office.licenseStatus()');
+      await shot('p-4-trial-chip');
+      const licenseFile = path.join(process.env.OFFICE_HOME, 'license.json');
+      fs.writeFileSync(licenseFile, JSON.stringify({ trialStartedAt: new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString() }));
+      result.blocked = await js(`window.office.sendMessage({ agentId: 'mayor', text: 'hola' }).then(() => 'sent', (e) => e.message)`);
+      await waitFor(`!!document.querySelector('[data-test=license-dialog]')`);
+      await shot('p-5-expired');
+      await fill('[data-test=license-key]', 'nada-que-ver');
+      await click('[data-test=license-activate]');
+      await sleep(300);
+      result.badKey = await js(`document.querySelector('[data-test=license-error]').textContent`);
+      await fill('[data-test=license-key]', 'OFFICE-TEST-ABCD-1234');
+      await click('[data-test=license-activate]');
+      await sleep(600);
+      result.activated = await js('window.office.licenseStatus()');
+      result.chipGone = await js(`!document.querySelector('[data-test=license-chip]')`);
+      await shot('p-6-licensed');
+      console.log(JSON.stringify(result));
+    } catch (error) {
+      console.log('PRODUCT TEST FAILED:', error.stack ?? error);
+    }
+    return;
+  }
+
   // OFFICE_SELFTEST=catalog: no agents. Building models, decoration, character
   // accessories and decorate mode on an existing city (OFFICE_HOME).
   if (process.env.OFFICE_SELFTEST === 'catalog') {

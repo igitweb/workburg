@@ -16,9 +16,20 @@ contextBridge.exposeInMainWorld('office', {
   listPacks: invoke('packs:list'),
   exportPack: invoke('packs:export'),
   openPacksFolder: invoke('packs:open-folder'),
+  productInfo: invoke('product:info'),
+  sendFeedback: invoke('feedback:send'),
   isTrusted: invoke('trust:check'),
   trustFolder: invoke('trust:accept'),
-  sendMessage: invoke('agent:send'),
+  // A send refused for the license also tells the page, which opens the license screen.
+  sendMessage: (payload) =>
+    ipcRenderer.invoke('agent:send', payload).catch((error) => {
+      if (String(error.message).includes('LICENSE_EXPIRED')) window.dispatchEvent(new Event('office-license-expired'));
+      throw new Error(String(error.message).replace(/^.*LICENSE_EXPIRED: /, ''));
+    }),
+  licenseStatus: invoke('license:status'),
+  refreshLicense: invoke('license:refresh'),
+  activateLicense: invoke('license:activate'),
+  removeLicense: invoke('license:remove'),
   setPermissionMode: invoke('agent:mode'),
   interrupt: invoke('agent:interrupt'),
   resetConversation: invoke('agent:reset'),

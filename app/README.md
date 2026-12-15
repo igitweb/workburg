@@ -103,6 +103,30 @@ Variables opcionales:
   - Cada paquete se apoya en una skin base: lo que no traiga se sigue dibujando con código.
   - Los paquetes instalados aparecen en el selector 🎨.
 
+## Qué agrega la fase 6
+- **Nombre:** «Office by igitweb» en el logo, la ventana y el instalador.
+- **Parques con vida:**
+  - Los agentes sin trabajo salen por las calles al parque, la plaza, la fuente, el lago, la banca, la estatua o las flores más cercanos.
+  - Pasean un rato y regresan. Si les llega trabajo o un permiso por contestar, regresan corriendo (❗).
+  - Máximo 5 agentes fuera a la vez, repartidos entre los parques cercanos.
+- **💡 Sugerencias:**
+  - El usuario escribe una idea, un error u otra cosa y ve exactamente lo que se enviará.
+  - Office abre GitHub con el issue ya llenado y el usuario lo publica con su cuenta.
+  - Solo va lo que escribió, más la versión y el sistema operativo si deja la casilla marcada.
+  - El repo de destino se configura en `src/main/product.js` (`kaayro/office-feedback`, por crear).
+- **Licencia** (`src/main/license.js`):
+  - 14 días de prueba con todo; un chip ⏳ muestra los días que quedan.
+  - Al terminar, la ciudad sigue visible, pero no se puede hablar con los agentes.
+  - La pantalla 🔑 activa una clave. El proveedor se cambia en `product.js` (`licenseProvider`): hoy es `none`, sin venta abierta; `mock` sirve para las pruebas.
+  - Para conectar Lemon Squeezy, Gumroad u otro, basta agregar un proveedor con `activate` y `validate`.
+  - Una clave activada sigue valiendo 14 días sin internet.
+- **Instaladores** (electron-builder):
+  - `npm run dist:mac`, `dist:win` y `dist:linux` generan `.dmg`, instalador `.exe` (NSIS), AppImage y `.deb` en `app/release/`.
+  - El flujo `.github/workflows/installers.yml` los construye en los 3 sistemas: a mano desde Actions, o al subir un tag `v*`.
+  - El binario de Claude Code del SDK va fuera de `app.asar`, porque si no, no se puede ejecutar.
+  - Por ahora van **sin firmar**: macOS y Windows muestran advertencias al instalar. Cada instalador pesa unos 290 MB, por ese binario.
+  - El ícono pixel art sale de `npm run icon`.
+
 ## Arquitectura
 ```
 src/main/        proceso principal (Node)
@@ -137,6 +161,8 @@ Desde la fase 3 también usa el modo construcción: traza calles, pone una fuent
 
 Desde la fase 4, la autoprueba también llena una pizarra y se la manda a un agente real. Comprueba que el agente repita lo que entendió sin empezar a trabajar, que luego escriba una nota en la pizarra y que mande una presentación a la pantalla. `OFFICE_SELFTEST=boards` prueba la pizarra y la pantalla sin agentes: deshacer, guardar, diapositivas, imagen, navegador y terminal.
 
+`OFFICE_SELFTEST=product` (fase 6, sin agentes; con `OFFICE_LICENSE_PROVIDER=mock`) manda a los agentes al parque y llena una sugerencia. También deja vencer la prueba, comprueba que bloquea el chat y activa una clave de prueba. Resultado (2026-12-15): 5 agentes en el parque, URL del issue correcta, chat bloqueado, clave mala rechazada y licencia activa. `OFFICE_SELFTEST=ping` le manda un mensaje corto al alcalde. Se corrió desde la app empacada (`release/mac-arm64`) y contestó «pong»: el `.app` sí arranca Claude Code.
+
 `OFFICE_SELFTEST=catalog` (fase 5, sin agentes) pone los 6 modelos de edificio y la decoración nueva, y edita personajes con accesorios. También decora una oficina (sofá, planta, tele, librero movido, piso y muros) y exporta una plantilla de sprites. Luego repinta una pieza y carga el paquete. Resultado (2026-12-15): 6 modelos, 8 muebles y colores guardados, y 28 piezas exportadas y cargadas.
 
 Último resultado de la prueba completa (fase 4, entorno limpio, 2026-12-15): **16/16 pasos OK**. `junta.txt` se creó con «hecho por la junta», el post-it de la junta quedó en Hecho y el historial se recuperó.
@@ -144,7 +170,10 @@ Desde la fase 4, la autoprueba también llena una pizarra y se la manda a un age
 > La prueba usa agentes de verdad, así que consume un poco del uso de Claude de quien la corre.
 
 ## Pendiente
-- Probar en Windows y Linux, y crear los instaladores (fase 6).
+- Probar los instaladores de Windows y Linux (el flujo de Actions los construye, pero no se han instalado en esas máquinas).
+- Firmar y notarizar: cuenta de Apple Developer y certificado de Windows.
+- Elegir precio y canal de venta, y conectar el proveedor de licencias real.
+- Crear el repo público `kaayro/office-feedback` para recibir las sugerencias.
 - Dibujar a mano los primeros paquetes de sprites oficiales (la plantilla ya existe), para subir el detalle de Acogedor y Moderno suave.
 - Paquetes de sprites para personajes y para las paredes y pisos de los cuartos (hoy cubren edificios, alcaldía, decoración y muebles).
 - Probar la junta general con varios edificios a la vez (la de edificio ya se probó de punta a punta; el mensajero de la ciudad solo se revisó visualmente).
