@@ -1,5 +1,6 @@
 // Chat with one agent, with the cards Claude Code shows in the terminal:
 // permission requests, Claude's questions (AskUserQuestion) and plan approval.
+import { renderMarkdown } from './screen.js';
 import { h } from './dom.js';
 import { portraitCanvas } from './forms.js';
 
@@ -48,6 +49,12 @@ export function describeTool(toolName, input = {}) {
       return { action: `asignar la tarea «${input.task ?? ''}»`, detail: input.details };
     case 'mcp__office__list_team':
       return { action: 'revisar quién trabaja en la ciudad', detail: '' };
+    case 'mcp__office__read_whiteboard':
+      return { action: 'leer la pizarra', detail: '' };
+    case 'mcp__office__add_to_whiteboard':
+      return { action: 'escribir en la pizarra', detail: [...(input.notes ?? []).map((n) => `🗒 ${n.text}`), ...(input.arrows ?? []).map((a) => `➡ ${a.from} → ${a.to}`)].join('\n') };
+    case 'mcp__office__show_on_screen':
+      return { action: 'mostrar algo en la pantalla', detail: input.url ?? input.path ?? '' };
     case 'Skill':
       return { action: `usar la habilidad ${input.skill ?? ''}`, detail: input.args };
     default:
@@ -197,7 +204,10 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
   });
 
   const appendEntry = (entry) => {
-    log.append(entry.kind === 'card' ? renderCard(store, agent, entry.request) : h('div', { class: `chat-entry ${entry.kind}` }, entry.text));
+    if (entry.kind === 'card') log.append(renderCard(store, agent, entry.request));
+    // The agents write Markdown: show it formatted (no raw HTML ever goes in).
+    else if (entry.kind === 'assistant') log.append(h('div', { class: 'chat-entry assistant md' }, ...renderMarkdown(entry.text)));
+    else log.append(h('div', { class: `chat-entry ${entry.kind}` }, entry.text));
     log.scrollTop = log.scrollHeight;
   };
   chat.entries.forEach(appendEntry);

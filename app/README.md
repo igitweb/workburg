@@ -1,4 +1,4 @@
-# Office · App (fases 1 a 3)
+# Office · App (fases 1 a 4)
 
 App de escritorio (Electron + PixiJS + Claude Agent SDK). Es la ciudad isométrica en pixel art que maneja el Claude Code del usuario.
 
@@ -16,7 +16,7 @@ Variables opcionales:
 - **Onboarding:** bienvenida, nombre del asistente general, cuerpo (catálogo de 6 personajes y un editor de colores y peinado), presentación estilo RPG y construcción del primer edificio.
 - **Ciudad:** vista isométrica con calles, árboles, la alcaldía y terrenos en venta. Se mueve arrastrando y se hace zoom con la rueda.
 - **Edificio:** un piso con hasta 5 oficinas, "+ Rentar oficina" y la sala de juntas (bloqueada hasta la fase 2).
-- **Oficina:** el agente en su escritorio, el tablero de post-its, el archivero y la pantalla (fase 3).
+- **Oficina:** el agente en su escritorio, el tablero de post-its, el archivero, la pizarra y la pantalla.
 - **Alcaldía:** el asistente general (trabaja desde tu carpeta personal) y un tablero con las tareas de toda la ciudad.
 - **Chat con tarjetas, igual que Claude Code:**
   - Permisos: Permitir, Permitir y no volver a preguntar, y Negar con comentario.
@@ -33,7 +33,7 @@ Variables opcionales:
 
 ## Qué agrega la fase 2
 - **Director general por edificio:** se elige su nombre y cuerpo al construir. Trabaja desde la carpeta del edificio. Los edificios de la fase 1 reciben uno automáticamente.
-- **Sala de juntas:** está en el piso 1 de cada edificio. Su tablero reúne los post-its del director y de todas las oficinas, con el color y el nombre de cada oficina. La pizarra y la pantalla quedan marcadas para la fase 3.
+- **Sala de juntas:** está en el piso 1 de cada edificio. Su tablero reúne los post-its del director y de todas las oficinas, con el color y el nombre de cada oficina. También tiene pizarra y pantalla.
 - **Juntas:**
   - En la alcaldía, «Convocar junta general»: el asistente reparte el objetivo entre los edificios y sus oficinas.
   - En la sala de juntas, «Convocar junta»: el director lo reparte entre las oficinas de su edificio.
@@ -53,6 +53,8 @@ Variables opcionales:
   - Clic izquierdo construye; clic derecho y arrastrar mueve la cámara. El cursor marca en verde o rojo si se puede construir ahí.
   - El mapa crece con lo que construyes.
   - Las ciudades de las fases 1 y 2 se convierten solas, con sus mismas calles y árboles.
+- **Pixel art de verdad:** la escena se dibuja a baja resolución (1 pixel de arte = 2 unidades) y se agranda sin suavizado. Así salen bordes escalonados y pixeles cuadrados en cualquier zoom; el zoom va en pasos de 0.5×. Los textos y las burbujas van en una capa aparte en alta resolución, para que se lean bien.
+- **Cámara:** la rueda del mouse o pellizcar en el touchpad hace zoom. Presionar la rueda y arrastrar, o deslizar dos dedos en el touchpad, mueve el escenario. En modo construcción, el clic derecho también mueve.
 - **Mensajeros por las calles:** caminan por la ruta más corta sobre las calles que trazaste.
 - **Skins** (selector 🎨 arriba a la derecha; se guarda en `city.json`):
 
@@ -66,12 +68,33 @@ Variables opcionales:
   Se inspiran en referencias que eligió Carlos, pero el arte es propio y está dibujado por código; no se calcó nada.
 - **Cuartos con muebles:** piso de duelas o tablones con borde de losa, muros con moldura, tapete, plantas, librero, escritorio con monitor, sillas, lámpara, cuadros, repisa y ventana. La sala de juntas tiene mesa con sillas.
 
+## Qué agrega la fase 4
+- **Pizarra** (en cada oficina, sala de juntas y la alcaldía; clic en la pizarra):
+  - **Lienzo infinito.** Herramientas: notas, texto, cajas, círculos, marcos para agrupar, flechas que conectan elementos, boceto a mano alzada, imágenes, links y archivos de la carpeta.
+  - **Imágenes:** se arrastran, se pegan del portapapeles o se eligen de la carpeta. Lo que pegas como texto se vuelve nota, y una URL se vuelve link.
+  - **Edición:** mover (un marco carga lo que tiene dentro), cambiar tamaño, colores, doble clic para escribir, Supr para borrar, ⌘Z / ⇧⌘Z, atajos de teclado y «Ver todo».
+  - **Cámara:** igual que la ciudad. Rueda o pellizco para zoom; dos dedos o arrastrar el fondo para moverse.
+  - **Abrir:** doble clic en un link o archivo lo abre en la pantalla.
+  - **Dónde se guarda:** `~/.office/boards/<cuarto>.json`. Las imágenes pegadas se copian a `~/.office/boards/<cuarto>/`; las de la carpeta solo se referencian.
+- **Los agentes y la pizarra** (herramientas propias de Office; no piden permiso porque solo tocan Office):
+  - `read_whiteboard`: el agente recibe qué hay, qué contiene cada marco y qué conecta cada flecha, más las imágenes.
+  - `add_to_whiteboard`: el agente agrega notas y flechas, que salen marcadas con su nombre.
+  - **«📨 Enviar a…»:** le mandas la pizarra con tu pedido. El agente repite lo que entendió y espera tu visto bueno antes de trabajar.
+- **Pantalla** (clic en la pantalla del cuarto):
+  - **Navegador** (un `<webview>` aislado, sin Node). Para ver el sitio que levanta el agente.
+  - **Visor:** video, audio, PDF, imágenes, texto y presentaciones en Markdown (diapositivas separadas por `---`, con flechas del teclado).
+  - **Terminal de solo lectura:** los comandos que corrió el agente y su salida.
+  - **`show_on_screen`:** el agente manda una URL o un archivo de su carpeta a la pantalla. Si estás en ese cuarto se abre sola; si no, te avisa.
+- **Chat:** las respuestas de los agentes ahora se ven con formato (negritas, listas, títulos, código), en lugar de Markdown crudo.
+- **Archivos de la carpeta:** se sirven con el protocolo `office-asset://`, siempre dentro de la carpeta del cuarto.
+
 ## Arquitectura
 ```
 src/main/        proceso principal (Node)
   agentSession.js  sesión del SDK: settings de la CLI, herramientas de la CLI y entorno limpio
   agents.js        un agente por oficina, director y alcaldía; permisos, tareas → post-its, juntas (list_team / assign_task) e historial
   store.js         ~/.office (ciudad, oficinas, sesiones, tareas)
+  boards.js        pizarras: guardado, imágenes y lo que leen los agentes
   cityMap.js       mapa editable: calles, decoración, terrenos, mover y quitar (también lo usa la ventana)
   trust.js         confianza de carpetas (~/.claude.json, igual que la CLI)
   files.js         archivero (rutas siempre dentro de la carpeta de la oficina)
@@ -81,7 +104,8 @@ src/renderer/    interfaz (se compila con esbuild a dist/)
   iso/             escenas isométricas en PixiJS (todo dibujado, sin imágenes)
     skins.js         las 4 skins: paleta, contornos, sombreado, texturas y luz
     furniture.js     cuartos (piso, muros, moldura) y muebles en la skin activa
-  ui/              chat y tarjetas, formularios, tablero, archivero, modo construcción (builder.js)
+  ui/              chat y tarjetas, formularios, tablero, archivero, modo construcción (builder.js),
+                   pizarra (whiteboard.js) y pantalla (screen.js)
 ```
 
 ## Hallazgos técnicos (2026-12-15)
@@ -96,7 +120,9 @@ Desde la fase 2 también recorre la sala de juntas y una junta real del edificio
 
 Desde la fase 3 también usa el modo construcción: traza calles, pone una fuente, construye un edificio en un terreno elegido con el formulario real y lo mueve. Además cambia las 4 skins y revisa que se guarden. `OFFICE_SELFTEST=scenes` toma capturas de una ciudad existente en cada skin, sin usar agentes.
 
-Último resultado (fase 3, entorno limpio, 2026-12-15): **15/15 pasos OK**, incluida la junta real, el modo construcción y las 4 skins. `junta.txt` se creó con «hecho por la junta», el post-it de la junta quedó en Hecho y el historial se recuperó.
+Desde la fase 4, la autoprueba también llena una pizarra y se la manda a un agente real. Comprueba que el agente repita lo que entendió sin empezar a trabajar, que luego escriba una nota en la pizarra y que mande una presentación a la pantalla. `OFFICE_SELFTEST=boards` prueba la pizarra y la pantalla sin agentes: deshacer, guardar, diapositivas, imagen, navegador y terminal.
+
+Último resultado (fase 4, entorno limpio, 2026-12-15): **16/16 pasos OK**. `junta.txt` se creó con «hecho por la junta», el post-it de la junta quedó en Hecho y el historial se recuperó.
 
 > La prueba usa agentes de verdad, así que consume un poco del uso de Claude de quien la corre.
 
