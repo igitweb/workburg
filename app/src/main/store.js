@@ -60,19 +60,32 @@ export function createAssistant(city, { name, body }) {
   return city.assistant;
 }
 
-export function createBuilding(city, { name, folder, tile, directorName, directorBody }) {
+const MODELS = ['tower', 'lowrise', 'house', 'factory', 'cafe', 'studio'];
+const isColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value ?? ''));
+
+export function createBuilding(city, { name, folder, tile, directorName, directorBody, model, color }) {
   const index = city.buildings.length;
   const building = {
     id: `b-${randomUUID().slice(0, 8)}`,
     name,
     folder,
-    color: BUILDING_COLORS[index % BUILDING_COLORS.length],
+    color: isColor(color) ? color : BUILDING_COLORS[index % BUILDING_COLORS.length],
+    model: MODELS.includes(model) ? model : 'tower',
     tile,
     director: newDirector(directorName, directorBody),
     offices: [],
   };
   city.tasks[building.id] ??= [];
   city.buildings.push(building);
+  return building;
+}
+
+export function updateBuilding(city, buildingId, { name, model, color }) {
+  const building = city.buildings.find((b) => b.id === buildingId);
+  if (!building) throw new Error('Building not found');
+  if (name) building.name = String(name).slice(0, 32);
+  if (MODELS.includes(model)) building.model = model;
+  if (isColor(color)) building.color = color;
   return building;
 }
 

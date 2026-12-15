@@ -23,6 +23,9 @@ import {
 } from './draw.js';
 import { bookshelf, chair, easel, lamp, meetingTable, plant, roomOverlay, roomShell, rug, wallFrame, wallQuad, wallShelf, wallWindow, workDesk } from './furniture.js';
 import { mix, skin, toNumber } from './skins.js';
+import { drawBuilding, drawHall } from './buildings.js';
+import { packHeight, packSprite } from './packs.js';
+import { anchorOf, defaultLayout, drawFurniture } from './rooms.js';
 
 const OFFICE_SLOTS = [
   { x: 4, y: 0 },
@@ -85,12 +88,13 @@ export class SceneManager {
 
   tileAt(global) {
     const local = this.world.toLocal(global);
+    if (this.tileMode?.continuous) return { x: local.x / TILE_W + local.y / TILE_H, y: local.y / TILE_H - local.x / TILE_W };
     return screenToTile(local.x, local.y);
   }
 
   drawCursor(tile) {
     this.cursor.clear();
-    if (!tile || !this.tileMode) return;
+    if (!tile || !this.tileMode || this.tileMode.continuous) return;
     const ok = this.tileMode.validate ? this.tileMode.validate(tile) : true;
     const { x, y } = tileToScreen(tile.x, tile.y);
     this.cursor.poly([x, y - TILE_H / 2, x + TILE_W / 2, y, x, y + TILE_H / 2, x - TILE_W / 2, y]).fill({ color: ok ? 0x7ee081 : 0xf28482, alpha: 0.35 }).stroke({ width: 2, color: ok ? 0x2e7d32 : 0xb3261e });
@@ -323,10 +327,13 @@ export function buildCity(world, { city, bounds, status, build }, handlers) {
   const objects = [];
 
   for (const item of map.decor) {
-    const g = new Graphics();
     const { x: sx, y: sy } = tileToScreen(item.x, item.y);
-    decorItem(g, item.type, sx, sy);
-    objects.push({ depth: item.x + item.y, node: g });
+    let node = packSprite(`decor.${item.type}`, sx, sy);
+    if (!node) {
+      node = new Graphics();
+      decorItem(node, item.type, sx, sy);
+    }
+    objects.push({ depth: item.x + item.y, node });
   }
 
   // Build mode: mark the free plots where a building can go.
@@ -344,19 +351,19 @@ export function buildCity(world, { city, bounds, status, build }, handlers) {
   // Town hall.
   {
     const node = new Container();
-    const g = new Graphics();
     const { x: sx, y: sy } = tileToScreen(hall.x, hall.y);
-    isoBox(g, sx, sy, skin.hall.wall, { height: 54, w: TILE_W * 0.92, h: TILE_H * 0.92 });
-    for (let i = 0; i < 3; i++) {
-      g.rect(sx - 24 + i * 9, sy - 30 + i * 4.5, 3, 26).fill(skin.hall.column);
-      g.rect(sx + 6 + i * 9, sy - 21 - i * 4.5 + 9, 3, 26).fill(skin.hall.column);
+    const sprite = packSprite('hall', sx, sy);
+    let hallHeight = 104;
+    if (sprite) {
+      node.addChild(sprite);
+      hallHeight = packHeight('hall');
+    } else {
+      const g = new Graphics();
+      drawHall(g, sx, sy);
+      node.addChild(g);
     }
-    outline(g.poly([sx - 30, sy - 54, sx, sy - 82, sx + 30, sy - 54, sx, sy - 40]).fill(skin.hall.roof));
-    g.rect(sx - 1, sy - 104, 2, 24).fill(0x2b2b2b);
-    g.poly([sx + 1, sy - 104, sx + 16, sy - 99, sx + 1, sy - 94]).fill(0xf2cc8f);
-    node.addChild(g);
     const caption = label('ALCALDÍA', { size: 11 });
-    caption.position.set(sx, sy - 118);
+    caption.position.set(sx, sy - hallHeight - 14);
     node.addChild(caption);
     if (status.mayor) {
       const bubble = bubbleFor(status.mayor);
@@ -371,15 +378,18 @@ export function buildCity(world, { city, bounds, status, build }, handlers) {
   // Company buildings.
   for (const building of city.buildings) {
     const node = new Container();
-    const g = new Graphics();
     const { x: sx, y: sy } = tileToScreen(building.tile.x, building.tile.y);
-    const floors = Math.max(2, Math.min(8, building.offices.length + 1));
-    const height = 26 + floors * 16;
-    const color = tintBuilding(building.color);
-    isoBox(g, sx, sy, color, { height, w: TILE_W * 0.86, h: TILE_H * 0.86 });
-    windows(g, sx, sy, { height, floors, w: TILE_W * 0.86, h: TILE_H * 0.86 });
-    g.poly([sx - 10, sy + 9, sx - 3, sy + 12.5, sx - 3, sy + 0.5, sx - 10, sy - 3]).fill(shade(color, 0.4));
-    node.addChild(g);
+    const spriteKey = `building.${building.model ?? 'tower'}`;
+    const sprite = packSprite(spriteKey, sx, sy);
+    let height;
+    if (sprite) {
+      node.addChild(sprite);
+      height = packHeight(spriteKey);
+    } else {
+      const g = new Graphics();
+      height = drawBuilding(g, building.model ?? 'tower', sx, sy, tintBuilding(building.color), { floors: building.offices.length + 1 });
+      node.addChild(g);
+    }
     const caption = label(building.name, { size: 11 });
     caption.position.set(sx, sy - height - 26);
     node.addChild(caption);
@@ -501,18 +511,22 @@ export function buildBuilding(world, { building, floor = 0, status }, handlers) 
 }
 
 // ---------- Rooms: office, meeting room, town hall ----------
-export function buildOffice(world, { kind, title, agent, color, tasks, status }, handlers) {
+// layout: the room's movable furniture and colors (rooms.js); decor: { selectedId } in decorate mode.
+export function buildOffice(world, { kind, title, agent, color, tasks, status, layout = defaultLayout(kind), decor = null }, handlers) {
   const W = 6;
   const D = 6;
   const H = 120;
-  const accent = toNumber(kind === 'hall' ? skin.hall.wall : color || '#84a59d');
-  const amount = kind === 'hall' ? 0.15 : kind === 'meeting' ? 0.18 : 0.28;
+  // In decorate mode nothing opens: clicks place and move furniture.
+  if (decor) handlers = Object.fromEntries(Object.keys(handlers).map((k) => [k, () => {}]));
+  const accent = toNumber(layout.wallColor ?? (kind === 'hall' ? skin.hall.wall : color || '#84a59d'));
+  const amount = layout.wallColor ? 0.55 : kind === 'hall' ? 0.15 : kind === 'meeting' ? 0.18 : 0.28;
   const { T, L, R } = roomShell(world, {
     W,
     D,
     height: H,
     wallLeft: mix(skin.room.wallLeft, accent, amount),
     wallRight: mix(skin.room.wallRight, accent, amount),
+    floorColor: layout.floorColor,
   });
 
   const wallDecor = new Graphics();
@@ -598,20 +612,24 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status },
   }
 
   const objects = [];
-  const floorDecor = new Graphics();
-  if (kind === 'meeting') rug(floorDecor, 0.6, 0.8, 4.2, 3.8);
-  else rug(floorDecor, 1.0, 1.6, 3.2, 2.8);
-  objects.push({ depth: 0, node: floorDecor });
-
-  const corner = new Graphics();
-  plant(corner, 0.55, 0.55, 1);
-  objects.push({ depth: 1.1, node: corner });
+  // Movable furniture. Rugs lie flat, under everything.
+  for (const item of layout.items) {
+    const g = new Graphics();
+    const anchor = anchorOf(item);
+    if (decor?.selectedId === item.id) {
+      const { x: sx, y: sy } = tileToScreen(anchor.x, anchor.y);
+      g.ellipse(sx, sy, 26, 13).fill({ color: 0x7ee081, alpha: 0.45 }).stroke({ width: 2, color: 0x2e7d32 });
+    }
+    const spot = tileToScreen(item.x, item.y);
+    const sprite = packSprite(`furniture.${item.type}`, spot.x, spot.y);
+    const node = sprite ? new Container() : g;
+    if (sprite) node.addChild(g, sprite);
+    else drawFurniture(g, item);
+    node.label = `furniture:${item.id}`;
+    objects.push({ depth: item.type === 'rug' ? -1 : anchor.x + anchor.y, node });
+  }
 
   if (kind === 'office') {
-    const shelf = new Graphics();
-    bookshelf(shelf, 2.9, 0.45);
-    objects.push({ depth: 3.35, node: shelf });
-
     const node = new Container();
     const g = new Graphics();
     const { x: sx, y: sy } = tileToScreen(4.4, 0.4);
@@ -624,20 +642,6 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status },
     makeClickable(node, handlers.openFiles);
     node.label = 'cabinet';
     objects.push({ depth: 4.8, node });
-
-    const front = new Graphics();
-    plant(front, 0.6, 4.9, 1.1);
-    lamp(front, 5.2, 4.2);
-    objects.push({ depth: 9.4, node: front });
-  }
-
-  if (kind === 'hall') {
-    const props = new Graphics();
-    plant(props, 4.9, 0.6, 1);
-    plant(props, 0.6, 4.9, 1.1);
-    chair(props, 1.2, 3.6);
-    lamp(props, 5.2, 4.4);
-    objects.push({ depth: 5.5, node: props });
   }
 
   if (kind !== 'meeting') {
@@ -659,10 +663,6 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status },
     const g = new Graphics();
     meetingTable(g, 2.5, 2.5);
     objects.push({ depth: 5, node: g });
-    const front = new Graphics();
-    plant(front, 5.1, 0.6, 1);
-    lamp(front, 0.7, 5.0);
-    objects.push({ depth: 5.8, node: front });
   } else {
     const g = new Graphics();
     workDesk(g, 2.5, 2.5);
