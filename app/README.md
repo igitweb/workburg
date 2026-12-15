@@ -53,6 +53,8 @@ Variables opcionales:
   - Clic izquierdo construye; clic derecho y arrastrar mueve la cámara. El cursor marca en verde o rojo si se puede construir ahí.
   - El mapa crece con lo que construyes.
   - Las ciudades de las fases 1 y 2 se convierten solas, con sus mismas calles y árboles.
+- **Pixel art de verdad:** la escena se dibuja a baja resolución (1 pixel de arte = 2 unidades) y se agranda sin suavizado. Así salen bordes escalonados y pixeles cuadrados en cualquier zoom; el zoom va en pasos de 0.5×. Los textos y las burbujas van en una capa aparte en alta resolución, para que se lean bien.
+- **Cámara:** la rueda del mouse o pellizcar en el touchpad hace zoom. Presionar la rueda y arrastrar, o deslizar dos dedos en el touchpad, mueve el escenario. En modo construcción, el clic derecho también mueve.
 - **Mensajeros por las calles:** caminan por la ruta más corta sobre las calles que trazaste.
 - **Skins** (selector 🎨 arriba a la derecha; se guarda en `city.json`):
 

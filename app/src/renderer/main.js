@@ -51,7 +51,7 @@ function renderScene() {
         openOffice: (id) => navigate({ type: 'office', officeId: id }),
         addOffice: () => openOfficeForm(building),
         openMeeting: () => navigate({ type: 'meeting', buildingId: building.id }),
-      }), { zoom: 1.2, key: `b:${building.id}:${view.floor ?? 0}` });
+      }), { zoom: 1.5, key: `b:${building.id}:${view.floor ?? 0}` });
   } else if (view.type === 'meeting') {
     const building = findBuilding(view.buildingId);
     scenes.show((world) =>
@@ -447,12 +447,12 @@ window.__officeTest = {
   navigate,
   openChat,
   tap(label) {
-    const node = scenes.world.children.find((child) => child.label === label);
+    const node = scenes.art.children.find((child) => child.label === label);
     if (!node) return false;
     node.emit('pointertap', { stopPropagation() {} });
     return true;
   },
-  labels: () => scenes.world.children.map((child) => child.label).filter(Boolean),
+  labels: () => scenes.art.children.map((child) => child.label).filter(Boolean),
   messengers: () => scenes.fx.children.length,
   walkToFirstBuilding: () => scenes.messenger({ path: streetPath(city(), city().map.hall, city().buildings[0].tile), body: city().assistant.body, text: 'Encargo de prueba' }),
   builder,

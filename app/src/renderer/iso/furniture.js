@@ -65,14 +65,14 @@ export function roomShell(world, { W, D, height, wallLeft = skin.room.wallLeft, 
         const v = y - 0.5 + i / (lines + 1);
         const a = at(-0.5, v);
         const b = at(W - 0.5, v);
-        g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 1, color: room.floorLine, alpha: room.floorStyle === 'planks' ? 0.55 : 0.3 });
+        g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 2, color: room.floorLine, alpha: room.floorStyle === 'planks' ? 0.55 : 0.3 });
       }
       // Staggered plank ends.
       if (room.floorStyle === 'planks') {
         for (let x = (y % 2) + 0.5; x < W; x += 2) {
           const a = at(x, y - 0.5);
           const b = at(x, y + 0.5);
-          g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 1, color: room.floorLine, alpha: 0.35 });
+          g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 2, color: room.floorLine, alpha: 0.35 });
         }
       }
     }

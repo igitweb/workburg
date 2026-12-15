@@ -20,13 +20,14 @@ export function shade(hex, factor) {
 
 export function diamond(g, cx, cy, color, { w = TILE_W, h = TILE_H, stroke } = {}) {
   g.poly([cx, cy - h / 2, cx + w / 2, cy, cx, cy + h / 2, cx - w / 2, cy]).fill(color);
-  if (stroke) g.stroke({ width: 1, color: stroke, alpha: 0.35 });
+  if (stroke) g.stroke({ width: 2, color: stroke, alpha: 0.35 });
   return g;
 }
 
 // Stroke with the skin's outline (soft skins have none).
 export function outline(g, width) {
-  if (skin.outline) g.stroke({ width: width ?? skin.outline.width, color: skin.outline.color });
+  // At least one art pixel (2 units) wide, or the pixelated line breaks into dots.
+  if (skin.outline) g.stroke({ width: Math.max(2, width ?? skin.outline.width), color: skin.outline.color });
   return g;
 }
 
@@ -82,6 +83,8 @@ export function label(text, { size = 12, color = skin.labelStyle.fg, background 
     .stroke({ width: 2, color: skin.outline?.color ?? shade(background, 0.8) });
   container.addChild(box, caption);
   container.pivot.set(caption.width / 2, caption.height / 2);
+  // Text stays sharp: the scene lifts it out of the pixelated layer.
+  container.overlay = true;
   return container;
 }
 
@@ -181,6 +184,7 @@ export function speechBubble(text, color = 0xf2cc8f) {
   caption.position.set((width - caption.width) / 2, 2);
   container.addChild(bubble, caption);
   container.pivot.set(width / 2, 28);
+  container.overlay = true;
   return container;
 }
 

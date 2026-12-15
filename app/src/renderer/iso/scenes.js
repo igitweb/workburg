@@ -2,7 +2,7 @@
 // room (office, meeting room or town hall). Everything is drawn in the
 // active skin (skins.js).
 import 'pixi.js/unsafe-eval';
-import { Application, Container, Graphics, TextureStyle } from 'pixi.js';
+import { AlphaFilter, Application, Container, Graphics, TextureStyle } from 'pixi.js';
 import {
   TILE_H,
   TILE_W,
@@ -32,6 +32,12 @@ const OFFICE_SLOTS = [
   { x: 0, y: 4 },
 ];
 const STATUS_COLORS = { pending: 0xf6bd60, in_progress: 0x8ecae6, completed: 0x90be6d };
+// Pixel art: the scene is drawn at low resolution and enlarged without smoothing.
+// One art pixel = ART_PIXEL world units; zoom moves in steps that keep pixels square.
+const ART_PIXEL = 2;
+const ZOOM_STEP = 0.5;
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 4;
 
 // Screen (world-local) point to the nearest tile.
 export function screenToTile(px, py) {
@@ -46,12 +52,19 @@ export class SceneManager {
     this.app = new Application();
     await this.app.init({ resizeTo: host, background: skin.background, antialias: false, roundPixels: true, resolution: window.devicePixelRatio || 1, autoDensity: true });
     host.appendChild(this.app.canvas);
+    // world = art (pixelated scene) + fx (messengers, pixelated) + text layers + cursor.
     this.world = new Container();
     this.app.stage.addChild(this.world);
-    // Effects (messengers) and the build-mode cursor survive redraws of the same view.
+    this.art = new Container();
     this.fx = new Container();
+    this.fxLabels = new Container();
+    this.overlay = new Container();
     this.cursor = new Graphics();
     this.cursor.eventMode = 'none';
+    this.world.addChild(this.art, this.fx, this.fxLabels, this.overlay, this.cursor);
+    this.art.filters = [new AlphaFilter({ alpha: 1, antialias: false })];
+    this.fx.filters = [new AlphaFilter({ alpha: 1, antialias: false })];
+    this.zoomAccumulator = 0;
     this.tileMode = null; // { onDown, onMove, onUp, validate } while building
     this.app.stage.eventMode = 'static';
     this.app.stage.hitArea = this.app.screen;
@@ -121,41 +134,87 @@ export class SceneManager {
     stage.on('pointerup', endDrag);
     stage.on('pointerupoutside', endDrag);
     this.app.canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    // Pressing the wheel pans (no browser autoscroll).
+    this.app.canvas.addEventListener('mousedown', (event) => event.button === 1 && event.preventDefault());
+    // Mouse wheel and trackpad pinch zoom; two fingers sliding on the trackpad pan.
     this.app.canvas.addEventListener(
       'wheel',
       (event) => {
         event.preventDefault();
-        const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1;
-        const next = Math.max(0.4, Math.min(3, this.world.scale.x * factor));
         const rect = this.app.canvas.getBoundingClientRect();
         const mouse = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-        const before = this.world.toLocal(mouse);
-        this.world.scale.set(next);
-        const after = this.world.toGlobal(before);
-        this.world.x += mouse.x - after.x;
-        this.world.y += mouse.y - after.y;
+        const isMouseWheel = event.deltaMode === 1 || (event.deltaX === 0 && Math.abs(event.wheelDeltaY) >= 120 && event.wheelDeltaY % 120 === 0);
+        if (event.ctrlKey) {
+          // Pinch: small continuous deltas, add them up into zoom steps.
+          this.zoomAccumulator -= event.deltaY;
+          if (Math.abs(this.zoomAccumulator) >= 12) {
+            this.zoomBy(Math.sign(this.zoomAccumulator), mouse);
+            this.zoomAccumulator = 0;
+          }
+        } else if (isMouseWheel) {
+          this.zoomBy(event.deltaY < 0 ? 1 : -1, mouse);
+        } else {
+          this.world.x -= event.deltaX;
+          this.world.y -= event.deltaY;
+        }
       },
       { passive: false },
     );
   }
 
+  zoomBy(direction, mouse) {
+    const current = this.world.scale.x;
+    const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(current / ZOOM_STEP) * ZOOM_STEP + direction * ZOOM_STEP));
+    if (next === current) return;
+    const before = this.world.toLocal(mouse);
+    this.world.scale.set(next);
+    const after = this.world.toGlobal(before);
+    this.world.x += mouse.x - after.x;
+    this.world.y += mouse.y - after.y;
+    this.updatePixels();
+  }
+
+  // Keep one art pixel = ART_PIXEL world units at the current zoom.
+  updatePixels() {
+    const resolution = 1 / (ART_PIXEL * this.world.scale.x);
+    for (const filter of [...this.art.filters, ...this.fx.filters]) filter.resolution = resolution;
+  }
+
   // Redrawing the same view (same key) keeps the camera where the user left it.
   show(build, { zoom = 1, key } = {}) {
-    this.world.removeChild(this.fx);
-    this.world.removeChild(this.cursor);
-    this.world.removeChildren().forEach((child) => child.destroy({ children: true }));
-    build(this.world);
-    if (key !== this.lastKey) this.fx.removeChildren().forEach((child) => child.destroy({ children: true }));
-    this.world.addChild(this.fx);
-    this.world.addChild(this.cursor);
+    for (const layer of [this.art, this.overlay]) layer.removeChildren().forEach((child) => child.destroy({ children: true }));
+    build(this.art);
+    this.liftText();
+    if (key !== this.lastKey) {
+      for (const layer of [this.fx, this.fxLabels]) layer.removeChildren().forEach((child) => child.destroy({ children: true }));
+    }
     if (key && key === this.lastKey) return;
     this.lastKey = key;
     this.world.scale.set(zoom);
-    const bounds = this.world.getLocalBounds();
+    this.updatePixels();
+    const bounds = this.art.getLocalBounds();
     this.world.position.set(
-      this.app.screen.width / 2 - (bounds.x + bounds.width / 2) * zoom,
-      this.app.screen.height / 2 - (bounds.y + bounds.height / 2) * zoom,
+      Math.round(this.app.screen.width / 2 - (bounds.x + bounds.width / 2) * zoom),
+      Math.round(this.app.screen.height / 2 - (bounds.y + bounds.height / 2) * zoom),
     );
+  }
+
+  // Labels and bubbles go to the sharp text layer, at the same place.
+  liftText() {
+    const found = [];
+    const visit = (node) => {
+      for (const child of node.children) {
+        if (child.overlay) found.push(child);
+        else if (child.children?.length) visit(child);
+      }
+    };
+    visit(this.art);
+    for (const node of found) {
+      const position = this.art.toLocal(node.getGlobalPosition());
+      node.parent.removeChild(node);
+      node.position.set(position.x, position.y);
+      this.overlay.addChild(node);
+    }
   }
 
   // A messenger walks along a path of tiles of the current view (key: 'city' or a building floor).
@@ -163,17 +222,20 @@ export class SceneManager {
     if (this.lastKey !== key || !path || path.length < 2) return false;
     const walker = new Container();
     walker.addChild(character(body, 2));
-    if (text) {
-      const note = label(text.length > 22 ? `${text.slice(0, 21)}…` : text, { size: 8 });
-      note.position.set(0, -52);
-      walker.addChild(note);
-    }
     this.fx.addChild(walker);
+    let note = null;
+    if (text) {
+      note = label(text.length > 22 ? `${text.slice(0, 21)}…` : text, { size: 9 });
+      this.fxLabels.addChild(note);
+    }
     const speed = 3; // tiles per second
     let leg = 0;
     let t = 0;
     const tick = (ticker) => {
-      if (walker.destroyed) return this.app.ticker.remove(tick);
+      if (walker.destroyed) {
+        if (note && !note.destroyed) note.destroy({ children: true });
+        return this.app.ticker.remove(tick);
+      }
       const a = path[leg];
       const b = path[leg + 1];
       const length = Math.max(0.01, Math.hypot(b.x - a.x, b.y - a.y));
@@ -184,11 +246,13 @@ export class SceneManager {
         if (leg >= path.length - 1) {
           this.app.ticker.remove(tick);
           walker.destroy({ children: true });
+          if (note && !note.destroyed) note.destroy({ children: true });
         }
         return;
       }
       const p = tileToScreen(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
       walker.position.set(p.x, p.y - Math.abs(Math.sin(performance.now() / 90)) * 2);
+      if (note && !note.destroyed) note.position.set(p.x, p.y - 52);
     };
     this.app.ticker.add(tick);
     return true;
@@ -250,7 +314,7 @@ export function buildCity(world, { city, bounds, status, build }, handlers) {
     for (let y = bounds.minY; y <= bounds.maxY; y++) {
       for (let x = bounds.minX; x <= bounds.maxX; x++) {
         const { x: sx, y: sy } = tileToScreen(x, y);
-        ground.poly([sx, sy - TILE_H / 2, sx + TILE_W / 2, sy, sx, sy + TILE_H / 2, sx - TILE_W / 2, sy]).stroke({ width: 1, color: 0xffffff, alpha: 0.25 });
+        ground.poly([sx, sy - TILE_H / 2, sx + TILE_W / 2, sy, sx, sy + TILE_H / 2, sx - TILE_W / 2, sy]).stroke({ width: 2, color: 0xffffff, alpha: 0.2 });
       }
     }
   }
