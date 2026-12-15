@@ -44,6 +44,10 @@ export function describeTool(toolName, input = {}) {
     case 'Agent':
     case 'Task':
       return { action: 'mandar a un ayudante', detail: input.description ?? input.prompt };
+    case 'mcp__office__assign_task':
+      return { action: `asignar la tarea «${input.task ?? ''}»`, detail: input.details };
+    case 'mcp__office__list_team':
+      return { action: 'revisar quién trabaja en la ciudad', detail: '' };
     case 'Skill':
       return { action: `usar la habilidad ${input.skill ?? ''}`, detail: input.args };
     default:
@@ -87,16 +91,41 @@ export class ChatStore {
     this.onStatusChange();
   }
 
+  pushAssistant(agentId, message) {
+    for (const block of message.message?.content ?? []) {
+      if (block.type === 'text' && block.text.trim()) this.push(agentId, { kind: 'assistant', text: block.text });
+      if (block.type === 'tool_use' && !['AskUserQuestion', 'ExitPlanMode'].includes(block.name)) {
+        this.push(agentId, { kind: 'tool', text: `▶ ${describeTool(block.name, block.input).action}` });
+      }
+    }
+  }
+
+  // Fills an empty chat with the saved conversation (after a restart).
+  loadHistory(agentId, messages) {
+    const chat = this.get(agentId);
+    if (chat.historyLoaded) return;
+    chat.historyLoaded = true;
+    if (chat.entries.length || !messages.length) return;
+    for (const message of messages) {
+      if (message.type === 'assistant') this.pushAssistant(agentId, message);
+      if (message.type === 'user') {
+        const content = message.message?.content;
+        const text = typeof content === 'string' ? content : Array.isArray(content) ? content.filter((b) => b.type === 'text').map((b) => b.text).join('\n') : '';
+        if (text.trim() && !text.startsWith('<')) this.push(agentId, { kind: text.startsWith('Encargo de') || text.startsWith('Reporte de') ? 'note' : 'user', text });
+      }
+    }
+    this.push(agentId, { kind: 'system', text: '— Conversación retomada —' });
+  }
+
   handleMessage(agentId, message) {
     const chat = this.get(agentId);
     switch (message.type) {
       case 'assistant':
-        for (const block of message.message?.content ?? []) {
-          if (block.type === 'text' && block.text.trim()) this.push(agentId, { kind: 'assistant', text: block.text });
-          if (block.type === 'tool_use' && !['AskUserQuestion', 'ExitPlanMode'].includes(block.name)) {
-            this.push(agentId, { kind: 'tool', text: `▶ ${describeTool(block.name, block.input).action}` });
-          }
-        }
+        this.pushAssistant(agentId, message);
+        break;
+      case 'office_note':
+        this.push(agentId, { kind: 'note', text: message.text });
+        if (message.busy) this.setBusy(agentId, true);
         break;
       case 'result':
         if (message.subtype !== 'success') this.push(agentId, { kind: 'error', text: `El turno terminó con error (${message.subtype}).` });
@@ -210,6 +239,7 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
       h('div', { class: 'chat-composer' }, textarea, h('button', { class: 'pixel-btn primary', disabled: !trusted, onclick: send, 'data-test': 'chat-send' }, 'Enviar')),
     ),
   );
+  log.scrollTop = log.scrollHeight;
   if (trusted) textarea.focus();
   return { modeSelect };
 }
@@ -226,7 +256,7 @@ function resolvedCard(card) {
 }
 
 function permissionCard(store, agent, request) {
-  const { action, detail } = describeTool(request.toolName, request.input);
+  const { action, detail } = request.display ?? describeTool(request.toolName, request.input);
   const feedback = h('textarea', { class: 'card-feedback hidden', rows: 2, placeholder: '¿Qué debería hacer distinto?' });
   const card = h(
     'div',

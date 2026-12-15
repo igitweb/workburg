@@ -193,3 +193,20 @@ select { width: auto; }
 .toast { background: var(--paper); color: var(--paper-ink); border: 3px solid var(--border); box-shadow: 3px 3px 0 var(--border); padding: 6px 10px; font-size: 13px; max-width: 380px; }
 .toast.warn { background: #f6bd60; }
 .fatal { position: fixed; inset: 40px; background: #300; color: #fdd; padding: 20px; overflow: auto; z-index: 50; }
+
+/* ---------- Phase 2: meetings, floors ---------- */
+.chat-entry.note { background: #2f4a3a; border-color: #4f7a5f; font-size: 12px; }
+.postit.junta { outline: 3px dashed rgba(13, 14, 23, 0.45); outline-offset: -6px; }
+.floor-nav { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.junta-form textarea { width: 100%; min-height: 110px; }
+.junta-team { font-size: 12px; color: var(--muted); max-height: 140px; overflow: auto; border: 3px solid var(--border); padding: 6px 10px; }
+
+/* ---------- Phase 3: build mode, skins ---------- */
+.buildbar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 32px); gap: 6px; align-items: center; padding: 8px; background: var(--panel); border: 3px solid var(--border); box-shadow: 4px 4px 0 rgba(0,0,0,.4); z-index: 20; }
+.build-tool { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; padding: 6px 4px; font: inherit; font-size: 11px; color: var(--ink); background: var(--panel-2); border: 3px solid var(--border); cursor: pointer; }
+.build-tool:hover { border-color: var(--accent); }
+.build-tool.active { background: #4a5a3a; border-color: #9ccc65; }
+.build-icon { font-size: 18px; line-height: 1; }
+.skin-select { max-width: 170px; }
+.pixel-btn.danger { background: #a3423a; }
+.build-hint { flex-basis: 100%; text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 2px; }

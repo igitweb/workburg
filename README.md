@@ -103,10 +103,13 @@ Opciones descartadas: `claude -p` (no puede preguntar permisos), PTY (poca liber
 ## Fases (propuesta)
 0. **Prueba de concepto de permisos** — ✅ *núcleo validado (2026-12-15), en [`poc-permisos/`](poc-permisos/README.md).* La tarjeta de permiso funciona de punta a punta, carga la misma configuración que la CLI, no pide login y las reglas `allow`/`deny` dan resultados idénticos a la CLI. Hallazgo: hace falta un diálogo de confianza de carpetas, como el de la CLI. Las tarjetas de `AskUserQuestion` y del plan mode se resolvieron en la fase 1.
 1. **MVP jugable** — ✅ *hecho (2026-12-15), en [`app/`](app/README.md).* Incluye el onboarding con catálogo y editor de personajes, la ciudad, el edificio, la oficina, la alcaldía, el chat con tarjetas de permiso, preguntas y plan, la confianza de carpetas, los post-its que salen de las tareas del agente y el archivero con vista previa. La autoprueba pasó 9 de 9 pasos con entorno limpio. Falta probarlo en Windows y Linux.
-2. **Ciudad:** varios edificios, director general, sala de juntas, junta general y calles.
-3. **Pizarra y pantalla:** lienzo visual y visores (navegador, terminal, video y presentaciones).
-4. **Editores y catálogos:** personajes, construcciones y oficinas, más la capa de personalización.
-5. **Producto:** parques, botón de sugerencias, instaladores para las tres plataformas, licenciamiento y venta.
+2. **Ciudad** — ✅ *hecho (2026-12-15), en [`app/`](app/README.md).* Cada edificio tiene un director general y una sala de juntas con el tablero de todo el edificio. La junta general sale de la alcaldía y la del edificio, de su sala; los encargos llegan como post-its y los reportes regresan solos. También hay mensajeros que caminan, edificios de varios pisos y el historial del chat al retomar. La autoprueba pasó 13 de 13 pasos con una junta real.
+3. **Constructor de ciudad y skins** — ✅ *hecho (2026-12-15), rama `fase-3`. La autoprueba pasó 15 de 15 pasos.* Un modo construcción estilo SimCity para trazar calles y colocar o mover edificios, parques y decoración, con un mapa que crece. Los mensajeros siguen las calles. Además, skins: estilos visuales intercambiables (Acogedor, Moderno suave, Clásico retro y Sticker), inspirados en referencias de Carlos pero con arte propio, y muebles con más detalle.
+4. **Pizarra y pantalla:** lienzo visual y visores (navegador, terminal, video y presentaciones).
+5. **Editores y catálogos:** personajes, construcciones y oficinas, más la capa de personalización y los paquetes de sprites por skin (`~/.office/custom/skins/`).
+6. **Producto:** parques con función, botón de sugerencias, instaladores para las tres plataformas, licenciamiento y venta.
+
+> Reacomodo del 2026-12-15, decidido por Carlos: el constructor y las skins pasan a la fase 3, y lo demás se recorre una fase.
 
 ## Pendientes de Carlos
 - [x] Referencia de la pizarra: Clonify Studio (ver Pizarra).
