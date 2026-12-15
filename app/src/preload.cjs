@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('office', {
   setPermissionMode: invoke('agent:mode'),
   interrupt: invoke('agent:interrupt'),
   resetConversation: invoke('agent:reset'),
+  getHistory: invoke('agent:history'),
   answerPermission: invoke('permission:answer'),
   setTasks: invoke('tasks:set'),
   listFiles: invoke('files:list'),
@@ -23,4 +24,5 @@ contextBridge.exposeInMainWorld('office', {
   onAgentMessage: listen('agent-message'),
   onPermissionRequest: listen('permission-request'),
   onTasksChanged: listen('tasks-changed'),
+  onAssignment: listen('assignment'),
 });

@@ -1,11 +1,11 @@
 // Office renderer: app state, navigation between city, building and office,
 // and the side panel (chat, board, file cabinet).
-import { SceneManager, buildBuilding, buildCity, buildOffice } from './iso/scenes.js';
+import { MEETING_SPOT, SceneManager, buildBuilding, buildCity, buildOffice, floorsOf, officeSpot } from './iso/scenes.js';
 import { renderBoard } from './ui/board.js';
 import { ChatStore, renderChat } from './ui/chat.js';
 import { closeModal, h, toast } from './ui/dom.js';
 import { renderFiles } from './ui/files.js';
-import { buildingForm, officeForm, runOnboarding, trustDialog } from './ui/forms.js';
+import { buildingForm, meetingForm, officeForm, runOnboarding, trustDialog } from './ui/forms.js';
 
 const state = {
   snapshot: null,
@@ -40,10 +40,18 @@ function renderScene() {
   } else if (view.type === 'building') {
     const building = findBuilding(view.buildingId);
     scenes.show((world) =>
-      buildBuilding(world, { building, status }, {
+      buildBuilding(world, { building, floor: view.floor ?? 0, status }, {
         openOffice: (id) => navigate({ type: 'office', officeId: id }),
         addOffice: () => openOfficeForm(building),
-      }), { zoom: 1.2, key: `b:${building.id}` });
+        openMeeting: () => navigate({ type: 'meeting', buildingId: building.id }),
+      }), { zoom: 1.2, key: `b:${building.id}:${view.floor ?? 0}` });
+  } else if (view.type === 'meeting') {
+    const building = findBuilding(view.buildingId);
+    scenes.show((world) =>
+      buildOffice(world, { kind: 'meeting', title: 'Sala de juntas', agent: building.director, color: building.color, tasks: buildingTasks(building), status: status[building.director.id] }, {
+        openChat: () => openChat(building.director.id),
+        openBoard: () => openPanel({ type: 'board', buildingId: building.id }),
+      }), { zoom: 1.5, key: `m:${building.id}` });
   } else if (view.type === 'office') {
     const { office } = findOffice(view.officeId);
     scenes.show((world) =>
@@ -62,8 +70,41 @@ function renderScene() {
   renderHud();
 }
 
+// Every post-it of a building: its director's and its offices', colored and labeled by office.
+function buildingTasks(building, prefix = '') {
+  const director = (city().tasks[building.id] ?? []).map((t) => ({ ...t, color: '#d8cfbf', office: `${prefix}Dirección · ${building.director.name}` }));
+  const offices = building.offices.flatMap((o) => (city().tasks[o.id] ?? []).map((t) => ({ ...t, color: o.color, office: `${prefix}${o.name}` })));
+  return [...director, ...offices];
+}
+
 function allTasks() {
-  return city().buildings.flatMap((b) => b.offices.flatMap((o) => (city().tasks[o.id] ?? []).map((t) => ({ ...t, color: o.color, office: `${b.name} · ${o.name}` }))));
+  return city().buildings.flatMap((b) => buildingTasks(b, `${b.name} · `));
+}
+
+function teamLines(buildings, { withDirector }) {
+  return buildings.flatMap((b) => [
+    ...(withDirector ? [`🏢 ${b.name} — director: ${b.director.name}`] : []),
+    ...b.offices.map((o) => `   · ${o.name} — ${o.agent.name}`),
+  ]);
+}
+
+function conveneMeeting(agentId, { title, intro, team, scope }) {
+  meetingForm({
+    title,
+    intro,
+    team,
+    onSubmit: async (goal) => {
+      closeModal();
+      await openChat(agentId);
+      const text = `Junta ${scope}. Objetivo: ${goal}\n\nUsa list_team para ver al equipo y reparte el trabajo con assign_task (una tarea clara por oficina, solo a quien le toque). Cuando lleguen los reportes, resume los resultados.`;
+      chats.push(agentId, { kind: 'user', text: `📣 Junta ${scope}: ${goal}` });
+      chats.setBusy(agentId, true);
+      window.office.sendMessage({ agentId, text }).catch((error) => {
+        chats.push(agentId, { kind: 'error', text: `Error: ${error.message}` });
+        chats.setBusy(agentId, false);
+      });
+    },
+  });
 }
 
 function navigate(view) {
@@ -77,17 +118,79 @@ function renderHud() {
   const view = state.view;
   if (view.type === 'hall') crumbs.push(h('span', { class: 'crumb current' }, '› Alcaldía'));
   if (view.type === 'building') crumbs.push(h('span', { class: 'crumb current' }, `› ${findBuilding(view.buildingId).name}`));
+  if (view.type === 'meeting') {
+    const building = findBuilding(view.buildingId);
+    crumbs.push(h('button', { class: 'crumb', onclick: () => navigate({ type: 'building', buildingId: building.id }) }, `› ${building.name}`));
+    crumbs.push(h('span', { class: 'crumb current' }, '› Sala de juntas'));
+  }
   if (view.type === 'office') {
     const { office, building } = findOffice(view.officeId);
     crumbs.push(h('button', { class: 'crumb', onclick: () => navigate({ type: 'building', buildingId: building.id }) }, `› ${building.name}`));
     crumbs.push(h('span', { class: 'crumb current' }, `› ${office.name}`));
   }
   const assistant = city().assistant;
+  const extra = [];
+  if (view.type === 'building') {
+    const building = findBuilding(view.buildingId);
+    const floors = floorsOf(building);
+    const floor = view.floor ?? 0;
+    if (floors > 1) {
+      extra.push(
+        h(
+          'div',
+          { class: 'floor-nav' },
+          h('button', { class: 'pixel-btn small', disabled: floor === 0, 'data-test': 'floor-down', onclick: () => navigate({ ...view, floor: floor - 1 }) }, '▼'),
+          `Piso ${floor + 1} de ${floors}`,
+          h('button', { class: 'pixel-btn small', disabled: floor >= floors - 1, 'data-test': 'floor-up', onclick: () => navigate({ ...view, floor: floor + 1 }) }, '▲'),
+        ),
+      );
+    }
+  }
+  if (view.type === 'meeting') {
+    const building = findBuilding(view.buildingId);
+    extra.push(
+      h(
+        'button',
+        {
+          class: 'pixel-btn small primary',
+          'data-test': 'convene',
+          onclick: () =>
+            conveneMeeting(building.director.id, {
+              title: `Junta en ${building.name}`,
+              intro: `${building.director.name} reparte el objetivo entre las oficinas del edificio. Cada encargo aparece como post-it y, al terminar, cada oficina le reporta.`,
+              team: teamLines([building], { withDirector: false }),
+              scope: `de ${building.name}`,
+            }),
+        },
+        '📣 Convocar junta',
+      ),
+    );
+  }
+  if (view.type === 'hall' && assistant) {
+    extra.push(
+      h(
+        'button',
+        {
+          class: 'pixel-btn small primary',
+          'data-test': 'convene',
+          onclick: () =>
+            conveneMeeting('mayor', {
+              title: 'Junta general',
+              intro: `${assistant.name} reparte el objetivo entre los edificios y sus oficinas. Verás a los mensajeros salir de la alcaldía, cada encargo como post-it y, al final, el resumen.`,
+              team: teamLines(city().buildings, { withDirector: true }),
+              scope: 'general',
+            }),
+        },
+        '📣 Convocar junta general',
+      ),
+    );
+  }
   document.getElementById('hud').replaceChildren(
     h('div', { class: 'hud-left' }, h('span', { class: 'logo' }, 'OFFICE'), ...crumbs),
     h(
       'div',
       { class: 'hud-right' },
+      ...extra,
       view.type === 'city' ? h('button', { class: 'pixel-btn small', 'data-test': 'build-button', onclick: openBuildingForm }, '+ Construir edificio') : null,
       assistant ? h('button', { class: 'pixel-btn small', 'data-test': 'talk-mayor', onclick: () => openChat('mayor') }, `💬 ${assistant.name}`) : null,
     ),
@@ -124,6 +227,7 @@ async function askTrust(folder) {
 function agentContext(agentId) {
   if (agentId === 'mayor') return { agent: city().assistant, folder: null, subtitle: 'Asistente general · Alcaldía' };
   for (const building of city().buildings) {
+    if (building.director.id === agentId) return { agent: building.director, folder: building.folder, subtitle: `Director general · ${building.name}` };
     const office = building.offices.find((o) => o.agent.id === agentId);
     if (office) return { agent: office.agent, folder: office.folder, subtitle: `${office.name} · ${building.name}` };
   }
@@ -136,6 +240,10 @@ async function openChat(agentId) {
   const folder = context.folder ?? state.snapshot.homeDir;
   let trusted = await folderTrusted(folder);
   if (!trusted) trusted = await askTrust(folder);
+  // The main process knows the saved session; it returns nothing when there is none.
+  if (!chats.get(agentId).historyLoaded) {
+    chats.loadHistory(agentId, await window.office.getHistory({ agentId }).catch(() => []));
+  }
   state.panel = { type: 'chat', agentId };
   const body = panelFrame();
   body.classList.add('chat-panel');
@@ -156,6 +264,11 @@ async function openPanel(target) {
   if (target.type === 'board') {
     if (target.hall) {
       renderBoard(body, { title: 'Todas las tareas de la ciudad', tasks: allTasks(), editable: false });
+      return;
+    }
+    if (target.buildingId) {
+      const building = findBuilding(target.buildingId);
+      renderBoard(body, { title: `Sala de juntas · ${building.name}`, tasks: buildingTasks(building), editable: false });
       return;
     }
     const { office } = findOffice(target.officeId);
@@ -182,11 +295,11 @@ async function openPanel(target) {
 // ---------- Forms ----------
 function openBuildingForm() {
   if (!state.snapshot.freePlots.length) return toast('Ya no hay terrenos libres en la ciudad.', 'warn');
-  buildingForm(async ({ name, folder }) => {
-    const { snapshot, buildingId } = await window.office.createBuilding({ name, folder });
+  buildingForm(async (data) => {
+    const { snapshot, buildingId } = await window.office.createBuilding(data);
     state.snapshot = { ...state.snapshot, ...snapshot };
     closeModal();
-    toast(`¡${name} construido!`);
+    toast(`¡${data.name} construido! ${data.directorName} ya dirige la sala de juntas.`);
     navigate({ type: 'building', buildingId });
   });
 }
@@ -212,8 +325,41 @@ window.office.onPermissionRequest((request) => {
 });
 window.office.onTasksChanged(({ officeId, tasks }) => {
   city().tasks[officeId] = tasks;
-  if (state.panel?.type === 'board' && (state.panel.officeId === officeId || state.panel.hall)) openPanel(state.panel);
+  const board = state.panel?.type === 'board' ? state.panel : null;
+  const building = board?.buildingId && findBuilding(board.buildingId);
+  const related = building && (building.id === officeId || building.offices.some((o) => o.id === officeId));
+  if (board && (board.officeId === officeId || board.hall || related)) openPanel(board);
   renderScene();
+});
+
+// A meeting assignment or report: a messenger walks the streets and a toast says who got what.
+const HALL_TILE = { x: 5, y: 5 };
+function tileOfAgent(agentId) {
+  if (agentId === 'mayor') return HALL_TILE;
+  return city().buildings.find((b) => b.director.id === agentId || b.offices.some((o) => o.agent.id === agentId))?.tile ?? HALL_TILE;
+}
+window.office.onAssignment(({ fromAgentId, toAgentId, task, toName, report }) => {
+  const from = tileOfAgent(fromAgentId);
+  const to = tileOfAgent(toAgentId);
+  const sender = agentContext(fromAgentId)?.agent;
+  const body = sender?.body ?? city().assistant.body;
+  const text = report ? 'reporte' : task;
+  if (from !== to) scenes.messenger({ from, to, body, text });
+  else if (state.view.type === 'building') {
+    // Inside one building: from the meeting room to an office, or back.
+    const building = findBuilding(state.view.buildingId);
+    const spotOf = (agentId) => {
+      if (building.director.id === agentId) return { floor: 0, ...MEETING_SPOT };
+      const index = building.offices.findIndex((o) => o.agent.id === agentId);
+      return index >= 0 ? officeSpot(index) : null;
+    };
+    const a = spotOf(fromAgentId);
+    const b = spotOf(toAgentId);
+    const floor = state.view.floor ?? 0;
+    if (a && b && a.floor === floor && b.floor === floor) scenes.messenger({ key: `b:${building.id}:${floor}`, from: a, to: b, body, text });
+  }
+  if (!report) toast(`📋 ${sender?.name ?? 'Alguien'} le encargó a ${toName}: ${task}`);
+  else toast(`📨 ${sender?.name ?? 'Un agente'} entregó su reporte a ${agentContext(toAgentId)?.agent.name ?? '?'}`);
 });
 
 // ---------- Start ----------
@@ -228,8 +374,8 @@ async function start() {
       state.snapshot = await window.office.createAssistant({ name, body });
       closeModal();
       renderScene();
-      buildingForm(async ({ name: buildingName, folder }) => {
-        const { snapshot, buildingId } = await window.office.createBuilding({ name: buildingName, folder });
+      buildingForm(async (data) => {
+        const { snapshot, buildingId } = await window.office.createBuilding(data);
         state.snapshot = { ...state.snapshot, ...snapshot };
         closeModal();
         navigate({ type: 'building', buildingId });
@@ -255,6 +401,23 @@ window.__officeTest = {
     return true;
   },
   labels: () => scenes.world.children.map((child) => child.label).filter(Boolean),
+  messengers: () => scenes.fx.children.length,
+  walkToFirstBuilding: () => scenes.messenger({ from: HALL_TILE, to: city().buildings[0].tile, body: city().assistant.body, text: 'Encargo de prueba' }),
+  // Approves every pending permission card, of any agent.
+  async approveAll() {
+    let count = 0;
+    for (const [, chat] of chats.chats) {
+      for (const request of [...chat.pending.values()]) {
+        await chats.answer(request, { behavior: 'allow', updatedInput: request.input }, '✓ Permitido (autoprueba)');
+        count += 1;
+      }
+    }
+    return count;
+  },
+  async refresh() {
+    state.snapshot = await window.office.getCity();
+    renderScene();
+  },
 };
 
 start().catch((error) => {

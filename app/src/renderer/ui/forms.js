@@ -156,6 +156,8 @@ function folderField(state, { title, defaultPath }) {
 export function buildingForm(onSubmit) {
   const state = { folder: null };
   const nameInput = h('input', { class: 'text-input', placeholder: 'Nombre de la empresa o proyecto', 'data-test': 'building-name', maxlength: 32 });
+  const directorInput = h('input', { class: 'text-input', placeholder: 'Nombre del director general', 'data-test': 'director-name', maxlength: 24 });
+  const picker = characterPicker(randomBody());
   openModal(
     h(
       'form',
@@ -165,15 +167,44 @@ export function buildingForm(onSubmit) {
           event.preventDefault();
           const name = nameInput.value.trim();
           if (!name || !state.folder) return toast('Falta el nombre o la carpeta.', 'warn');
-          onSubmit({ name, folder: state.folder });
+          onSubmit({ name, folder: state.folder, directorName: directorInput.value.trim() || 'Director', directorBody: picker.getBody() });
         },
       },
       h('h2', {}, 'Construir edificio'),
-      h('p', { class: 'muted' }, 'Un edificio es una empresa o un proyecto grande: una carpeta de tu computadora. Adentro irán sus oficinas.'),
+      h('p', { class: 'muted' }, 'Un edificio es una empresa o un proyecto grande: una carpeta de tu computadora. Adentro irán sus oficinas, y su director general reparte el trabajo en la sala de juntas.'),
       nameInput,
       folderField(state, { title: 'Carpeta del edificio' }),
+      directorInput,
+      picker.element,
       h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', type: 'button', onclick: closeModal }, 'Cancelar'), h('button', { class: 'pixel-btn primary', type: 'submit', 'data-test': 'submit' }, 'Construir')),
     ),
+    { wide: true },
+  );
+}
+
+// A meeting: the user states a goal and the mayor (or a director) splits it
+// among the team with the assign_task tool.
+export function meetingForm({ title, intro, team, onSubmit }) {
+  const goal = h('textarea', { class: 'text-input', placeholder: '¿Qué hay que lograr? Por ejemplo: preparar la presentación del lunes', 'data-test': 'junta-goal' });
+  openModal(
+    h(
+      'form',
+      {
+        class: 'form junta-form',
+        onsubmit: (event) => {
+          event.preventDefault();
+          const text = goal.value.trim();
+          if (!text) return toast('Escribe el objetivo de la junta.', 'warn');
+          onSubmit(text);
+        },
+      },
+      h('h2', {}, title),
+      h('p', { class: 'muted' }, intro),
+      h('div', { class: 'junta-team' }, team.length ? team.map((line) => h('div', {}, line)) : 'Todavía no hay oficinas a quién repartirles trabajo.'),
+      goal,
+      h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', type: 'button', onclick: closeModal }, 'Cancelar'), h('button', { class: 'pixel-btn primary', type: 'submit', 'data-test': 'junta-submit' }, 'Convocar')),
+    ),
+    { wide: true },
   );
 }
 

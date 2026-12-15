@@ -54,10 +54,10 @@ const handlers = {
     });
     return result.canceled ? null : result.filePaths[0];
   },
-  'building:create': (_e, { name, folder }) => {
+  'building:create': (_e, { name, folder, directorName, directorBody }) => {
     const plot = freePlots(city)[0];
     if (!plot) throw new Error('No free plots left');
-    const building = createBuilding(city, { name, folder, tile: plot });
+    const building = createBuilding(city, { name, folder, tile: plot, directorName, directorBody });
     saveCity(city);
     return { snapshot: snapshot(), buildingId: building.id };
   },
@@ -74,6 +74,7 @@ const handlers = {
   'agent:send': (_e, { agentId, text }) => agents.sendMessage(agentId, text),
   'agent:mode': (_e, { agentId, mode }) => agents.setPermissionMode(agentId, mode),
   'agent:interrupt': (_e, { agentId }) => agents.interrupt(agentId),
+  'agent:history': (_e, { agentId }) => agents.history(agentId),
   'agent:reset': (_e, { agentId }) => agents.resetConversation(agentId),
   'permission:answer': (_e, { id, result }) => agents.answerPermission(id, result),
   'tasks:set': (_e, { officeId, tasks }) => {
@@ -100,6 +101,8 @@ app.whenReady().then(() => {
       preload: path.join(here, '..', 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
+      // The self-test window may sit behind other windows: keep it painting.
+      backgroundThrottling: !process.env.OFFICE_SELFTEST,
     },
   });
   mainWindow.loadFile(path.join(here, '..', '..', 'dist', 'index.html'));

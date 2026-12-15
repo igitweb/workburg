@@ -16,12 +16,23 @@ function emptyCity() {
   return { version: 1, assistant: null, buildings: [], sessions: {}, tasks: {} };
 }
 
+// Body for directors of buildings made before directors existed (phase 1 data).
+const DEFAULT_DIRECTOR_BODY = { skin: '#e0ac69', hair: '#3b2a20', shirt: '#2b2d42', pants: '#1d1e2c', hairStyle: 'short' };
+export const OFFICES_PER_FLOOR = 5;
+
+function newDirector(name, body) {
+  return { id: `d-${randomUUID().slice(0, 8)}`, name: name || 'Director', body: body ?? { ...DEFAULT_DIRECTOR_BODY } };
+}
+
 export function loadCity() {
+  let city;
   try {
-    return { ...emptyCity(), ...JSON.parse(fs.readFileSync(cityFile, 'utf8')) };
+    city = { ...emptyCity(), ...JSON.parse(fs.readFileSync(cityFile, 'utf8')) };
   } catch {
     return emptyCity();
   }
+  for (const building of city.buildings) building.director ??= newDirector();
+  return city;
 }
 
 export function saveCity(city) {
@@ -55,7 +66,7 @@ export function createAssistant(city, { name, body }) {
   return city.assistant;
 }
 
-export function createBuilding(city, { name, folder, tile }) {
+export function createBuilding(city, { name, folder, tile, directorName, directorBody }) {
   const index = city.buildings.length;
   const building = {
     id: `b-${randomUUID().slice(0, 8)}`,
@@ -63,8 +74,10 @@ export function createBuilding(city, { name, folder, tile }) {
     folder,
     color: BUILDING_COLORS[index % BUILDING_COLORS.length],
     tile,
+    director: newDirector(directorName, directorBody),
     offices: [],
   };
+  city.tasks[building.id] ??= [];
   city.buildings.push(building);
   return building;
 }
@@ -84,14 +97,29 @@ export function createOffice(city, buildingId, { name, folder, agentName, body }
   return office;
 }
 
+// role: 'mayor' (town hall, home folder), 'director' (building folder) or 'office'.
+// taskKey: where the agent's post-its live in city.tasks.
 export function findAgent(city, agentId) {
   if (agentId === 'mayor' && city.assistant) {
-    return { agent: city.assistant, cwd: os.homedir(), office: null, building: null };
+    return { role: 'mayor', agent: city.assistant, cwd: os.homedir(), office: null, building: null, taskKey: null };
   }
   for (const building of city.buildings) {
-    for (const office of building.offices) {
-      if (office.agent.id === agentId) return { agent: office.agent, cwd: office.folder, office, building };
+    if (building.director?.id === agentId) {
+      return { role: 'director', agent: building.director, cwd: building.folder, office: null, building, taskKey: building.id };
     }
+    for (const office of building.offices) {
+      if (office.agent.id === agentId) return { role: 'office', agent: office.agent, cwd: office.folder, office, building, taskKey: office.id };
+    }
+  }
+  return null;
+}
+
+// Resolves an assignment target: an office id, or a building id (its director).
+export function findTarget(city, id) {
+  for (const building of city.buildings) {
+    if (building.id === id) return { agentId: building.director.id, name: building.director.name, place: `dirección de ${building.name}`, building, office: null, taskKey: building.id };
+    const office = building.offices.find((o) => o.id === id);
+    if (office) return { agentId: office.agent.id, name: office.agent.name, place: `${office.name} (${building.name})`, building, office, taskKey: office.id };
   }
   return null;
 }

@@ -1,5 +1,5 @@
-// Post-it board. In an office it shows that office's tasks; in the town hall it
-// shows every office's tasks, colored and labeled by office.
+// Post-it board. In an office it shows that office's tasks; in a meeting room
+// (and the town hall) it shows every office's tasks, colored and labeled by office.
 import { h } from './dom.js';
 
 const COLUMNS = [
@@ -17,27 +17,29 @@ export function renderBoard(container, { title, tasks, editable, onChange }) {
       h('div', { class: 'board-column-title' }, column.label),
       tasks
         .filter((task) => (task.status ?? 'pending') === column.id)
-        .map((task) =>
-          h(
+        .map((task) => {
+          const readOnly = task.source === 'agent' || task.source === 'junta';
+          return h(
             'div',
             {
-              class: `postit ${task.source === 'agent' ? 'agent' : 'user'}`,
+              class: `postit ${task.source ?? 'user'}`,
               style: task.color ? `background:${task.color}` : null,
-              title: task.source === 'agent' ? 'Tarea del agente: se actualiza sola' : 'Clic para moverla de columna',
+              title: readOnly ? 'Se actualiza sola' : 'Clic para moverla de columna',
               'data-test': 'postit',
               onclick: () => {
-                if (!editable || task.source === 'agent') return;
+                if (!editable || readOnly) return;
                 onChange(tasks.map((t) => (t === task ? { ...t, status: NEXT_STATUS[t.status ?? 'pending'] } : t)));
               },
             },
             task.office ? h('div', { class: 'postit-office' }, task.office) : null,
             h('div', {}, task.text),
             task.source === 'agent' ? h('div', { class: 'postit-tag' }, 'agente') : null,
-            editable && task.source !== 'agent'
+            task.source === 'junta' ? h('div', { class: 'postit-tag' }, `junta · de ${task.from ?? '?'}`) : null,
+            editable && !readOnly
               ? h('button', { class: 'postit-delete', title: 'Quitar', onclick: (e) => { e.stopPropagation(); onChange(tasks.filter((t) => t !== task)); } }, '×')
               : null,
-          ),
-        ),
+          );
+        }),
     ),
   );
 

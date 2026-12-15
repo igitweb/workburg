@@ -36,6 +36,8 @@ export class SceneManager {
     host.appendChild(this.app.canvas);
     this.world = new Container();
     this.app.stage.addChild(this.world);
+    // Effects (messengers walking between buildings) survive redraws of the same view.
+    this.fx = new Container();
     this.app.stage.eventMode = 'static';
     this.app.stage.hitArea = this.app.screen;
     this.setupCamera();
@@ -89,8 +91,11 @@ export class SceneManager {
 
   // Redrawing the same view (same key) keeps the camera where the user left it.
   show(build, { zoom = 1, key } = {}) {
+    this.world.removeChild(this.fx);
     this.world.removeChildren().forEach((child) => child.destroy({ children: true }));
     build(this.world);
+    if (key !== this.lastKey) this.fx.removeChildren().forEach((child) => child.destroy({ children: true }));
+    this.world.addChild(this.fx);
     if (key && key === this.lastKey) return;
     this.lastKey = key;
     this.world.scale.set(zoom);
@@ -100,6 +105,61 @@ export class SceneManager {
       this.app.screen.height / 2 - (bounds.y + bounds.height / 2) * zoom,
     );
   }
+}
+
+// A messenger walks between two tiles of the current view (key: 'city' or a building floor).
+SceneManager.prototype.messenger = function messenger({ key = 'city', from, to, body, text }) {
+  if (this.lastKey !== key) return false;
+  const walker = new Container();
+  walker.addChild(character(body, 2));
+  if (text) {
+    const note = label(text.length > 22 ? `${text.slice(0, 21)}…` : text, { size: 8 });
+    note.position.set(0, -52);
+    walker.addChild(note);
+  }
+  this.fx.addChild(walker);
+  // Walk in an L along the grid, like following the streets.
+  const corner = { x: to.x, y: from.y };
+  const legs = [[from, corner], [corner, to]];
+  const speed = 2.2; // tiles per second
+  let leg = 0;
+  let t = 0;
+  const tick = (ticker) => {
+    if (walker.destroyed) return this.app.ticker.remove(tick);
+    const [a, b] = legs[leg];
+    const length = Math.max(0.01, Math.abs(b.x - a.x) + Math.abs(b.y - a.y));
+    t += (ticker.deltaMS / 1000) * speed / length;
+    if (t >= 1) {
+      t = 0;
+      leg += 1;
+      if (leg >= legs.length) {
+        this.app.ticker.remove(tick);
+        walker.destroy({ children: true });
+        return;
+      }
+      return;
+    }
+    const x = a.x + (b.x - a.x) * t;
+    const y = a.y + (b.y - a.y) * t;
+    const p = tileToScreen(x, y);
+    walker.position.set(p.x, p.y - Math.abs(Math.sin(performance.now() / 90)) * 2);
+  };
+  this.app.ticker.add(tick);
+  return true;
+};
+
+// Where things are inside a building floor, in its own tiles.
+export const MEETING_SPOT = { x: 1.5, y: 1.5 };
+export function officeSpot(index) {
+  const slot = OFFICE_SLOTS[index % OFFICE_SLOTS.length];
+  return { floor: Math.floor(index / OFFICE_SLOTS.length), x: slot.x + 1.5, y: slot.y + 1.5 };
+}
+
+export const OFFICES_PER_FLOOR = OFFICE_SLOTS.length;
+export const floorsOf = (building) => Math.floor(building.offices.length / OFFICES_PER_FLOOR) + 1;
+
+function bubbleFor(status) {
+  return speechBubble(status === 'permission' ? '!' : '…', status === 'permission' ? 0xf28482 : 0xf2cc8f);
 }
 
 function sortByDepth(items) {
@@ -179,7 +239,7 @@ export function buildCity(world, { city, freePlots, status }, handlers) {
     const node = new Container();
     const g = new Graphics();
     const { x: sx, y: sy } = tileToScreen(building.tile.x, building.tile.y);
-    const floors = Math.max(2, Math.min(6, building.offices.length + 1));
+    const floors = Math.max(2, Math.min(8, building.offices.length + 1));
     const height = 26 + floors * 16;
     isoBox(g, sx, sy, building.color, { height, w: TILE_W * 0.86, h: TILE_H * 0.86 });
     windows(g, sx, sy, { height, floors, w: TILE_W * 0.86, h: TILE_H * 0.86 });
@@ -189,7 +249,7 @@ export function buildCity(world, { city, freePlots, status }, handlers) {
     const caption = label(building.name, { size: 11 });
     caption.position.set(sx, sy - height - 26);
     node.addChild(caption);
-    const officeAgents = building.offices.map((o) => o.agent.id);
+    const officeAgents = [building.director?.id, ...building.offices.map((o) => o.agent.id)];
     const flagged = officeAgents.find((id) => status[id] === 'permission') ? 'permission' : officeAgents.find((id) => status[id]) ? 'working' : null;
     if (flagged) {
       const bubble = speechBubble(flagged === 'permission' ? '!' : '…', flagged === 'permission' ? 0xf28482 : 0xf2cc8f);
@@ -220,7 +280,7 @@ export function buildCity(world, { city, freePlots, status }, handlers) {
 }
 
 // ---------- Building floor ----------
-export function buildBuilding(world, { building, status }, handlers) {
+export function buildBuilding(world, { building, floor = 0, status }, handlers) {
   const ground = new Graphics();
   const W = 10;
   const D = 8;
@@ -231,25 +291,48 @@ export function buildBuilding(world, { building, status }, handlers) {
     }
   }
   world.addChild(ground);
-  drawBackWalls(world, W, D, shade(building.color, 0.6), 46);
+  const { T, R } = drawBackWalls(world, W, D, shade(building.color, 0.6), 46);
+  const floorSign = label(`Piso ${floor + 1}`, { size: 10 });
+  const signPos = wallQuad(T, R, 0.85, 0.85, 30, 30);
+  floorSign.position.set(signPos[0], signPos[1]);
+  world.addChild(floorSign);
 
   const objects = [];
 
-  // Meeting room (phase 2).
-  {
+  if (floor === 0) {
+    // Meeting room with the general director.
     const node = new Container();
     const g = new Graphics();
     drawRoomFloor(g, 0, 0, 3, 3, 0x56607a);
     const { x: sx, y: sy } = tileToScreen(1, 1);
     isoBox(g, sx, sy, '#6b4226', { height: 14, w: TILE_W * 1.6, h: TILE_H * 1.6 });
     node.addChild(g);
-    const caption = label('Sala de juntas · fase 2', { size: 10, color: 0x9aa0c3 });
-    caption.position.set(sx, sy - 46);
+    const director = character(building.director.body, 2);
+    const spot = tileToScreen(0.4, 1.9);
+    director.position.set(spot.x, spot.y);
+    node.addChild(director);
+    const caption = label('Sala de juntas', { size: 10 });
+    caption.position.set(sx, sy - 50);
     node.addChild(caption);
+    if (status[building.director.id]) {
+      const bubble = bubbleFor(status[building.director.id]);
+      bubble.position.set(spot.x + 14, spot.y - 40);
+      node.addChild(bubble);
+    }
+    makeClickable(node, handlers.openMeeting);
+    node.label = 'meeting';
     objects.push({ depth: 2, node });
+  } else {
+    // Upper floors: a lounge where the meeting room is downstairs.
+    const g = new Graphics();
+    drawRoomFloor(g, 0, 0, 3, 3, 0x4a5a4a);
+    const { x: sx, y: sy } = tileToScreen(1, 1);
+    tree(g, sx, sy + 6);
+    objects.push({ depth: 2, node: g });
   }
 
-  building.offices.slice(0, OFFICE_SLOTS.length).forEach((office, index) => {
+  const first = floor * OFFICES_PER_FLOOR;
+  building.offices.slice(first, first + OFFICES_PER_FLOOR).forEach((office, index) => {
     const slot = OFFICE_SLOTS[index];
     const node = new Container();
     const g = new Graphics();
@@ -265,7 +348,7 @@ export function buildBuilding(world, { building, status }, handlers) {
     caption.position.set(desk.x, desk.y - 60);
     node.addChild(caption);
     if (status[office.agent.id]) {
-      const bubble = speechBubble(status[office.agent.id] === 'permission' ? '!' : '…', status[office.agent.id] === 'permission' ? 0xf28482 : 0xf2cc8f);
+      const bubble = bubbleFor(status[office.agent.id]);
       bubble.position.set(spot.x + 14, spot.y - 40);
       node.addChild(bubble);
     }
@@ -274,8 +357,9 @@ export function buildBuilding(world, { building, status }, handlers) {
     objects.push({ depth: slot.x + slot.y + 2, node });
   });
 
-  if (building.offices.length < OFFICE_SLOTS.length) {
-    const slot = OFFICE_SLOTS[building.offices.length];
+  const nextIndex = building.offices.length - first;
+  if (nextIndex >= 0 && nextIndex < OFFICES_PER_FLOOR) {
+    const slot = OFFICE_SLOTS[nextIndex];
     const node = new Container();
     const g = new Graphics();
     drawRoomFloor(g, slot.x, slot.y, 3, 3, 0x2a2d45, true);
@@ -339,14 +423,15 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status },
     }
   }
   world.addChild(ground);
-  const wallColor = kind === 'hall' ? 0xd8cfbf : parseInt((color || '#84a59d').slice(1), 16);
+  const wallColor = kind === 'hall' ? 0xd8cfbf : kind === 'meeting' ? shade(color, 0.75) : parseInt((color || '#84a59d').slice(1), 16);
   const { T, L, R } = drawBackWalls(world, W, D, wallColor, 120);
 
   // Name plate on the right wall.
   const plate = label(title, { size: 12 });
-  const platePos = wallQuad(T, R, 0.8, 0.8, 104, 104);
+  const platePos = wallQuad(T, R, kind === 'meeting' ? 0.86 : 0.8, kind === 'meeting' ? 0.86 : 0.8, kind === 'meeting' ? 112 : 108, 0);
   plate.position.set(platePos[0], platePos[1]);
-  world.addChild(plate);
+  // The meeting room's wall is full (whiteboard and screen); the HUD already names it.
+  if (kind !== 'meeting') world.addChild(plate);
 
   // Task board with post-its on the left wall.
   {
@@ -370,6 +455,22 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status },
     makeClickable(node, handlers.openBoard);
     node.label = 'board';
     world.addChild(node);
+  }
+
+  if (kind === 'meeting') {
+    // Whiteboard and screen on the right wall (phase 3).
+    const g = new Graphics();
+    g.poly(wallQuad(T, R, 0.04, 0.3, 40, 92)).fill(0xf4f1de).stroke({ width: 3, color: 0x7d8597 });
+    g.poly(wallQuad(T, R, 0.36, 0.58, 50, 88)).fill(0x1b1d2b).stroke({ width: 3, color: 0x0d0e17 });
+    world.addChild(g);
+    const whiteboard = label('Pizarra · fase 3', { size: 9, color: 0x5c677d });
+    const wbPos = wallQuad(T, R, 0.17, 0.17, 66, 66);
+    whiteboard.position.set(wbPos[0], wbPos[1]);
+    world.addChild(whiteboard);
+    const screenCaption = label('Pantalla · fase 3', { size: 9, color: 0x9aa0c3 });
+    const sPos = wallQuad(T, R, 0.47, 0.47, 69, 69);
+    screenCaption.position.set(sPos[0], sPos[1]);
+    world.addChild(screenCaption);
   }
 
   if (kind === 'office') {
@@ -400,24 +501,35 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status },
     objects.push({ depth: 4.8, node });
   }
 
-  // Desk with a monitor, and the agent.
-  {
+  // Desk with a monitor (or the meeting table), and the agent.
+  if (kind === 'meeting') {
+    const g = new Graphics();
+    const { x: sx, y: sy } = tileToScreen(2.5, 2.5);
+    for (const [cx, cy] of [[1.4, 1.6], [1.4, 3.4], [3.6, 1.4], [1.6, 4.2]]) {
+      const c = tileToScreen(cx, cy);
+      isoBox(g, c.x, c.y, '#3d405b', { height: 10, w: 16, h: 8 });
+    }
+    isoBox(g, sx, sy, '#6b4226', { height: 20, w: TILE_W * 2.4, h: TILE_H * 1.8 });
+    objects.push({ depth: 5, node: g });
+  } else {
     const g = new Graphics();
     const { x: sx, y: sy } = tileToScreen(2.5, 2.5);
     isoBox(g, sx, sy, '#8d6e63', { height: 22, w: TILE_W * 1.5, h: TILE_H * 1.1 });
     isoBox(g, sx - 6, sy - 26, '#2b2d42', { height: 16, w: 18, h: 9 });
     objects.push({ depth: 5, node: g });
+  }
+  {
 
     const node = new Container();
     const person = character(agent.body, 4);
-    const spot = tileToScreen(3.4, 3.4);
+    const spot = kind === 'meeting' ? tileToScreen(4.4, 4.0) : tileToScreen(3.4, 3.4);
     person.position.set(spot.x, spot.y);
     node.addChild(person);
     const caption = label(agent.name, { size: 11, color: 0xf2cc8f });
     caption.position.set(spot.x, spot.y - 86);
     node.addChild(caption);
     if (status) {
-      const bubble = speechBubble(status === 'permission' ? '!' : '…', status === 'permission' ? 0xf28482 : 0xf2cc8f);
+      const bubble = bubbleFor(status);
       bubble.position.set(spot.x + 26, spot.y - 66);
       node.addChild(bubble);
     }

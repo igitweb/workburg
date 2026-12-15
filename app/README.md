@@ -1,4 +1,4 @@
-# Office · App (fase 1, MVP jugable)
+# Office · App (fases 1 y 2)
 
 App de escritorio (Electron + PixiJS + Claude Agent SDK). Es la ciudad isométrica en pixel art que maneja el Claude Code del usuario.
 
@@ -31,11 +31,23 @@ Variables opcionales:
 - **Personalización aparte:** los datos viven en `~/.office/city.json` y el tema en `~/.office/custom/theme.css`. Una actualización no los toca.
 - **Conversaciones que se retoman:** el `session_id` de cada agente se guarda y se retoma al volver. Por ahora el historial visual no se recarga.
 
+## Qué agrega la fase 2
+- **Director general por edificio:** se elige su nombre y cuerpo al construir. Trabaja desde la carpeta del edificio. Los edificios de la fase 1 reciben uno automáticamente.
+- **Sala de juntas:** está en el piso 1 de cada edificio. Su tablero reúne los post-its del director y de todas las oficinas, con el color y el nombre de cada oficina. La pizarra y la pantalla quedan marcadas para la fase 3.
+- **Juntas:**
+  - En la alcaldía, «Convocar junta general»: el asistente reparte el objetivo entre los edificios y sus oficinas.
+  - En la sala de juntas, «Convocar junta»: el director lo reparte entre las oficinas de su edificio.
+  - Cómo funciona: el asistente y los directores tienen dos herramientas propias de Office, `list_team` y `assign_task`. Cada asignación pide permiso con su tarjeta, igual que cualquier herramienta. Al aprobarla, aparece un post-it «junta · de X» en la oficina y su agente arranca.
+  - Al terminar, su reporte regresa solo a quien le encargó la tarea. Un director reporta a la alcaldía solo cuando ya le reportaron todas sus oficinas.
+- **Mensajeros:** un personaje camina con cada encargo y cada reporte. En la ciudad va de la alcaldía al edificio; dentro de un edificio, de la sala de juntas a la oficina.
+- **Pisos:** 5 oficinas por piso. El edificio crece y se navega con ▲▼.
+- **Historial:** al reabrir Office, el chat de cada agente vuelve a mostrar la conversación guardada (`getSessionMessages` del SDK).
+
 ## Arquitectura
 ```
 src/main/        proceso principal (Node)
   agentSession.js  sesión del SDK: settings de la CLI, herramientas de la CLI y entorno limpio
-  agents.js        un agente por oficina; permisos, tareas → post-its
+  agents.js        un agente por oficina, director y alcaldía; permisos, tareas → post-its, juntas (list_team / assign_task) e historial
   store.js         ~/.office (ciudad, oficinas, sesiones, tareas)
   trust.js         confianza de carpetas (~/.claude.json, igual que la CLI)
   files.js         archivero (rutas siempre dentro de la carpeta de la oficina)
@@ -54,11 +66,13 @@ src/renderer/    interfaz (se compila con esbuild a dist/)
 ## Autoprueba
 `OFFICE_SELFTEST=1` recorre la app real: onboarding, edificio, oficina, chat con tarjeta de permiso aprobada, tarjeta de pregunta, tablero, archivero con vista previa, ciudad y alcaldía. Con `OFFICE_SELFTEST_FOLDER` se fija la carpeta y con `OFFICE_SELFTEST_SHOTS` se guardan capturas.
 
-Último resultado (entorno limpio, 2026-12-15): **9/9 pasos OK**. El archivo se creó tras aprobar la tarjeta, las 2 tareas del agente aparecieron como post-its y el `session_id` quedó guardado.
+Desde la fase 2 también recorre la sala de juntas y una junta real del edificio: el director asigna, se aprueba la tarjeta, el mensajero camina, la oficina crea `junta.txt` y el reporte regresa. Además revisa el historial al retomar y el segundo piso.
+
+Último resultado (entorno limpio, 2026-12-15): **13/13 pasos OK**. `junta.txt` se creó con «hecho por la junta», el post-it de la junta quedó en Hecho y el historial se recuperó.
 
 > La prueba usa agentes de verdad, así que consume un poco del uso de Claude de quien la corre.
 
 ## Pendiente
-- Recargar el historial visual del chat al retomar una sesión.
 - Probar en Windows y Linux, y crear los instaladores (fase 5).
-- Varios pisos por edificio (más de 5 oficinas).
+- Probar la junta general con varios edificios a la vez (la de edificio ya se probó de punta a punta; el mensajero de la ciudad solo se revisó visualmente).
+- Juntas sin aprobar cada asignación: hoy cada `assign_task` pide permiso, salvo que se elija «Permitir y no volver a preguntar».

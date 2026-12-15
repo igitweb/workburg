@@ -59,6 +59,8 @@ export function createAgentSession({
   resumeSessionId,
   appendSystemPrompt,
   claudePath,
+  mcpServers,
+  allowedTools,
   onPermissionRequest,
   onMessage,
 }) {
@@ -74,6 +76,9 @@ export function createAgentSession({
       systemPrompt: { type: 'preset', preset: 'claude_code', ...(appendSystemPrompt ? { append: appendSystemPrompt } : {}) },
       ...(resumeSessionId ? { resume: resumeSessionId } : {}),
       ...(claudePath ? { pathToClaudeCodeExecutable: claudePath } : {}),
+      // Office's own tools (the meeting tools). The user's MCP servers still load from their settings.
+      ...(mcpServers ? { mcpServers } : {}),
+      ...(allowedTools ? { allowedTools } : {}),
       canUseTool: (toolName, input, options) =>
         onPermissionRequest({
           toolName,

@@ -1,6 +1,6 @@
 // End-to-end self-test through the real window (OFFICE_SELFTEST=1):
 // onboarding → building → office → chat with a permission card → board →
-// file cabinet. Screenshots go to OFFICE_SELFTEST_SHOTS when set.
+// file cabinet → meeting room → building meeting → history → floors → city. Screenshots go to OFFICE_SELFTEST_SHOTS when set.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -24,7 +24,8 @@ export async function runSelfTest({ window, getCity }) {
   const shotsDir = process.env.OFFICE_SELFTEST_SHOTS;
   const shot = async (name) => {
     if (!shotsDir) return;
-    await sleep(400);
+    window.webContents.invalidate();
+    await sleep(500);
     fs.mkdirSync(shotsDir, { recursive: true });
     const image = await window.webContents.capturePage();
     fs.writeFileSync(path.join(shotsDir, `${name}.png`), image.toPNG());
@@ -39,6 +40,22 @@ export async function runSelfTest({ window, getCity }) {
       throw error;
     }
   };
+
+  // OFFICE_SELFTEST=scenes: no agents, just screenshots of an existing city (OFFICE_HOME).
+  if (process.env.OFFICE_SELFTEST === 'scenes') {
+    await waitFor('window.__officeReady === true');
+    const c = getCity();
+    const building = c.buildings[0];
+    await js(`window.__officeTest.navigate({ type: 'meeting', buildingId: ${JSON.stringify(building.id)} })`);
+    await shot('scene-meeting');
+    await js(`window.__officeTest.openChat(${JSON.stringify(building.director.id)})`);
+    await waitFor(`!!document.querySelector('[data-test=chat-log]')`);
+    await sleep(1500);
+    await shot('scene-director-chat');
+    await js(`window.__officeTest.navigate({ type: 'hall' })`);
+    await shot('scene-hall');
+    return;
+  }
 
   try {
     await step('app ready', () => waitFor('window.__officeReady === true'));
@@ -116,10 +133,83 @@ export async function runSelfTest({ window, getCity }) {
       await shot('09-preview');
       await js(`document.querySelector('[data-test=file-preview] .pixel-btn.primary').click()`);
     });
+    await step('meeting room', async () => {
+      const buildingId = await js(`window.__officeTest.state.snapshot.city.buildings[0].id`);
+      await js(`window.__officeTest.navigate({ type: 'building', buildingId: ${JSON.stringify(buildingId)} })`);
+      if (!(await js(`window.__officeTest.tap('meeting')`))) throw new Error('meeting room not found');
+      await waitFor(`window.__officeTest.state.view.type === 'meeting'`);
+      await shot('12-meeting');
+    });
+    await step('building meeting (junta)', async () => {
+      await click('[data-test=convene]');
+      await waitFor(`!!document.querySelector('[data-test=junta-goal]')`);
+      await shot('13-junta-form');
+      await fill('[data-test=junta-goal]', 'Que la oficina Prueba cree el archivo junta.txt con el texto exacto: hecho por la junta. Nada más.');
+      await click('[data-test=junta-submit]');
+      const directorId = await js(`window.__officeTest.state.snapshot.city.buildings[0].director.id`);
+      await waitFor(`window.__officeTest.chats.status(${JSON.stringify(directorId)}) === 'permission'`, 240000);
+      await shot('14-assign-card');
+      // Approve the assignment from the building floor, to watch the messenger walk
+      // from the meeting room to the office.
+      await js(`window.__officeTest.navigate({ type: 'building', buildingId: window.__officeTest.state.snapshot.city.buildings[0].id })`);
+      await js(`window.__officeTest.approveAll()`);
+      await waitFor(`window.__officeTest.messengers() > 0`, 20000);
+      await sleep(500);
+      await shot('15-building-messenger');
+      const officeId = await js(`window.__officeTest.state.snapshot.city.buildings[0].offices[0].id`);
+      const officeAgentId = await js(`window.__officeTest.state.snapshot.city.buildings[0].offices[0].agent.id`);
+      const start = Date.now();
+      while (Date.now() - start < 420000) {
+        await js(`window.__officeTest.approveAll()`);
+        const done = await js(`(() => {
+          const t = window.__officeTest;
+          const tasks = t.state.snapshot.city.tasks[${JSON.stringify(officeId)}] || [];
+          const junta = tasks.find((x) => x.source === 'junta');
+          return !!junta && junta.status === 'completed' && t.chats.status(${JSON.stringify(directorId)}) === null && t.chats.status(${JSON.stringify(officeAgentId)}) === null;
+        })()`);
+        if (done) break;
+        await sleep(1000);
+      }
+      const folder = getCity().buildings[0].offices[0].folder;
+      if (!fs.existsSync(path.join(folder, 'junta.txt'))) throw new Error('junta.txt was not created');
+      await js(`window.__officeTest.navigate({ type: 'meeting', buildingId: ${JSON.stringify(getCity().buildings[0].id)} })`);
+      await js(`window.__officeTest.tap('board')`);
+      await waitFor(`!!document.querySelector('.board')`);
+      await shot('16-meeting-board');
+      await js(`window.__officeTest.openChat(${JSON.stringify(directorId)})`);
+      await waitFor(`!!document.querySelector('[data-test=chat-log]')`);
+      await shot('17-director-report');
+    });
+    await step('history after restart', async () => {
+      const officeAgentId = await js(`window.__officeTest.state.snapshot.city.buildings[0].offices[0].agent.id`);
+      // Forget the in-memory chat, as if Office had been closed, and reopen it.
+      await js(`window.__officeTest.chats.chats.delete(${JSON.stringify(officeAgentId)})`);
+      await js(`window.__officeTest.openChat(${JSON.stringify(officeAgentId)})`);
+      await waitFor(`[...document.querySelectorAll('.chat-entry')].some((e) => e.textContent.includes('Conversación retomada'))`, 15000);
+      const restored = await js(`document.querySelectorAll('.chat-entry.assistant').length`);
+      if (!restored) throw new Error('no assistant messages restored');
+      await shot('18-history');
+    });
+    await step('floors', async () => {
+      const building = getCity().buildings[0];
+      for (let i = 2; i <= 5; i++) {
+        await js(`window.office.createOffice({ buildingId: ${JSON.stringify(building.id)}, name: 'Extra ${i}', folder: ${JSON.stringify(building.offices[0].folder)}, agentName: 'Agente ${i}', body: window.__officeTest.state.snapshot.city.assistant.body })`);
+      }
+      await js(`window.__officeTest.refresh()`);
+      await js(`window.__officeTest.navigate({ type: 'building', buildingId: ${JSON.stringify(building.id)} })`);
+      await shot('19-floor-1-full');
+      await click('[data-test=floor-up]');
+      await waitFor(`window.__officeTest.labels().includes('add-office')`);
+      await shot('20-floor-2');
+    });
     await step('city', async () => {
       await click('[data-test=crumb-city]');
       await waitFor(`window.__officeTest.state.view.type === 'city'`);
       await shot('10-city');
+      // Visual check of a messenger leaving the town hall (a general meeting would send one).
+      if (!(await js(`window.__officeTest.walkToFirstBuilding()`))) throw new Error('messenger did not start');
+      await sleep(1200);
+      await shot('10b-city-messenger');
       await js(`window.__officeTest.tap('hall')`);
       await waitFor(`window.__officeTest.state.view.type === 'hall'`);
       await shot('11-hall');
@@ -137,6 +227,7 @@ export async function runSelfTest({ window, getCity }) {
         buildings: city.buildings.map((b) => b.name),
         offices: city.buildings.flatMap((b) => b.offices.map((o) => o.name)),
         tasks: office ? city.tasks[office.id] : null,
+        directorTasks: city.buildings[0] ? city.tasks[city.buildings[0].id] : null,
         sessionSaved: office ? Boolean(city.sessions[office.agent.id]) : false,
         chatEntries,
         page: steps.some((s) => !s.ok) ? await js(`(document.querySelector('.fatal')?.textContent || document.body.innerText).slice(0, 1500)`).catch((e) => String(e)) : undefined,

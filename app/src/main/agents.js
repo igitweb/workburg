@@ -1,9 +1,15 @@
-// Runs one Agent SDK session per city agent, routes their messages and
-// permission requests to the window and keeps each office's post-its in sync
-// with the agent's own task list (TodoWrite / TaskCreate / TaskUpdate).
+// Runs one Agent SDK session per city agent (the mayor, each building's
+// director and each office's agent), routes their messages and permission
+// requests to the window, keeps post-its in sync with the agents' own task
+// lists, and carries meeting assignments between agents.
 import { randomUUID } from 'node:crypto';
+import { createSdkMcpServer, getSessionMessages, tool } from '@anthropic-ai/claude-agent-sdk';
+import { z } from 'zod';
 import { createAgentSession } from './agentSession.js';
-import { findAgent, saveCity } from './store.js';
+import { findAgent, findTarget, saveCity } from './store.js';
+
+const ASSIGN_TOOL = 'mcp__office__assign_task';
+const TEAM_TOOL = 'mcp__office__list_team';
 
 export class AgentManager {
   constructor({ getCity, send }) {
@@ -12,29 +18,133 @@ export class AgentManager {
     this.sessions = new Map();
     this.pendingPermissions = new Map();
     this.pendingTaskCreates = new Map();
+    // agentId -> assignments that agent is working on: [{ fromAgentId, taskKey, postitId }]
+    this.openAssignments = new Map();
   }
 
+  // ---------- Prompts and meeting tools ----------
   systemPromptFor(found) {
-    const city = this.getCity();
-    if (!found.office) {
+    const intro = 'In this app (Office, a visual interface for Claude Code shaped like a city)';
+    const plain = 'The user may not know how to use a terminal: explain things simply and in the language the user writes in.';
+    const tasks = 'Track multi-step work with your task list tool: those tasks appear as post-its on your board.';
+    if (found.role === 'mayor') {
       return [
-        `In this app (Office, a visual interface for Claude Code shaped like a city) you are "${found.agent.name}", the user's general assistant, working from the town hall.`,
-        'The user may not know how to use a terminal: explain things simply and in the language the user writes in.',
-        `The city has these buildings (companies or big projects): ${city.buildings.map((b) => `${b.name} (${b.folder})`).join('; ') || 'none yet'}.`,
+        `${intro} you are "${found.agent.name}", the user's general assistant, working from the town hall.`,
+        plain,
+        'You can call a general meeting: use list_team to see every building (company), its director and its offices (projects), then assign_task to hand each piece of work to an office, or to a building to give it to its director.',
+        'Each assignment shows up as a post-it in that office and the agent starts on it; when it finishes, its report comes back to you as a message. Then summarize the results for the user.',
+      ].join('\n');
+    }
+    if (found.role === 'director') {
+      return [
+        `${intro} you are "${found.agent.name}", the general director of the building "${found.building.name}" (a company or big project in ${found.building.folder}).`,
+        plain,
+        "You run this building's meeting room: use list_team to see its offices (projects) and assign_task to hand work to them. Their reports come back to you as messages; then summarize for the user or for whoever assigned you the work.",
+        tasks,
       ].join('\n');
     }
     return [
-      `In this app (Office, a visual interface for Claude Code shaped like a city) you are "${found.agent.name}", the agent of the office "${found.office.name}" in the building "${found.building.name}".`,
-      'The user may not know how to use a terminal: explain things simply and in the language the user writes in.',
-      "Track multi-step work with your task list tool: those tasks appear as post-its on the office board.",
+      `${intro} you are "${found.agent.name}", the agent of the office "${found.office.name}" in the building "${found.building.name}".`,
+      plain,
+      tasks,
+      'Work assigned in a meeting arrives as a message starting with "Encargo de". When you finish it, end with a one- or two-sentence summary of what you did: it is sent back as your report.',
     ].join('\n');
   }
 
+  teamFor(found) {
+    const city = this.getCity();
+    const buildings = found.role === 'director' ? [found.building] : city.buildings;
+    return buildings.map((b) => ({
+      building_id: b.id,
+      building: b.name,
+      folder: b.folder,
+      director: found.role === 'mayor' ? b.director.name : undefined,
+      offices: b.offices.map((o) => ({ office_id: o.id, office: o.name, agent: o.agent.name, folder: o.folder })),
+    }));
+  }
+
+  meetingServer(agentId, found) {
+    const text = (value) => ({ content: [{ type: 'text', text: value }] });
+    const targets = found.role === 'mayor' ? 'an office_id, or a building_id to give it to that building\'s director' : 'an office_id of this building';
+    return createSdkMcpServer({
+      name: 'office',
+      version: '1.0.0',
+      tools: [
+        tool('list_team', 'List the buildings (companies), their directors and their offices (projects) you can assign work to, with their ids and folders.', {}, async () =>
+          text(JSON.stringify(this.teamFor(found), null, 2)),
+        ),
+        tool(
+          'assign_task',
+          `Assign a piece of work in a meeting. "to" is ${targets}. The work appears as a post-it on that board and its agent starts on it; its report comes back to you as a message.`,
+          { to: z.string().describe('office_id or building_id from list_team'), task: z.string().describe('Short title for the post-it'), details: z.string().optional().describe('Everything the agent needs to know to do it') },
+          async ({ to, task, details }) => {
+            const result = this.assign(agentId, found, { to, task, details });
+            return result.error ? { ...text(result.error), isError: true } : text(result.ok);
+          },
+        ),
+      ],
+    });
+  }
+
+  assign(fromAgentId, found, { to, task, details }) {
+    const city = this.getCity();
+    const target = findTarget(city, to);
+    if (!target) return { error: `Unknown id "${to}". Use list_team to get valid ids.` };
+    if (found.role === 'director' && target.building.id !== found.building.id) return { error: 'Directors can only assign work to offices of their own building.' };
+    if (found.role === 'director' && !target.office) return { error: 'Assign to an office_id.' };
+    if (target.agentId === fromAgentId) return { error: 'You cannot assign work to yourself.' };
+
+    const postit = { id: `junta-${randomUUID().slice(0, 8)}`, text: task, status: 'in_progress', source: 'junta', from: found.agent.name };
+    (city.tasks[target.taskKey] ??= []).push(postit);
+    saveCity(city);
+    this.send('tasks-changed', { officeId: target.taskKey, tasks: city.tasks[target.taskKey] });
+
+    const list = this.openAssignments.get(target.agentId) ?? [];
+    list.push({ fromAgentId, taskKey: target.taskKey, postitId: postit.id });
+    this.openAssignments.set(target.agentId, list);
+
+    const message = `Encargo de ${found.agent.name} (junta): ${task}${details ? `\n\n${details}` : ''}`;
+    this.send('agent-message', { agentId: target.agentId, message: { type: 'office_note', text: `📋 ${message}`, busy: true } });
+    this.send('assignment', { fromAgentId, toAgentId: target.agentId, buildingId: target.building.id, task, toName: target.name });
+    this.ensureSession(target.agentId).send(message);
+    return { ok: `Assigned to ${target.name} (${target.place}). Their report will come back to you as a message.` };
+  }
+
+  // When an agent that had assignments ends its turn, close its post-its and
+  // send its report back to whoever assigned the work.
+  finishAssignments(agentId, message) {
+    const open = this.openAssignments.get(agentId);
+    if (!open?.length) return;
+    // A director that handed the work down reports only once all its offices have reported.
+    const waitingOnOthers = [...this.openAssignments.entries()].some(([other, list]) => other !== agentId && list.some((a) => a.fromAgentId === agentId));
+    if (waitingOnOthers && message.subtype === 'success') return;
+    this.openAssignments.delete(agentId);
+    const city = this.getCity();
+    const found = findAgent(city, agentId);
+    const ok = message.subtype === 'success';
+    for (const assignment of open) {
+      const postit = (city.tasks[assignment.taskKey] ?? []).find((t) => t.id === assignment.postitId);
+      if (postit && ok) postit.status = 'completed';
+      this.send('tasks-changed', { officeId: assignment.taskKey, tasks: city.tasks[assignment.taskKey] ?? [] });
+    }
+    saveCity(city);
+    const summary = ok ? String(message.result ?? '').trim().slice(0, 4000) || '(sin resumen)' : `No pudo terminar (${message.subtype}).`;
+    for (const fromAgentId of new Set(open.map((a) => a.fromAgentId))) {
+      if (!findAgent(city, fromAgentId)) continue;
+      const report = `Reporte de ${found?.agent.name ?? 'un agente'}${found?.office ? ` (${found.office.name})` : ''}: ${summary}`;
+      this.send('agent-message', { agentId: fromAgentId, message: { type: 'office_note', text: `📨 ${report}`, busy: true } });
+      this.send('assignment', { fromAgentId: agentId, toAgentId: fromAgentId, report: true });
+      this.ensureSession(fromAgentId).send(report);
+    }
+  }
+
+  // ---------- Sessions ----------
   ensureSession(agentId, permissionMode = 'default') {
     if (this.sessions.has(agentId)) return this.sessions.get(agentId);
     const city = this.getCity();
     const found = findAgent(city, agentId);
     if (!found) throw new Error(`Unknown agent ${agentId}`);
+    const leads = found.role !== 'office';
 
     const session = createAgentSession({
       cwd: found.cwd,
@@ -42,19 +152,30 @@ export class AgentManager {
       resumeSessionId: city.sessions[agentId],
       appendSystemPrompt: this.systemPromptFor(found),
       claudePath: process.env.OFFICE_CLAUDE_PATH,
+      ...(leads ? { mcpServers: { office: this.meetingServer(agentId, found) }, allowedTools: [TEAM_TOOL] } : {}),
       onPermissionRequest: (request) =>
         new Promise((resolve) => {
           const id = randomUUID();
           this.pendingPermissions.set(id, { agentId, resolve });
-          this.send('permission-request', { id, agentId, ...request });
+          this.send('permission-request', { id, agentId, ...request, display: this.describeOfficeTool(request) });
         }),
-      onMessage: (message) => this.handleMessage(agentId, found.office?.id, message),
+      onMessage: (message) => this.handleMessage(agentId, found.taskKey, message),
     });
     this.sessions.set(agentId, session);
     return session;
   }
 
-  handleMessage(agentId, officeId, message) {
+  // Human wording for Office's own tools on permission cards.
+  describeOfficeTool({ toolName, input }) {
+    if (toolName !== ASSIGN_TOOL) return undefined;
+    const target = findTarget(this.getCity(), input?.to);
+    return {
+      action: `asignarle a ${target ? `${target.name} · ${target.place}` : `«${input?.to}»`} la tarea «${input?.task ?? ''}»`,
+      detail: input?.details ?? '',
+    };
+  }
+
+  handleMessage(agentId, taskKey, message) {
     const city = this.getCity();
     if (message.type === 'system' && message.subtype === 'init' && message.session_id) {
       city.sessions[agentId] = message.session_id;
@@ -64,36 +185,37 @@ export class AgentManager {
       this.sessions.delete(agentId);
       this.denyPendingFor(agentId, 'Session closed.');
     }
-    if (officeId) this.trackTasks(officeId, message);
+    if (taskKey) this.trackTasks(taskKey, message);
     this.send('agent-message', { agentId, message });
+    if (message.type === 'result') this.finishAssignments(agentId, message);
   }
 
-  trackTasks(officeId, message) {
+  trackTasks(taskKey, message) {
     const city = this.getCity();
-    const tasks = (city.tasks[officeId] ??= []);
+    const tasks = (city.tasks[taskKey] ??= []);
     let changed = false;
 
     if (message.type === 'assistant') {
       for (const block of message.message?.content ?? []) {
         if (block.type !== 'tool_use') continue;
         if (block.name === 'TodoWrite' && Array.isArray(block.input?.todos)) {
-          const userTasks = tasks.filter((t) => t.source === 'user');
+          const kept = tasks.filter((t) => t.source !== 'agent');
           const agentTasks = block.input.todos.map((todo, index) => ({
             id: `todo-${index}`,
             text: todo.content,
             status: todo.status,
             source: 'agent',
           }));
-          city.tasks[officeId] = [...agentTasks, ...userTasks];
+          city.tasks[taskKey] = [...agentTasks, ...kept];
           changed = true;
         }
         if (block.name === 'TaskCreate' && block.input?.subject) {
-          this.pendingTaskCreates.set(block.id, { officeId, text: block.input.subject });
+          this.pendingTaskCreates.set(block.id, { taskKey, text: block.input.subject });
         }
         if (block.name === 'TaskUpdate' && block.input?.taskId) {
           const task = tasks.find((t) => t.id === `task-${block.input.taskId}`);
           if (task) {
-            if (block.input.status === 'deleted') city.tasks[officeId] = tasks.filter((t) => t !== task);
+            if (block.input.status === 'deleted') city.tasks[taskKey] = tasks.filter((t) => t !== task);
             else {
               if (block.input.status) task.status = block.input.status;
               if (block.input.subject) task.text = block.input.subject;
@@ -113,15 +235,31 @@ export class AgentManager {
         const resultText = typeof block.content === 'string' ? block.content : JSON.stringify(block.content);
         const taskNumber = resultText.match(/#?(\d+)/)?.[1];
         if (!taskNumber || block.is_error) continue;
-        city.tasks[pending.officeId] ??= [];
-        city.tasks[pending.officeId].push({ id: `task-${taskNumber}`, text: pending.text, status: 'pending', source: 'agent' });
+        const list = (city.tasks[pending.taskKey] ??= []);
+        // Task numbers restart with each conversation: replace an old post-it with the same id.
+        const id = `task-${taskNumber}`;
+        city.tasks[pending.taskKey] = [...list.filter((t) => t.id !== id), { id, text: pending.text, status: 'pending', source: 'agent' }];
         changed = true;
       }
     }
 
     if (changed) {
       saveCity(city);
-      this.send('tasks-changed', { officeId, tasks: city.tasks[officeId] });
+      this.send('tasks-changed', { officeId: taskKey, tasks: city.tasks[taskKey] });
+    }
+  }
+
+  // Past messages of the saved conversation, so the chat is not empty after a restart.
+  async history(agentId) {
+    const city = this.getCity();
+    const sessionId = city.sessions[agentId];
+    const found = findAgent(city, agentId);
+    if (!sessionId || !found) return [];
+    try {
+      const messages = await getSessionMessages(sessionId, { dir: found.cwd });
+      return messages.filter((m) => !m.parent_tool_use_id).slice(-200);
+    } catch {
+      return [];
     }
   }
 
@@ -156,6 +294,7 @@ export class AgentManager {
   resetConversation(agentId) {
     this.sessions.get(agentId)?.close();
     this.sessions.delete(agentId);
+    this.openAssignments.delete(agentId);
     this.denyPendingFor(agentId, 'Conversation reset.');
     const city = this.getCity();
     delete city.sessions[agentId];
