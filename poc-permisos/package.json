@@ -1,0 +1,19 @@
+{
+  "name": "office-poc-permisos",
+  "version": "1.0.0",
+  "description": "",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "check": "node src/headlessCheck.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.347",
+    "electron": "^45.7.0"
+  }
+}

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+  <title>Office</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style id="customTheme"></style>
+</head>
+<body>
+  <header id="hud" class="hud"></header>
+  <div class="workspace">
+    <div id="stage" class="stage"></div>
+    <aside id="panel" class="panel hidden"></aside>
+  </div>
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toasts"></div>
+  <script src="renderer.js"></script>
+</body>
+</html>

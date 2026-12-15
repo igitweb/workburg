@@ -1,0 +1,230 @@
+// Character picker (catalog + simple editor), onboarding, building/office
+// forms and the folder-trust dialog.
+import { CHARACTER_CATALOG, HAIR_STYLES, drawCharacterOnCanvas, randomBody } from '../characters.js';
+import { closeModal, dialogBox, h, openModal, toast } from './dom.js';
+
+export function portraitCanvas(body, scale = 5) {
+  const canvas = h('canvas', { class: 'pixel-canvas' });
+  drawCharacterOnCanvas(canvas, body, scale);
+  return canvas;
+}
+
+export function characterPicker(initialBody) {
+  let body = { ...(initialBody ?? CHARACTER_CATALOG[0].body) };
+  const preview = h('canvas', { class: 'pixel-canvas big' });
+  const redraw = () => drawCharacterOnCanvas(preview, body, 9);
+
+  const colorInput = (key, text) =>
+    h('label', { class: 'color-field' }, text, h('input', { type: 'color', value: body[key], 'data-key': key, oninput: (e) => { body[key] = e.target.value; redraw(); } }));
+  const hairSelect = h(
+    'select',
+    { onchange: (e) => { body.hairStyle = e.target.value; redraw(); } },
+    HAIR_STYLES.map((style) => h('option', { value: style.id }, style.label)),
+  );
+  const syncControls = () => {
+    editor.querySelectorAll('input[type=color]').forEach((input) => (input.value = body[input.dataset.key]));
+    hairSelect.value = body.hairStyle;
+  };
+  const editor = h(
+    'div',
+    { class: 'character-editor' },
+    colorInput('skin', 'Piel'),
+    colorInput('hair', 'Pelo'),
+    colorInput('shirt', 'Ropa'),
+    colorInput('pants', 'Pantalón'),
+    h('label', { class: 'color-field' }, 'Peinado', hairSelect),
+  );
+  const catalog = h(
+    'div',
+    { class: 'character-catalog' },
+    CHARACTER_CATALOG.map((entry) =>
+      h(
+        'button',
+        { class: 'catalog-item', type: 'button', 'data-test': `catalog-${entry.id}`, onclick: () => { body = { ...entry.body }; syncControls(); redraw(); } },
+        portraitCanvas(entry.body, 4),
+        h('span', {}, entry.label),
+      ),
+    ),
+  );
+  const element = h(
+    'div',
+    { class: 'character-picker' },
+    h('div', { class: 'picker-preview' }, preview),
+    h('div', { class: 'picker-side' }, h('div', { class: 'picker-title' }, 'Catálogo'), catalog, h('div', { class: 'picker-title' }, 'Editor'), editor),
+  );
+  syncControls();
+  redraw();
+  return { element, getBody: () => ({ ...body }) };
+}
+
+// ---------- Onboarding ----------
+export function runOnboarding(onDone) {
+  let name = '';
+  let body = null;
+
+  const stepWelcome = () =>
+    openModal(
+      h(
+        'div',
+        { class: 'onboarding' },
+        h('h1', { class: 'title-logo' }, 'OFFICE'),
+        h('p', {}, 'Tu Claude Code, convertido en una ciudad. Cada edificio es una empresa o un proyecto grande, y cada oficina es un proyecto con su propio agente.'),
+        h('p', { class: 'muted' }, 'Office usa el Claude Code que ya tienes en tu computadora. No te pide iniciar sesión.'),
+        h('button', { class: 'pixel-btn primary', 'data-test': 'onboarding-start', onclick: stepName }, 'Empezar'),
+      ),
+      { testId: 'onboarding' },
+    );
+
+  const stepName = () => {
+    const input = h('input', { class: 'text-input', placeholder: 'Por ejemplo: Ada', 'data-test': 'assistant-name', maxlength: 24 });
+    const next = () => {
+      name = input.value.trim();
+      if (!name) return toast('Ponle un nombre a tu asistente.', 'warn');
+      stepBody();
+    };
+    input.addEventListener('keydown', (e) => e.key === 'Enter' && next());
+    openModal(
+      h(
+        'div',
+        { class: 'onboarding' },
+        h('h2', {}, 'Tu asistente general'),
+        h('p', {}, 'Vive en la alcaldía y te ayuda con todo el sistema. ¿Cómo quieres que se llame?'),
+        input,
+        h('button', { class: 'pixel-btn primary', 'data-test': 'onboarding-next', onclick: next }, 'Siguiente'),
+      ),
+    );
+  };
+
+  const stepBody = () => {
+    const picker = characterPicker(randomBody());
+    openModal(
+      h(
+        'div',
+        { class: 'onboarding' },
+        h('h2', {}, `Dale un cuerpo a ${name}`),
+        h('p', { class: 'muted' }, 'Elige del catálogo o ajústalo en el editor.'),
+        picker.element,
+        h('button', { class: 'pixel-btn primary', 'data-test': 'onboarding-next', onclick: () => { body = picker.getBody(); stepIntro(); } }, 'Listo'),
+      ),
+      { wide: true },
+    );
+  };
+
+  const stepIntro = () => {
+    const lines = [
+      `¡Hola! Soy ${name}. Esta es tu ciudad.`,
+      'Yo trabajo en la alcaldía: desde ahí ves y administras todo.',
+      'Cada edificio es una empresa o un proyecto grande, y cada oficina adentro es un proyecto con su propio agente.',
+      'Cuando un agente quiera hacer algo importante, como crear archivos o correr comandos, te va a pedir permiso. Igualito que Claude Code.',
+    ];
+    openModal(
+      dialogBox({
+        portrait: portraitCanvas(body, 6),
+        name,
+        lines,
+        actions: [h('button', { class: 'pixel-btn primary', 'data-test': 'onboarding-next', onclick: () => onDone({ name, body }) }, 'Vamos a construir')],
+      }),
+      { wide: true },
+    );
+  };
+
+  stepWelcome();
+}
+
+// ---------- Building / office forms ----------
+function folderField(state, { title, defaultPath }) {
+  const pathText = h('div', { class: 'folder-path', 'data-test': 'folder-path' }, 'Sin carpeta elegida');
+  const button = h(
+    'button',
+    {
+      class: 'pixel-btn',
+      type: 'button',
+      'data-test': 'choose-folder',
+      onclick: async () => {
+        const folder = await window.office.chooseFolder({ title, defaultPath });
+        if (folder) {
+          state.folder = folder;
+          pathText.textContent = folder;
+        }
+      },
+    },
+    'Elegir carpeta…',
+  );
+  return h('div', { class: 'folder-field' }, button, pathText);
+}
+
+export function buildingForm(onSubmit) {
+  const state = { folder: null };
+  const nameInput = h('input', { class: 'text-input', placeholder: 'Nombre de la empresa o proyecto', 'data-test': 'building-name', maxlength: 32 });
+  openModal(
+    h(
+      'form',
+      {
+        class: 'form',
+        onsubmit: (event) => {
+          event.preventDefault();
+          const name = nameInput.value.trim();
+          if (!name || !state.folder) return toast('Falta el nombre o la carpeta.', 'warn');
+          onSubmit({ name, folder: state.folder });
+        },
+      },
+      h('h2', {}, 'Construir edificio'),
+      h('p', { class: 'muted' }, 'Un edificio es una empresa o un proyecto grande: una carpeta de tu computadora. Adentro irán sus oficinas.'),
+      nameInput,
+      folderField(state, { title: 'Carpeta del edificio' }),
+      h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', type: 'button', onclick: closeModal }, 'Cancelar'), h('button', { class: 'pixel-btn primary', type: 'submit', 'data-test': 'submit' }, 'Construir')),
+    ),
+  );
+}
+
+export function officeForm(building, onSubmit) {
+  const state = { folder: null };
+  const nameInput = h('input', { class: 'text-input', placeholder: 'Nombre del proyecto', 'data-test': 'office-name', maxlength: 32 });
+  const agentInput = h('input', { class: 'text-input', placeholder: 'Nombre de su agente', 'data-test': 'agent-name', maxlength: 24 });
+  const picker = characterPicker(randomBody());
+  openModal(
+    h(
+      'form',
+      {
+        class: 'form',
+        onsubmit: (event) => {
+          event.preventDefault();
+          const name = nameInput.value.trim();
+          const agentName = agentInput.value.trim() || 'Agente';
+          if (!name || !state.folder) return toast('Falta el nombre o la carpeta.', 'warn');
+          onSubmit({ name, folder: state.folder, agentName, body: picker.getBody() });
+        },
+      },
+      h('h2', {}, `Rentar oficina en ${building.name}`),
+      h('p', { class: 'muted' }, 'Cada oficina es un proyecto (una carpeta) con su propio agente.'),
+      nameInput,
+      folderField(state, { title: 'Carpeta del proyecto', defaultPath: building.folder }),
+      agentInput,
+      picker.element,
+      h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', type: 'button', onclick: closeModal }, 'Cancelar'), h('button', { class: 'pixel-btn primary', type: 'submit', 'data-test': 'submit' }, 'Rentar')),
+    ),
+    { wide: true },
+  );
+}
+
+// Same question Claude Code asks before working in a folder.
+export function trustDialog(folder) {
+  return new Promise((resolve) => {
+    openModal(
+      h(
+        'div',
+        { class: 'form' },
+        h('h2', {}, '¿Confías en esta carpeta?'),
+        h('div', { class: 'folder-path' }, folder),
+        h('p', {}, 'El agente va a poder leer los archivos de esta carpeta y, con tu permiso, modificarlos y correr comandos.'),
+        h('p', { class: 'muted' }, 'Es la misma pregunta que hace Claude Code. Mientras no confíes, las reglas de permisos del proyecto no aplican y el agente no puede trabajar aquí.'),
+        h(
+          'div',
+          { class: 'form-actions' },
+          h('button', { class: 'pixel-btn', 'data-test': 'trust-no', onclick: () => { closeModal(); resolve(false); } }, 'No, salir'),
+          h('button', { class: 'pixel-btn primary', 'data-test': 'trust-yes', onclick: () => { closeModal(); resolve(true); } }, 'Sí, confío'),
+        ),
+      ),
+    );
+  });
+}

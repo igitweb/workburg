@@ -1,0 +1,123 @@
+// Isometric drawing helpers on top of PixiJS Graphics. Everything is flat
+// colored polygons so the look stays pixel-art without image assets.
+import { Container, Graphics, Text } from 'pixi.js';
+import { characterPixels } from '../characters.js';
+
+export const TILE_W = 64;
+export const TILE_H = 32;
+
+export function tileToScreen(x, y) {
+  return { x: ((x - y) * TILE_W) / 2, y: ((x + y) * TILE_H) / 2 };
+}
+
+export function shade(hex, factor) {
+  const value = parseInt(hex.replace('#', ''), 16);
+  const channel = (shift) => Math.max(0, Math.min(255, Math.round(((value >> shift) & 255) * factor)));
+  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
+
+export function diamond(g, cx, cy, color, { w = TILE_W, h = TILE_H, stroke } = {}) {
+  g.poly([cx, cy - h / 2, cx + w / 2, cy, cx, cy + h / 2, cx - w / 2, cy]).fill(color);
+  if (stroke) g.stroke({ width: 1, color: stroke, alpha: 0.35 });
+  return g;
+}
+
+// Box standing on a diamond footprint centered at (cx, cy).
+export function isoBox(g, cx, cy, color, { w = TILE_W, h = TILE_H, height = 40, outline = 0x0d0e17 } = {}) {
+  const top = [cx, cy - h / 2 - height, cx + w / 2, cy - height, cx, cy + h / 2 - height, cx - w / 2, cy - height];
+  const left = [cx - w / 2, cy, cx, cy + h / 2, cx, cy + h / 2 - height, cx - w / 2, cy - height];
+  const right = [cx, cy + h / 2, cx + w / 2, cy, cx + w / 2, cy - height, cx, cy + h / 2 - height];
+  g.poly(left).fill(shade(color, 0.7)).stroke({ width: 2, color: outline });
+  g.poly(right).fill(shade(color, 0.88)).stroke({ width: 2, color: outline });
+  g.poly(top).fill(shade(color, 1.08)).stroke({ width: 2, color: outline });
+  return { top, left, right };
+}
+
+// Rows of windows on both visible faces of a box.
+export function windows(g, cx, cy, { w = TILE_W, h = TILE_H, height, floors, lit = 0xfff3b0, dark = 0x2a2d45 }) {
+  const floorHeight = height / (floors + 0.6);
+  for (let floor = 0; floor < floors; floor++) {
+    const z = floorHeight * (floor + 0.6);
+    for (let i = 0; i < 2; i++) {
+      const t = 0.25 + i * 0.4;
+      const color = (floor + i) % 3 === 0 ? dark : lit;
+      // Left face: from left corner toward bottom corner.
+      const lx = cx - w / 2 + (w / 2) * t;
+      const ly = cy + (h / 2) * t - z;
+      g.poly([lx, ly, lx + 7, ly + 3.5, lx + 7, ly + 3.5 - 9, lx, ly - 9]).fill(color);
+      // Right face: from bottom corner toward right corner.
+      const rx = cx + (w / 2) * t;
+      const ry = cy + h / 2 - (h / 2) * t - z;
+      g.poly([rx, ry, rx + 7, ry - 3.5, rx + 7, ry - 3.5 - 9, rx, ry - 9]).fill(color);
+    }
+  }
+}
+
+export function label(text, { size = 12, color = 0xf4f1de, background = 0x14162a, padding = 4 } = {}) {
+  const container = new Container();
+  const caption = new Text({
+    text,
+    style: { fontFamily: 'Menlo, Consolas, monospace', fontSize: size, fill: color, fontWeight: '700' },
+    resolution: 2,
+  });
+  const box = new Graphics()
+    .rect(-padding, -padding, caption.width + padding * 2, caption.height + padding * 2)
+    .fill({ color: background, alpha: 0.85 })
+    .stroke({ width: 2, color: 0x0d0e17 });
+  container.addChild(box, caption);
+  container.pivot.set(caption.width / 2, caption.height / 2);
+  return container;
+}
+
+export function character(body, scale = 3) {
+  const { width, height, pixels } = characterPixels(body);
+  const g = new Graphics();
+  for (const p of pixels) g.rect(p.x * scale, p.y * scale, scale, scale).fill(p.color);
+  // Shadow under the feet.
+  const shadow = new Graphics().ellipse((width * scale) / 2, height * scale - scale, width * scale * 0.4, scale * 1.6).fill({ color: 0x000000, alpha: 0.3 });
+  const container = new Container();
+  container.addChild(shadow, g);
+  container.pivot.set((width * scale) / 2, height * scale - scale);
+  return container;
+}
+
+export function tree(g, cx, cy) {
+  g.rect(cx - 3, cy - 18, 6, 18).fill(0x6b4226);
+  g.circle(cx, cy - 26, 13).fill(0x2d6a4f).stroke({ width: 2, color: 0x0d0e17 });
+  g.circle(cx - 5, cy - 30, 6).fill(0x40916c);
+}
+
+export function speechBubble(text, color = 0xf2cc8f) {
+  const container = new Container();
+  const caption = new Text({
+    text,
+    style: { fontFamily: 'Menlo, Consolas, monospace', fontSize: 14, fill: 0x14162a, fontWeight: '900' },
+    resolution: 2,
+  });
+  const width = Math.max(22, caption.width + 10);
+  const bubble = new Graphics()
+    .roundRect(0, 0, width, 22, 4)
+    .fill(color)
+    .stroke({ width: 2, color: 0x0d0e17 })
+    .poly([width / 2 - 4, 22, width / 2 + 4, 22, width / 2, 28])
+    .fill(color);
+  caption.position.set((width - caption.width) / 2, 2);
+  container.addChild(bubble, caption);
+  container.pivot.set(width / 2, 28);
+  return container;
+}
+
+// The camera sets this while the user pans, so the release does not count as a click.
+export const pointerState = { dragged: false };
+
+export function makeClickable(target, onTap) {
+  target.eventMode = 'static';
+  target.cursor = 'pointer';
+  target.on('pointerover', () => (target.alpha = 0.85));
+  target.on('pointerout', () => (target.alpha = 1));
+  target.on('pointertap', (event) => {
+    event.stopPropagation();
+    if (!pointerState.dragged) onTap();
+  });
+  return target;
+}

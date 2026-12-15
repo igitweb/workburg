@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'" />
+  <title>Office · PoC permisos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hud">
+    <div class="hud-title">OFFICE <span class="tag">PoC permisos</span></div>
+    <div class="hud-controls">
+      <label>Modo
+        <select id="modeSelect">
+          <option value="default">default (pregunta)</option>
+          <option value="acceptEdits">acceptEdits</option>
+          <option value="plan">plan</option>
+          <option value="auto">auto</option>
+          <option value="dontAsk">dontAsk</option>
+        </select>
+      </label>
+      <button id="folderButton" class="pixel-btn">Carpeta…</button>
+      <button id="interruptButton" class="pixel-btn">Detener</button>
+      <button id="restartButton" class="pixel-btn">Nueva sesión</button>
+    </div>
+  </header>
+  <div id="cwdBar" class="cwd-bar"></div>
+
+  <main id="log" class="log"></main>
+
+  <section id="permissionDialog" class="dialog hidden" aria-live="assertive">
+    <div class="dialog-portrait">?</div>
+    <div class="dialog-body">
+      <div class="dialog-title">Tu agente pide permiso</div>
+      <div id="permissionTool" class="dialog-tool"></div>
+      <div id="permissionReason" class="dialog-reason"></div>
+      <pre id="permissionInput" class="dialog-input"></pre>
+      <div class="dialog-actions">
+        <button id="allowButton" class="pixel-btn ok">Permitir</button>
+        <button id="allowAlwaysButton" class="pixel-btn ok">Permitir y no volver a preguntar</button>
+        <button id="denyButton" class="pixel-btn danger">Negar</button>
+      </div>
+    </div>
+  </section>
+
+  <form id="composer" class="composer">
+    <input id="promptInput" autocomplete="off" placeholder="Dile algo a tu agente…" />
+    <button class="pixel-btn" type="submit">Enviar</button>
+  </form>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
