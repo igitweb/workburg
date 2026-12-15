@@ -118,6 +118,24 @@ export async function runSelfTest({ window, getCity }) {
     await js(`void ${t}.openRoomScreen({ url: 'office-asset://folder/${office.id}/demo.html' })`);
     await sleep(1500);
     await shot('p4-7-screen-browser');
+    // A PDF in the viewer and a real local server in the browser.
+    fs.writeFileSync(path.join(folder, 'documento.pdf'), await window.webContents.printToPDF({}));
+    await js(`void ${t}.openRoomScreen({ path: 'documento.pdf' })`);
+    await sleep(2500);
+    await shot('p4-7b-screen-pdf');
+    const http = await import('node:http');
+    const server = http.createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<!doctype html><body style="font-family:sans-serif;background:#dcfce7;padding:40px"><h1>Servidor local</h1><p>Respondiendo desde localhost.</p></body>');
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = server.address().port;
+    await js(`void ${t}.openRoomScreen({ url: 'http://localhost:${port}/' })`);
+    await sleep(2500);
+    const served = await js(`new Promise((resolve) => { const v = document.querySelector('[data-test=screen-webview]'); v.executeJavaScript('document.body.innerText').then(resolve, () => resolve('')); })`);
+    await shot('p4-7c-screen-localhost');
+    server.close();
+    console.log('localhost page text:', JSON.stringify(served));
     const agentId = office.agent.id;
     await js(`(() => {
       ${t}.trackTerminal('${agentId}', { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'npm test', description: 'Corre las pruebas' } }] } });
