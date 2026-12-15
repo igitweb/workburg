@@ -3,13 +3,28 @@
 // requests to the window, keeps post-its in sync with the agents' own task
 // lists, and carries meeting assignments between agents.
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { createSdkMcpServer, getSessionMessages, tool } from '@anthropic-ai/claude-agent-sdk';
+
 import { z } from 'zod';
 import { createAgentSession } from './agentSession.js';
 import { addFromAgent, describeBoard, loadBoard, saveBoard } from './boards.js';
 import { absolutePath } from './files.js';
 import { findAgent, findTarget, saveCity } from './store.js';
 import fs from 'node:fs';
+
+// In the installed app the SDK's Claude Code binary is unpacked next to app.asar
+// (a binary inside the archive cannot be spawned). In development: let the SDK find it.
+let bundledPath;
+function bundledClaudePath() {
+  if (bundledPath !== undefined) return bundledPath;
+  bundledPath = null;
+  try {
+    const resolved = createRequire(import.meta.url).resolve(`@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}/claude${process.platform === 'win32' ? '.exe' : ''}`);
+    if (/app\.asar[\\/]/.test(resolved)) bundledPath = resolved.replace(/app\.asar([\\/])/, 'app.asar.unpacked$1');
+  } catch {}
+  return bundledPath;
+}
 
 const ASSIGN_TOOL = 'mcp__office__assign_task';
 const TEAM_TOOL = 'mcp__office__list_team';
@@ -219,7 +234,7 @@ export class AgentManager {
       permissionMode,
       resumeSessionId: city.sessions[agentId],
       appendSystemPrompt: this.systemPromptFor(found),
-      claudePath: process.env.OFFICE_CLAUDE_PATH,
+      claudePath: process.env.OFFICE_CLAUDE_PATH ?? bundledClaudePath(),
       mcpServers: { office: this.officeServer(agentId, found) },
       allowedTools: leads ? [TEAM_TOOL, ...ROOM_TOOLS] : ROOM_TOOLS,
       onPermissionRequest: (request) =>

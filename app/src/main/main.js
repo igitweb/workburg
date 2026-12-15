@@ -7,6 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { AgentManager } from './agents.js';
 import { addAsset, assetPath, loadBoard, saveBoard } from './boards.js';
 import { listPacks, packFile, writePack } from './packs.js';
+import { PRODUCT, feedbackUrl, systemInfo } from './product.js';
+import { activateLicense, canUseAgents, licenseStatus, refreshLicense, removeLicense } from './license.js';
 import { absolutePath, listFolder, previewFile } from './files.js';
 import { isFolderTrusted, trustFolder } from './trust.js';
 import { applyMapEdit, canPlaceBuilding, freePlots } from './cityMap.js';
@@ -146,7 +148,14 @@ const handlers = {
     trustFolder(folder);
     return isFolderTrusted(folder);
   },
-  'agent:send': (_e, { agentId, text }) => agents.sendMessage(agentId, text),
+  'agent:send': (_e, { agentId, text }) => {
+    if (!canUseAgents()) throw new Error('LICENSE_EXPIRED: Tu prueba de Office terminó. Activa tu licencia para seguir hablando con los agentes.');
+    return agents.sendMessage(agentId, text);
+  },
+  'license:status': () => licenseStatus(),
+  'license:refresh': () => refreshLicense(),
+  'license:activate': (_e, { key }) => activateLicense(key),
+  'license:remove': () => removeLicense(),
   'agent:mode': (_e, { agentId, mode }) => agents.setPermissionMode(agentId, mode),
   'agent:interrupt': (_e, { agentId }) => agents.interrupt(agentId),
   'agent:history': (_e, { agentId }) => agents.history(agentId),
@@ -165,6 +174,13 @@ const handlers = {
   'board:save': (_e, { key, board }) => saveBoard(key, board),
   'board:asset': (_e, { key, name, data }) => addAsset(key, { name, data }),
   'board:list-files': (_e, { key, path: relativePath }) => listFolder(folderForKey(key), relativePath),
+  // Suggestions: opens GitHub with the issue ready; the user posts it.
+  'product:info': () => ({ ...systemInfo(), feedbackRepo: PRODUCT.feedbackRepo }),
+  'feedback:send': (_e, data) => {
+    const url = feedbackUrl(data);
+    if (!process.env.OFFICE_SELFTEST) shell.openExternal(url);
+    return { url };
+  },
   'screen:open-external': (_e, { url }) => /^https?:\/\//.test(url) && shell.openExternal(url),
 };
 
@@ -195,7 +211,7 @@ app.whenReady().then(() => {
     minWidth: 960,
     minHeight: 640,
     backgroundColor: '#14162a',
-    title: 'Office',
+    title: 'Office by igitweb',
     webPreferences: {
       preload: path.join(here, '..', 'preload.cjs'),
       contextIsolation: true,

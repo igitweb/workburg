@@ -1,16 +1,20 @@
 {
   "name": "office",
   "version": "1.0.0",
-  "description": "",
+  "description": "Office by igitweb: una ciudad pixel art para trabajar con tu Claude Code.",
   "main": "src/main/main.js",
   "scripts": {
     "build": "node build.mjs",
     "start": "node build.mjs && electron .",
-    "selftest": "node build.mjs && OFFICE_SELFTEST=1 electron ."
+    "selftest": "node build.mjs && OFFICE_SELFTEST=1 electron .",
+    "icon": "node scripts/make-icon.mjs",
+    "dist:mac": "node build.mjs && electron-builder --mac",
+    "dist:win": "node build.mjs && electron-builder --win",
+    "dist:linux": "node build.mjs && electron-builder --linux"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "IGITWEB",
+  "license": "UNLICENSED",
   "type": "module",
   "private": true,
   "dependencies": {
@@ -20,6 +24,62 @@
   },
   "devDependencies": {
     "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2"
+  },
+  "productName": "Office by igitweb",
+  "build": {
+    "appId": "com.igitweb.office",
+    "productName": "Office by igitweb",
+    "copyright": "Copyright © 2026 IGITWEB",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "package.json",
+      "dist/**",
+      "src/main/**",
+      "src/preload.cjs",
+      "!dist/**/*.map"
+    ],
+    "asarUnpack": [
+      "node_modules/@anthropic-ai/claude-agent-sdk-*/**"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg"
+        }
+      ],
+      "identity": null
+    },
+    "dmg": {
+      "title": "Office by igitweb"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Office by igitweb"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Development",
+      "maintainer": "IGITWEB"
+    }
   }
 }

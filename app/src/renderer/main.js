@@ -6,6 +6,9 @@ import { SKIN_LIST, setSkin, skin } from './iso/skins.js';
 import { renderBoard } from './ui/board.js';
 import { Builder, streetPath } from './ui/builder.js';
 import { Decorator } from './ui/decorator.js';
+import { ParkLife } from './iso/parklife.js';
+import { openFeedback } from './ui/feedback.js';
+import { licenseChip, openLicense } from './ui/license.js';
 import { defaultLayout } from './iso/rooms.js';
 import { activatePack, activePackId, exportTemplate } from './iso/packs.js';
 import { ChatStore, renderChat } from './ui/chat.js';
@@ -38,6 +41,7 @@ function findOffice(id) {
 function renderScene() {
   const status = chats.statusMap();
   const view = state.view;
+  if (view.type !== 'city') parkLife.stop();
   if (view.type === 'city') {
     scenes.show((world) =>
       buildCity(world, {
@@ -49,6 +53,7 @@ function renderScene() {
         openHall: () => navigate({ type: 'hall' }),
         openBuilding: (id) => navigate({ type: 'building', buildingId: id }),
       }), { key: 'city' });
+    parkLife.sync(city(), status, { enabled: !builder.active });
   } else if (view.type === 'building') {
     const building = findBuilding(view.buildingId);
     scenes.show((world) =>
@@ -121,6 +126,8 @@ function conveneMeeting(agentId, { title, intro, team, scope }) {
     },
   });
 }
+
+const parkLife = new ParkLife(scenes, streetPath);
 
 // ---------- Decorate mode ----------
 const roomLayout = (key, kind) => city().rooms?.[key] ?? defaultLayout(kind);
@@ -301,7 +308,7 @@ function renderHud() {
     );
   }
   document.getElementById('hud').replaceChildren(
-    h('div', { class: 'hud-left' }, h('span', { class: 'logo' }, 'OFFICE'), ...crumbs),
+    h('div', { class: 'hud-left' }, h('span', { class: 'logo' }, 'OFFICE', h('small', { class: 'logo-by' }, 'by igitweb')), ...crumbs),
     h(
       'div',
       { class: 'hud-right' },
@@ -311,9 +318,24 @@ function renderHud() {
       view.type === 'city' && !builder.active ? h('button', { class: 'pixel-btn small', 'data-test': 'build-mode', onclick: () => enterBuildMode('road') }, '🏗 Construir') : null,
       view.type === 'city' && !builder.active ? h('button', { class: 'pixel-btn small', 'data-test': 'build-button', onclick: () => enterBuildMode('building') }, '+ Edificio') : null,
       assistant ? h('button', { class: 'pixel-btn small', 'data-test': 'talk-mayor', onclick: () => openChat('mayor') }, `💬 ${assistant.name}`) : null,
+      licenseChip(state.license, showLicense),
+      h('button', { class: 'pixel-btn small icon-btn', title: 'Mandar una sugerencia', 'data-test': 'feedback', onclick: openFeedback }, '💡'),
     ),
   );
 }
+
+// ---------- License ----------
+function showLicense() {
+  openLicense(state.license, (status) => {
+    state.license = status;
+    renderHud();
+  });
+}
+window.addEventListener('office-license-expired', async () => {
+  state.license = await window.office.licenseStatus();
+  renderHud();
+  showLicense();
+});
 
 // ---------- Panel ----------
 const panel = () => document.getElementById('panel');
@@ -616,6 +638,11 @@ async function start() {
   setSkin(state.snapshot.city.settings?.skin);
   document.body.dataset.skin = skin.id;
   packs = await window.office.listPacks().catch(() => []);
+  state.license = await window.office.licenseStatus();
+  window.office.refreshLicense().then((status) => {
+    state.license = status;
+    renderHud();
+  });
   if (state.snapshot.customTheme) document.getElementById('customTheme').textContent = state.snapshot.customTheme;
   await scenes.init(document.getElementById('stage'));
   if (city().settings?.pack) await usePack(city().settings.pack);
@@ -661,6 +688,10 @@ window.__officeTest = {
   openRoomScreen,
   decorator,
   startDecorating,
+  showLicense,
+  openFeedback,
+  parkWalkers: () => parkLife.walkers(),
+  rushToPark: () => parkLife.rush(),
   exportTemplate: () => exportTemplate(scenes.app.renderer),
   async reloadPacks() {
     packs = await window.office.listPacks();

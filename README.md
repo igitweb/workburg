@@ -19,7 +19,7 @@ Una interfaz visual para Claude Code con estilo de juego **pixel art en vista is
 Personas que quieren aprovechar Claude Code sin dominar la terminal. *Falta afinarlo* (¿freelancers, pymes, creadores, equipos pequeños?).
 
 ## Marca
-Nombre de trabajo: **Office**. La identidad visual y el tono están *por definir*. Ojo: el nombre no puede sugerir que es un producto oficial de Anthropic o de Claude.
+Nombre en la interfaz: **Office by igitweb** (decisión de Carlos, 2026-12-15). La identidad visual y el tono están *por definir*. Ojo: el nombre no puede sugerir que es un producto oficial de Anthropic o de Claude.
 
 ## Etapa
 Idea con alcance definido y arranque desde cero (2026-12-15).
@@ -74,7 +74,7 @@ Cada pieza de la ciudad corresponde a un concepto real de Claude Code:
 Todo lo que personalice el usuario (temas, personajes, edificios, layouts y assets) vive **fuera de la app**, en su carpeta de datos (por ejemplo `~/.office/`), como una capa que se aplica encima. Las actualizaciones reemplazan la app pero nunca tocan esa carpeta.
 
 ### Botón de sugerencias
-Un botón pequeño para mandar sugerencias de cambios a la interfaz. Solo se envía lo que el usuario escribe, nunca código ni archivos, salvo que él lo adjunte. *Por definir:* a dónde llegan (GitHub Issues, formulario o backend propio).
+Un botón pequeño para mandar sugerencias de cambios a la interfaz. Solo se envía lo que el usuario escribe, nunca código ni archivos, salvo que él lo adjunte. Llegan como issues de GitHub: Office abre la página del issue ya llenado y el usuario lo publica con su cuenta (decisión de Carlos, 2026-12-15). Repo de destino: `kaayro/office-feedback`, *por crear*.
 
 ### Plataformas
 Linux, macOS y Windows.
@@ -106,8 +106,13 @@ Opciones descartadas: `claude -p` (no puede preguntar permisos), PTY (poca liber
 2. **Ciudad** — ✅ *hecho (2026-12-15), en [`app/`](app/README.md).* Cada edificio tiene un director general y una sala de juntas con el tablero de todo el edificio. La junta general sale de la alcaldía y la del edificio, de su sala; los encargos llegan como post-its y los reportes regresan solos. También hay mensajeros que caminan, edificios de varios pisos y el historial del chat al retomar. La autoprueba pasó 13 de 13 pasos con una junta real.
 3. **Constructor de ciudad y skins** — ✅ *hecho (2026-12-15), rama `fase-3`. La autoprueba pasó 15 de 15 pasos.* Un modo construcción estilo SimCity para trazar calles y colocar o mover edificios, parques y decoración, con un mapa que crece. Los mensajeros siguen las calles. Además, skins: estilos visuales intercambiables (Acogedor, Moderno suave, Clásico retro y Sticker), inspirados en referencias de Carlos pero con arte propio, y muebles con más detalle.
 4. **Pizarra y pantalla** — ✅ *hecho (2026-12-15), PR #3. La autoprueba pasó 16 de 16 pasos.* La pizarra es un lienzo infinito con notas, texto, cajas, círculos, marcos, flechas, bocetos, imágenes, links y archivos. El agente del cuarto la lee y también escribe en ella. «Enviar al agente»: el agente repite lo que entendió y espera tu visto bueno. La pantalla trae navegador, visor (video, PDF, imágenes, texto y presentaciones en Markdown) y una terminal de solo lectura, y el agente puede mandar cosas a ella. Quedan fuera por ahora: notas de voz (requieren un servicio de transcripción), terminal interactiva, simuladores y producción de video.
-5. **Editores y catálogos** — *en curso (rama `fase-5`).* Ahora puedes editar cualquier personaje después de crearlo (nombre, peinados, lentes, barba, audífonos, corbata, gafete, «🎲 Al azar»). Hay 6 modelos de edificio (torre, oficinas bajas, casa, fábrica, cafetería y estudio) con color a elegir y editable, y más decoración: pino, arbusto, lago, farola, estatua y estacionamiento. El modo «🛋 Decorar» sirve para acomodar los muebles de cada cuarto y elegir el color de piso y muros. Por último, los paquetes de sprites en `~/.office/custom/skins/`: Office exporta la skin actual como plantilla PNG y el artista la repinta.
-6. **Producto:** parques con función, botón de sugerencias, instaladores para las tres plataformas, licenciamiento y venta.
+5. **Editores y catálogos** — ✅ *hecho (2026-12-15), PR #4.* Ahora puedes editar cualquier personaje después de crearlo (nombre, peinados, lentes, barba, audífonos, corbata, gafete, «🎲 Al azar»). Hay 6 modelos de edificio (torre, oficinas bajas, casa, fábrica, cafetería y estudio) con color a elegir y editable, y más decoración: pino, arbusto, lago, farola, estatua y estacionamiento. El modo «🛋 Decorar» sirve para acomodar los muebles de cada cuarto y elegir el color de piso y muros. Por último, los paquetes de sprites en `~/.office/custom/skins/`: Office exporta la skin actual como plantilla PNG y el artista la repinta.
+6. **Producto** — *en curso (rama `fase-6`).*
+   - Los agentes libres salen a pasear a parques y plazas.
+   - Botón 💡 de sugerencias que abre GitHub Issues.
+   - Licencia: 14 días de prueba y pantalla para activar una clave con un proveedor intercambiable. Hoy no hay canal de venta.
+   - Instaladores sin firmar: `.dmg`, `.exe` (NSIS), AppImage y `.deb`.
+   - Falta decidir precio y canal, y la firma con certificados de Apple y Windows.
 
 > Reacomodo del 2026-12-15, decidido por Carlos: el constructor y las skins pasan a la fase 3, y lo demás se recorre una fase.
 

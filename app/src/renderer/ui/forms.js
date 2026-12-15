@@ -118,7 +118,7 @@ export function runOnboarding(onDone) {
       h(
         'div',
         { class: 'onboarding' },
-        h('h1', { class: 'title-logo' }, 'OFFICE'),
+        h('h1', { class: 'title-logo' }, 'OFFICE', h('small', { class: 'logo-by' }, 'by igitweb')),
         h('p', {}, 'Tu Claude Code, convertido en una ciudad. Cada edificio es una empresa o un proyecto grande, y cada oficina es un proyecto con su propio agente.'),
         h('p', { class: 'muted' }, 'Office usa el Claude Code que ya tienes en tu computadora. No te pide iniciar sesión.'),
         h('button', { class: 'pixel-btn primary', 'data-test': 'onboarding-start', onclick: stepName }, 'Empezar'),
