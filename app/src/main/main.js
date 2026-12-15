@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { AgentManager } from './agents.js';
 import { absolutePath, listFolder, previewFile } from './files.js';
 import { isFolderTrusted, trustFolder } from './trust.js';
+import { applyMapEdit, canPlaceBuilding, freePlots } from './cityMap.js';
 import {
   createAssistant,
   createBuilding,
   createOffice,
   dataDir,
-  freePlots,
   loadCity,
   readCustomTheme,
   saveCity,
@@ -54,9 +54,13 @@ const handlers = {
     });
     return result.canceled ? null : result.filePaths[0];
   },
-  'building:create': (_e, { name, folder, directorName, directorBody }) => {
-    const plot = freePlots(city)[0];
-    if (!plot) throw new Error('No free plots left');
+  'building:create': (_e, { name, folder, directorName, directorBody, tile }) => {
+    if (tile) {
+      const check = canPlaceBuilding(city, tile.x, tile.y);
+      if (!check.ok) throw new Error(check.reason);
+    }
+    const plot = tile ?? freePlots(city)[0];
+    if (!plot) throw new Error('No hay terrenos libres junto a una calle.');
     const building = createBuilding(city, { name, folder, tile: plot, directorName, directorBody });
     saveCity(city);
     return { snapshot: snapshot(), buildingId: building.id };
@@ -65,6 +69,17 @@ const handlers = {
     const office = createOffice(city, buildingId, data);
     saveCity(city);
     return { snapshot: snapshot(), officeId: office.id };
+  },
+  // Build mode: roads, decoration, moving buildings and the town hall.
+  'map:edit': (_e, edit) => {
+    const result = applyMapEdit(city, edit);
+    if (result.ok) saveCity(city);
+    return { ...result, snapshot: snapshot() };
+  },
+  'settings:set': (_e, settings) => {
+    city.settings = { ...city.settings, ...settings };
+    saveCity(city);
+    return city.settings;
   },
   'trust:check': (_e, folder) => isFolderTrusted(folder),
   'trust:accept': (_e, folder) => {

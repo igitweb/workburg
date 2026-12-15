@@ -1,4 +1,4 @@
-# Office · App (fases 1 y 2)
+# Office · App (fases 1 a 3)
 
 App de escritorio (Electron + PixiJS + Claude Agent SDK). Es la ciudad isométrica en pixel art que maneja el Claude Code del usuario.
 
@@ -43,19 +43,45 @@ Variables opcionales:
 - **Pisos:** 5 oficinas por piso. El edificio crece y se navega con ▲▼.
 - **Historial:** al reabrir Office, el chat de cada agente vuelve a mostrar la conversación guardada (`getSessionMessages` del SDK).
 
+## Qué agrega la fase 3
+- **Modo construcción, estilo SimCity** (botón «🏗 Construir» en la ciudad):
+  - **Calles:** se trazan arrastrando y se conectan solas, con sus banquetas y líneas.
+  - **Edificios:** van en cualquier terreno libre junto a una calle. En modo construcción, los terrenos posibles se marcan con un letrero.
+  - **Decoración:** árbol, parque, flores, plaza, fuente y banca.
+  - **Mover:** cambia de lugar un edificio o la alcaldía.
+  - **Demoler:** quita calles y decoración. Un edificio se quita de la ciudad (queda guardado en `city.archived`) sin tocar su carpeta.
+  - Clic izquierdo construye; clic derecho y arrastrar mueve la cámara. El cursor marca en verde o rojo si se puede construir ahí.
+  - El mapa crece con lo que construyes.
+  - Las ciudades de las fases 1 y 2 se convierten solas, con sus mismas calles y árboles.
+- **Mensajeros por las calles:** caminan por la ruta más corta sobre las calles que trazaste.
+- **Skins** (selector 🎨 arriba a la derecha; se guarda en `city.json`):
+
+  | Skin | Rasgos |
+  |---|---|
+  | Acogedor | madera cálida, acentos turquesa, contorno café, muros con duelas verticales y moldura gruesa |
+  | Moderno suave | sin contornos, sombras suaves, luz cálida, panel oscuro en la pared, ventana con luz en el piso |
+  | Clásico retro | colores claros, contorno fino, franja turquesa en la pared |
+  | Sticker | cuartos y ciudad recortados con borde blanco, tonos oscuros modernos |
+
+  Se inspiran en referencias que eligió Carlos, pero el arte es propio y está dibujado por código; no se calcó nada.
+- **Cuartos con muebles:** piso de duelas o tablones con borde de losa, muros con moldura, tapete, plantas, librero, escritorio con monitor, sillas, lámpara, cuadros, repisa y ventana. La sala de juntas tiene mesa con sillas.
+
 ## Arquitectura
 ```
 src/main/        proceso principal (Node)
   agentSession.js  sesión del SDK: settings de la CLI, herramientas de la CLI y entorno limpio
   agents.js        un agente por oficina, director y alcaldía; permisos, tareas → post-its, juntas (list_team / assign_task) e historial
   store.js         ~/.office (ciudad, oficinas, sesiones, tareas)
+  cityMap.js       mapa editable: calles, decoración, terrenos, mover y quitar (también lo usa la ventana)
   trust.js         confianza de carpetas (~/.claude.json, igual que la CLI)
   files.js         archivero (rutas siempre dentro de la carpeta de la oficina)
   selftest.js      autoprueba
 src/preload.cjs  puente seguro hacia la ventana
 src/renderer/    interfaz (se compila con esbuild a dist/)
   iso/             escenas isométricas en PixiJS (todo dibujado, sin imágenes)
-  ui/              chat y tarjetas, formularios, tablero, archivero
+    skins.js         las 4 skins: paleta, contornos, sombreado, texturas y luz
+    furniture.js     cuartos (piso, muros, moldura) y muebles en la skin activa
+  ui/              chat y tarjetas, formularios, tablero, archivero, modo construcción (builder.js)
 ```
 
 ## Hallazgos técnicos (2026-12-15)
@@ -68,11 +94,14 @@ src/renderer/    interfaz (se compila con esbuild a dist/)
 
 Desde la fase 2 también recorre la sala de juntas y una junta real del edificio: el director asigna, se aprueba la tarjeta, el mensajero camina, la oficina crea `junta.txt` y el reporte regresa. Además revisa el historial al retomar y el segundo piso.
 
-Último resultado (entorno limpio, 2026-12-15): **13/13 pasos OK**. `junta.txt` se creó con «hecho por la junta», el post-it de la junta quedó en Hecho y el historial se recuperó.
+Desde la fase 3 también usa el modo construcción: traza calles, pone una fuente, construye un edificio en un terreno elegido con el formulario real y lo mueve. Además cambia las 4 skins y revisa que se guarden. `OFFICE_SELFTEST=scenes` toma capturas de una ciudad existente en cada skin, sin usar agentes.
+
+Último resultado (fase 3, entorno limpio, 2026-12-15): **15/15 pasos OK**, incluida la junta real, el modo construcción y las 4 skins. `junta.txt` se creó con «hecho por la junta», el post-it de la junta quedó en Hecho y el historial se recuperó.
 
 > La prueba usa agentes de verdad, así que consume un poco del uso de Claude de quien la corre.
 
 ## Pendiente
-- Probar en Windows y Linux, y crear los instaladores (fase 5).
+- Probar en Windows y Linux, y crear los instaladores (fase 6).
+- Paquetes de sprites dibujados a mano por skin (fase 5), para subir el detalle de Acogedor y Moderno suave.
 - Probar la junta general con varios edificios a la vez (la de edificio ya se probó de punta a punta; el mensajero de la ciudad solo se revisó visualmente).
 - Juntas sin aprobar cada asignación: hoy cada `assign_task` pide permiso, salvo que se elija «Permitir y no volver a preguntar».

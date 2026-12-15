@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('office', {
   chooseFolder: invoke('folder:choose'),
   createBuilding: invoke('building:create'),
   createOffice: invoke('office:create'),
+  editMap: invoke('map:edit'),
+  setSettings: invoke('settings:set'),
   isTrusted: invoke('trust:check'),
   trustFolder: invoke('trust:accept'),
   sendMessage: invoke('agent:send'),
