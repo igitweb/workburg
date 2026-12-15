@@ -12,7 +12,7 @@ Una interfaz visual para Claude Code con estilo de juego **pixel art en vista is
 ## Modelo de negocio
 - Se vende la interfaz (app de escritorio).
 - Cada usuario instala **su propio Claude Code** en su computadora. Office se conecta a esa instalación y **no pide iniciar sesión** ni toca credenciales.
-- *Por definir:* precio (pago único o suscripción) y canal de venta.
+- *Por definir al terminar el proyecto:* precio (pago único o suscripción) y canal de venta (decisión de Carlos, 2026-12-15).
 - ⚠️ **Validar antes de vender:** Anthropic dice que un producto de terceros no puede ofrecer el login de claude.ai ni sus límites de uso sin aprobación previa. Aplica también a lo que se hace con el Agent SDK. Que Office use el Claude Code ya autenticado del usuario es defendible, pero no está claro. Hay que revisar los términos vigentes y, de ser posible, confirmarlo con Anthropic. Opción de respaldo: soportar también una API key propia del usuario.
 
 ## Público objetivo
@@ -49,7 +49,14 @@ Cada pieza de la ciudad corresponde a un concepto real de Claude Code:
 - **Edificios corporativos:** cada uno tiene director general, sala de juntas y oficinas (una por proyecto).
 - **Sala de juntas:** tablero de post-its con las tareas de todo el edificio. Cada post-it lleva el color y el nombre de la oficina dueña de la tarea. Incluye pizarra, pantalla y archivero.
 - **Oficina:** pizarra, tablero de tareas (solo las suyas), pantalla y archivero.
-- **Pizarra:** lienzo visual para exponer ideas con notas, imágenes, flechas, bocetos y referencias. Los agentes que corresponda la leen y la ejecutan. La referencia de funcionalidad es Clonify Studio, pero se construye propia, sin copiar su diseño. *Falta la lista exacta de funciones que se quieren.*
+- **Pizarra:** lienzo visual para exponer ideas con notas, imágenes, flechas, bocetos y referencias. Los agentes que corresponda la leen y la ejecutan. La referencia de funcionalidad es Clonify Studio, pero se construye propia, sin copiar su diseño. Referencia: <https://www.clonify.com/en/studio>. Lo que esa página describe (2026-12-15):
+  - Se sueltan en cualquier parte del lienzo clips, notas de voz, fotos y links.
+  - El usuario pide en el chat, con sus palabras, lo que quiere; la IA usa el material del lienzo y, antes de arrancar, repite lo que entendió.
+  - Las notas de voz cuentan como instrucciones.
+  - Produce piezas terminadas: reels con subtítulos, videos largos y presentaciones, armados en la computadora del usuario, sin subir nada.
+  - Usa la suscripción de Claude del usuario; imágenes con otros proveedores o llaves propias.
+
+  La página no detalla elementos del lienzo (flechas, formas, marcos, agrupar, exportar). Para Office se propone sumar notas de texto, flechas, bocetos y marcos, y que los agentes lean también cómo están conectados.
 - **Pantalla:** visor de videos, presentaciones, navegador, terminal y simuladores.
 - **Archivero:** los archivos tal cual están en la computadora, con vista previa en una ventana emergente estilo carpeta.
 - **Calles:** conectan edificios. Pueden mostrar visualmente el trabajo que va de un lado a otro.
@@ -102,8 +109,9 @@ Opciones descartadas: `claude -p` (no puede preguntar permisos), PTY (poca liber
 5. **Producto:** parques, botón de sugerencias, instaladores para las tres plataformas, licenciamiento y venta.
 
 ## Pendientes de Carlos
-- [ ] Lista de funciones de la pizarra (lo que se quiere tomar de Clonify Studio).
+- [x] Referencia de la pizarra: Clonify Studio (ver Pizarra).
 - [ ] Afinar el público objetivo.
-- [ ] Precio y canal de venta.
+- [x] Precio y canal de venta: se definen al terminar el proyecto.
+- [x] GitHub: cuenta `kaayro` (la de siempre). Falta crear el repo remoto, con su permiso.
 - [ ] Aprobar las fases y las propuestas técnicas (Electron + PixiJS).
 - [ ] Decidir si se valida la licencia con Anthropic antes de la fase 1.
