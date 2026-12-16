@@ -4,6 +4,7 @@ import { CHARACTER_CATALOG, EXTRAS, FACIAL_HAIR, GLASSES, HAIR_STYLES, drawChara
 import { closeModal, dialogBox, h, openModal, toast } from './dom.js';
 import { BUILDING_COLORS, BUILDING_MODELS } from '../iso/buildings.js';
 import { ensureClaudeSession } from './claudeLogin.js';
+import { currentDefaultProvider, openProviders, providerField, providerLabel } from './providers.js';
 
 // Building model and color, from the catalog.
 export function buildingStylePicker({ model = 'tower', color = BUILDING_COLORS[0] } = {}) {
@@ -113,6 +114,7 @@ export function characterPicker(initialBody) {
 export function runOnboarding(onDone) {
   let name = '';
   let body = null;
+  let provider = 'claude';
 
   const stepWelcome = () =>
     openModal(
@@ -135,6 +137,28 @@ export function runOnboarding(onDone) {
             },
           },
           'Empezar',
+        ),
+        h(
+          'div',
+          { class: 'connect-links' },
+          h(
+            'button',
+            {
+              class: 'link-btn',
+              'data-test': 'onboarding-other',
+              // The providers screen installs and connects them; whichever is left "for new agents" is used.
+              onclick: () =>
+                openProviders({
+                  onChange: () => {},
+                  onClose: () => {
+                    provider = currentDefaultProvider();
+                    if (provider === 'claude') stepWelcome();
+                    else stepName();
+                  },
+                }),
+            },
+            'No uso Claude: trabajo con ChatGPT o Gemini',
+          ),
         ),
       ),
       { testId: 'onboarding' },
@@ -180,14 +204,16 @@ export function runOnboarding(onDone) {
       `¡Hola! Soy ${name}. Esta es tu ciudad.`,
       'Yo trabajo en la alcaldía: desde ahí ves y administras todo.',
       'Cada edificio es una empresa o un proyecto grande, y cada oficina adentro es un proyecto con su propio agente.',
-      'Cuando un agente quiera hacer algo importante, como crear archivos o correr comandos, te va a pedir permiso. Igualito que Claude Code.',
+      provider === 'claude'
+        ? 'Cuando un agente quiera hacer algo importante, como crear archivos o correr comandos, te va a pedir permiso. Igualito que Claude Code.'
+        : `Yo trabajo con ${providerLabel(provider)}. Cuando un agente quiera hacer algo importante, como crear archivos o correr comandos, te va a pedir permiso.`,
     ];
     openModal(
       dialogBox({
         portrait: portraitCanvas(body, 6),
         name,
         lines,
-        actions: [h('button', { class: 'pixel-btn primary', 'data-test': 'onboarding-next', onclick: () => onDone({ name, body }) }, 'Vamos a construir')],
+        actions: [h('button', { class: 'pixel-btn primary', 'data-test': 'onboarding-next', onclick: () => onDone({ name, body, provider }) }, 'Vamos a construir')],
       }),
       { wide: true },
     );
@@ -224,6 +250,7 @@ export function buildingForm(onSubmit) {
   const directorInput = h('input', { class: 'text-input', placeholder: 'Nombre del director general', 'data-test': 'director-name', maxlength: 24 });
   const picker = characterPicker(randomBody());
   const style = buildingStylePicker({ color: BUILDING_COLORS[Math.floor(Math.random() * BUILDING_COLORS.length)] });
+  const ai = providerField();
   openModal(
     h(
       'form',
@@ -233,7 +260,7 @@ export function buildingForm(onSubmit) {
           event.preventDefault();
           const name = nameInput.value.trim();
           if (!name || !state.folder) return toast('Falta el nombre o la carpeta.', 'warn');
-          onSubmit({ name, folder: state.folder, directorName: directorInput.value.trim() || 'Director', directorBody: picker.getBody(), ...style.get() });
+          onSubmit({ name, folder: state.folder, directorName: directorInput.value.trim() || 'Director', directorBody: picker.getBody(), provider: ai.get(), ...style.get() });
         },
       },
       h('h2', {}, 'Construir edificio'),
@@ -242,6 +269,7 @@ export function buildingForm(onSubmit) {
       folderField(state, { title: 'Carpeta del edificio' }),
       style.element,
       directorInput,
+      ai.element,
       picker.element,
       h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', type: 'button', onclick: closeModal }, 'Cancelar'), h('button', { class: 'pixel-btn primary', type: 'submit', 'data-test': 'submit' }, 'Construir')),
     ),
@@ -280,6 +308,7 @@ export function officeForm(building, onSubmit) {
   const nameInput = h('input', { class: 'text-input', placeholder: 'Nombre del proyecto', 'data-test': 'office-name', maxlength: 32 });
   const agentInput = h('input', { class: 'text-input', placeholder: 'Nombre de su agente', 'data-test': 'agent-name', maxlength: 24 });
   const picker = characterPicker(randomBody());
+  const ai = providerField();
   openModal(
     h(
       'form',
@@ -290,7 +319,7 @@ export function officeForm(building, onSubmit) {
           const name = nameInput.value.trim();
           const agentName = agentInput.value.trim() || 'Agente';
           if (!name || !state.folder) return toast('Falta el nombre o la carpeta.', 'warn');
-          onSubmit({ name, folder: state.folder, agentName, body: picker.getBody() });
+          onSubmit({ name, folder: state.folder, agentName, body: picker.getBody(), provider: ai.get() });
         },
       },
       h('h2', {}, `Rentar oficina en ${building.name}`),
@@ -298,6 +327,7 @@ export function officeForm(building, onSubmit) {
       nameInput,
       folderField(state, { title: 'Carpeta del proyecto', defaultPath: building.folder }),
       agentInput,
+      ai.element,
       picker.element,
       h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', type: 'button', onclick: closeModal }, 'Cancelar'), h('button', { class: 'pixel-btn primary', type: 'submit', 'data-test': 'submit' }, 'Rentar')),
     ),
@@ -331,6 +361,7 @@ export function trustDialog(folder) {
 export function agentEditor(agent, { roleLabel, onSubmit }) {
   const nameInput = h('input', { class: 'text-input', value: agent.name, maxlength: 24, 'data-test': 'edit-agent-name' });
   const picker = characterPicker(agent.body);
+  const ai = providerField(agent.provider ?? 'claude');
   openModal(
     h(
       'form',
@@ -340,12 +371,14 @@ export function agentEditor(agent, { roleLabel, onSubmit }) {
           event.preventDefault();
           const name = nameInput.value.trim();
           if (!name) return toast('Ponle un nombre.', 'warn');
-          onSubmit({ name, body: picker.getBody() });
+          onSubmit({ name, body: picker.getBody(), provider: ai.get() });
         },
       },
       h('h2', {}, `Editar a ${agent.name}`),
       h('p', { class: 'muted' }, roleLabel),
       nameInput,
+      ai.element,
+      h('p', { class: 'muted' }, 'Si le cambias la IA, empieza una conversación nueva: la anterior no se puede pasar de un proveedor a otro.'),
       picker.element,
       h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', type: 'button', onclick: closeModal }, 'Cancelar'), h('button', { class: 'pixel-btn primary', type: 'submit', 'data-test': 'edit-agent-save' }, 'Guardar')),
     ),

@@ -115,9 +115,18 @@ Opciones descartadas: `claude -p` (no puede preguntar permisos), PTY (poca liber
    - Instaladores sin firmar: `.dmg`, `.exe` (NSIS), AppImage y `.deb`.
    - Falta decidir precio y canal, y la firma con certificados de Apple y Windows.
 
+7. **Otros proveedores de IA** — 🟡 *hecho con agente simulado (2026-12-15), rama `fase-7-proveedores`, versión 0.7.0. Falta la prueba con cuentas reales.*
+   - Cada agente elige con qué IA trabaja: **Claude** (como siempre), **ChatGPT** (con el agente Codex de OpenAI) o **Gemini** (con Gemini CLI de Google). Se elige al crear el agente o con ✏️ en su chat; el botón 🧠 abre «Proveedores de IA».
+   - Se usa la **suscripción del usuario**, no llaves de API: Office corre el inicio de sesión oficial de cada agente y el navegador abre la página del proveedor. Office nunca ve la contraseña.
+   - Los agentes de ChatGPT y Gemini no vienen dentro del instalador (serían unos 290 MB más). Office usa el que el usuario ya tenga o lo descarga a `~/.office/providers/` con versión fija y hash verificado.
+   - Técnica: se habla con ellos por el **Agent Client Protocol (ACP)**, el mismo que usan los editores. Los permisos, modos y reglas son los de cada agente, tal cual; Office solo muestra la tarjeta. La pizarra, la pantalla y las juntas les llegan por un servidor MCP local.
+   - Diferencias con Claude: no hay tarjeta de preguntas ni de plan (son herramientas de Claude Code), los modos son los que cada agente ofrece, y leen sus propios archivos de instrucciones (`AGENTS.md`, `GEMINI.md`); Office les pide leer también `CLAUDE.md`.
+   - ⚠️ **Validar antes de vender:** igual que con Anthropic, revisar los términos de OpenAI y de Google para usar su inicio de sesión de suscripción desde una app de terceros.
+
 > Reacomodo del 2026-12-15, decidido por Carlos: el constructor y las skins pasan a la fase 3, y lo demás se recorre una fase.
 
 ## Pendientes de Carlos
+- [ ] Probar la fase 7 con cuentas reales: 🧠 → instalar Codex y Gemini CLI → «Conectar cuenta» → crear una oficina con cada uno y pedirle un archivo.
 - [x] Referencia de la pizarra: Clonify Studio (ver Pizarra).
 - [ ] Afinar el público objetivo.
 - [x] Precio y canal de venta: se definen al terminar el proyecto.

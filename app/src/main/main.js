@@ -9,6 +9,8 @@ import { addAsset, assetPath, loadBoard, saveBoard } from './boards.js';
 import { listPacks, packFile, writePack } from './packs.js';
 import { PRODUCT, feedbackUrl, systemInfo } from './product.js';
 import { authStatus, cancelLogin, sendLoginCode, startLogin } from './claudeCli.js';
+import { cancelProviderLogin, providerSignedIn, startProviderLogin } from './acpSession.js';
+import { PROVIDERS, installProvider, isProvider, listProviders, resolveLaunch } from './providers.js';
 import { activateLicense, canUseAgents, licenseStatus, refreshLicense, removeLicense } from './license.js';
 import { absolutePath, listFolder, previewFile } from './files.js';
 import { isFolderTrusted, trustFolder } from './trust.js';
@@ -49,7 +51,7 @@ function folderForKey(key) {
 const agents = new AgentManager({ getCity: () => city, send, folderForKey });
 
 function snapshot() {
-  return { city, freePlots: freePlots(city), customTheme: readCustomTheme(), dataDir, homeDir: os.homedir(), platform: process.platform };
+  return { city, freePlots: freePlots(city), customTheme: readCustomTheme(), dataDir, homeDir: os.homedir(), platform: process.platform, providers: listProviders() };
 }
 
 // Roots the file cabinet may open, resolved from ids so the window never sends raw paths.
@@ -65,7 +67,7 @@ function rootFor({ officeId, buildingId }) {
 const handlers = {
   'city:get': () => snapshot(),
   'assistant:create': (_e, data) => {
-    createAssistant(city, data);
+    createAssistant(city, { ...data, provider: isProvider(data.provider) ? data.provider : undefined });
     saveCity(city);
     return snapshot();
   },
@@ -83,19 +85,19 @@ const handlers = {
     saveCity(city);
     return snapshot();
   },
-  'building:create': (_e, { name, folder, directorName, directorBody, tile, model, color }) => {
+  'building:create': (_e, { name, folder, directorName, directorBody, tile, model, color, provider }) => {
     if (tile) {
       const check = canPlaceBuilding(city, tile.x, tile.y);
       if (!check.ok) throw new Error(check.reason);
     }
     const plot = tile ?? freePlots(city)[0];
     if (!plot) throw new Error('No hay terrenos libres junto a una calle.');
-    const building = createBuilding(city, { name, folder, tile: plot, directorName, directorBody, model, color });
+    const building = createBuilding(city, { name, folder, tile: plot, directorName, directorBody, model, color, provider: isProvider(provider) ? provider : undefined });
     saveCity(city);
     return { snapshot: snapshot(), buildingId: building.id };
   },
   'office:create': (_e, { buildingId, ...data }) => {
-    const office = createOffice(city, buildingId, data);
+    const office = createOffice(city, buildingId, { ...data, provider: isProvider(data.provider) ? data.provider : undefined });
     saveCity(city);
     return { snapshot: snapshot(), officeId: office.id };
   },
@@ -129,14 +131,20 @@ const handlers = {
     return shell.openPath(path.join(dataDir, 'custom', 'skins'));
   },
   'settings:set': (_e, settings) => {
+    if (settings.defaultProvider !== undefined && !isProvider(settings.defaultProvider)) throw new Error('Unknown provider');
     city.settings = { ...city.settings, ...settings };
     saveCity(city);
     return city.settings;
   },
   // Edit an agent's name and look (the mayor, a director or an office agent).
-  'agent:update': (_e, { agentId, name, body }) => {
+  'agent:update': (_e, { agentId, name, body, provider }) => {
     const found = findAgent(city, agentId);
     if (!found) throw new Error('Unknown agent');
+    // A conversation cannot move between providers: a new provider starts a new one.
+    if (isProvider(provider) && provider !== (found.agent.provider ?? 'claude')) {
+      agents.resetConversation(agentId);
+      found.agent.provider = provider;
+    }
     const renamed = name && name !== found.agent.name;
     if (name) found.agent.name = String(name).slice(0, 24);
     if (body) found.agent.body = body;
@@ -186,6 +194,24 @@ const handlers = {
   },
   'claude:login-code': (_e, { code }) => sendLoginCode(code),
   'claude:login-cancel': () => cancelLogin(),
+  // The other AI providers: install the vendor's agent, sign in with it, check the session.
+  'providers:list': () => listProviders(),
+  'providers:install': async (event, { id }) => {
+    await installProvider(id, (progress) => !event.sender.isDestroyed() && event.sender.send('providers:install-event', progress));
+    return listProviders();
+  },
+  'providers:status': async (_e, { id }) => {
+    if (id === 'claude') return authStatus();
+    const launch = resolveLaunch(id);
+    return launch ? providerSignedIn(launch, dataDir) : { loggedIn: false, installed: false };
+  },
+  'providers:login': async (_e, { id }) => {
+    const launch = resolveLaunch(id);
+    if (!launch) return { ok: false, error: 'Primero instala el agente.' };
+    fs.mkdirSync(dataDir, { recursive: true });
+    return startProviderLogin(launch, PROVIDERS[id].authMethod, dataDir);
+  },
+  'providers:login-cancel': () => cancelProviderLogin(),
   'feedback:send': (_e, data) => {
     const url = feedbackUrl(data);
     if (!process.env.OFFICE_SELFTEST) shell.openExternal(url);
@@ -237,7 +263,7 @@ app.whenReady().then(() => {
   if (process.env.OFFICE_SELFTEST) {
     mainWindow.webContents.once('did-finish-load', async () => {
       const { runSelfTest } = await import('./selftest.js');
-      const result = await runSelfTest({ window: mainWindow, getCity: () => city });
+      const result = await runSelfTest({ window: mainWindow, getCity: () => city, agents });
       // A mode that returns false failed: exit with an error code (for CI).
       if (result === false) app.exit(1);
       else app.quit();
@@ -261,7 +287,10 @@ app.on('web-contents-created', (_event, contents) => {
   }
 });
 
-app.on('will-quit', () => cancelLogin());
+app.on('will-quit', () => {
+  cancelLogin();
+  cancelProviderLogin();
+});
 
 app.on('window-all-closed', () => {
   agents.closeAll();
