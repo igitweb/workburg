@@ -4,12 +4,26 @@ import { renderMarkdown } from './screen.js';
 import { h } from './dom.js';
 import { portraitCanvas } from './forms.js';
 
+// Claude Code's modes. Other providers list their own when the conversation starts.
 const MODES = [
   { id: 'default', label: 'Preguntar antes de actuar' },
   { id: 'acceptEdits', label: 'Aceptar ediciones solo' },
   { id: 'plan', label: 'Solo planear' },
   { id: 'auto', label: 'Automático (clasificador)' },
 ];
+
+const ACP_KINDS = {
+  read: 'leer un archivo',
+  edit: 'editar un archivo',
+  delete: 'borrar un archivo',
+  move: 'mover un archivo',
+  search: 'buscar en los archivos',
+  execute: 'correr un comando',
+  fetch: 'abrir una página web',
+  think: 'pensar un paso',
+  switch_mode: 'cambiar de modo',
+  other: 'usar una herramienta',
+};
 
 export function describeTool(toolName, input = {}) {
   const file = input.file_path || input.notebook_path || input.path;
@@ -55,6 +69,9 @@ export function describeTool(toolName, input = {}) {
       return { action: 'escribir en la pizarra', detail: [...(input.notes ?? []).map((n) => `🗒 ${n.text}`), ...(input.arrows ?? []).map((a) => `➡ ${a.from} → ${a.to}`)].join('\n') };
     case 'mcp__office__show_on_screen':
       return { action: 'mostrar algo en la pantalla', detail: input.url ?? input.path ?? '' };
+    case 'AcpTool':
+      // A tool of a non-Claude agent: its kind and the title the agent gave it.
+      return { action: `${ACP_KINDS[input.kind] ?? ACP_KINDS.other}${input.title ? `: ${String(input.title).slice(0, 160)}` : ''}`, detail: input.title };
     case 'Skill':
       return { action: `usar la habilidad ${input.skill ?? ''}`, detail: input.args };
     default:
@@ -99,6 +116,7 @@ export class ChatStore {
   }
 
   pushAssistant(agentId, message) {
+    if (message.silent) return;
     for (const block of message.message?.content ?? []) {
       if (block.type === 'text' && block.text.trim()) this.push(agentId, { kind: 'assistant', text: block.text });
       if (block.type === 'tool_use' && !['AskUserQuestion', 'ExitPlanMode'].includes(block.name)) {
@@ -134,8 +152,19 @@ export class ChatStore {
         this.push(agentId, { kind: 'note', text: message.text });
         if (message.busy) this.setBusy(agentId, true);
         break;
+      case 'office_modes':
+        // A non-Claude agent told us its own modes.
+        chat.modes = message.modes;
+        chat.mode = message.current;
+        chat.onModes?.();
+        break;
+      case 'office_auth_required':
+        this.push(agentId, { kind: 'connect', provider: message.provider, label: message.label, reason: message.reason });
+        this.setBusy(agentId, false);
+        break;
       case 'result':
-        if (message.subtype !== 'success') this.push(agentId, { kind: 'error', text: `El turno terminó con error (${message.subtype}).` });
+        if (message.subtype === 'interrupted') this.push(agentId, { kind: 'system', text: 'Turno detenido.' });
+        else if (message.subtype !== 'success' && !message.quiet) this.push(agentId, { kind: 'error', text: `El turno terminó con error (${message.subtype}).` });
         for (const denial of message.permission_denials ?? []) this.push(agentId, { kind: 'denied', text: `✕ No se permitió: ${describeTool(denial.tool_name, denial.tool_input).action}` });
         this.setBusy(agentId, false);
         break;
@@ -167,17 +196,27 @@ export class ChatStore {
   }
 }
 
-export function renderChat(container, { store, agent, subtitle, trusted, onTrust, onModeChange, onEdit }) {
+export function renderChat(container, { store, agent, subtitle, trusted, onTrust, onModeChange, onEdit, onConnect }) {
   const chat = store.get(agent.id);
+  const ownModes = (agent.provider ?? 'claude') !== 'claude';
   const log = h('div', { class: 'chat-log', 'data-test': 'chat-log' });
   const textarea = h('textarea', { class: 'chat-input', rows: 2, placeholder: trusted ? `Escríbele a ${agent.name}…` : 'Primero confía en la carpeta', disabled: !trusted, 'data-test': 'chat-input' });
-  const modeSelect = h('select', { class: 'mode-select', 'data-test': 'mode-select' }, MODES.map((m) => h('option', { value: m.id }, m.label)));
-  modeSelect.value = chat.mode;
+  const modeSelect = h('select', { class: 'mode-select', 'data-test': 'mode-select' });
+  const modeList = () => (ownModes ? chat.modes ?? [] : MODES);
+  const fillModes = () => {
+    const modes = modeList();
+    modeSelect.replaceChildren(...(modes.length ? modes.map((m) => h('option', { value: m.id, title: m.description ?? '' }, m.label)) : [h('option', { value: '' }, 'Modo: el del proveedor')]));
+    modeSelect.disabled = !modes.length;
+    modeSelect.value = modes.length ? chat.mode : '';
+  };
+  if (ownModes && !chat.modes) chat.mode = '';
+  fillModes();
+  chat.onModes = fillModes;
   modeSelect.addEventListener('change', async () => {
     try {
       await window.office.setPermissionMode({ agentId: agent.id, mode: modeSelect.value });
       chat.mode = modeSelect.value;
-      store.push(agent.id, { kind: 'system', text: `Modo: ${MODES.find((m) => m.id === modeSelect.value).label}` });
+      store.push(agent.id, { kind: 'system', text: `Modo: ${modeList().find((m) => m.id === modeSelect.value)?.label ?? modeSelect.value}` });
       onModeChange?.();
     } catch (error) {
       modeSelect.value = chat.mode;
@@ -205,6 +244,18 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
 
   const appendEntry = (entry) => {
     if (entry.kind === 'card') log.append(renderCard(store, agent, entry.request));
+    else if (entry.kind === 'connect') {
+      const install = entry.reason === 'install';
+      log.append(
+        h(
+          'div',
+          { class: 'card permission', 'data-test': 'connect-card' },
+          h('div', { class: 'card-title' }, install ? `Falta instalar el agente de ${entry.label}` : `Falta conectar tu cuenta de ${entry.label}`),
+          h('div', { class: 'card-reason' }, `${agent.name} trabaja con ${entry.label}. ${install ? 'Instálalo' : 'Conecta tu cuenta'} y vuelve a mandar tu mensaje.`),
+          h('div', { class: 'card-actions' }, h('button', { class: 'pixel-btn ok', 'data-test': 'connect-open', onclick: () => onConnect?.(entry.provider) }, install ? 'Instalar…' : 'Conectar cuenta…')),
+        ),
+      );
+    }
     // The agents write Markdown: show it formatted (no raw HTML ever goes in).
     else if (entry.kind === 'assistant') log.append(h('div', { class: 'chat-entry assistant md' }, ...renderMarkdown(entry.text)));
     else log.append(h('div', { class: `chat-entry ${entry.kind}` }, entry.text));

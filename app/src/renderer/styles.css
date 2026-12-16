@@ -332,3 +332,9 @@ select { width: auto; }
 .code-row .text-input { flex: 1; }
 .waiting-dots::after { content: '…'; animation: dots 1.2s steps(4) infinite; display: inline-block; width: 1.5em; overflow: hidden; vertical-align: bottom; }
 @keyframes dots { from { width: 0; } to { width: 1.5em; } }
+
+/* AI providers */
+.providers .provider-row { border: 2px solid var(--border); padding: 8px 10px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.providers .provider-row.focus { border-color: var(--accent); }
+.providers .provider-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.provider-field { display: flex; flex-direction: column; gap: 4px; }

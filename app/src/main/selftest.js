@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export async function runSelfTest({ window, getCity }) {
+export async function runSelfTest({ window, getCity, agents }) {
   window.webContents.on('console-message', (event) => {
     if (event.level === 'error' || event.level === 'warning') console.log(`[renderer ${event.level}] ${event.message}`);
   });
@@ -169,6 +169,156 @@ export async function runSelfTest({ window, getCity }) {
       console.log('PING FAILED:', error.stack ?? error);
     }
     return;
+  }
+
+  // OFFICE_SELFTEST=providers: an agent that is not Claude, end to end, with no
+  // account and no network. Run with OFFICE_FAKE_PROVIDER=test/fakeAcpAgent.mjs,
+  // an empty OFFICE_HOME, OFFICE_FAKE_HOME, OFFICE_SELFTEST_FOLDER and an empty
+  // CLAUDE_CONFIG_DIR (folder trust is written there). Returns false on failure.
+  if (process.env.OFFICE_SELFTEST === 'providers') {
+    const t = 'window.__officeTest';
+    const result = {};
+    const idle = () => waitFor(`${t}.chats.status(${t}.state.panel.agentId) === null`, 30000);
+    const lastAssistant = () => js(`[...document.querySelectorAll('.chat-entry.assistant')].at(-1)?.textContent ?? ''`);
+    const say = async (text) => {
+      await fill('[data-test=chat-input]', text);
+      await click('[data-test=chat-send]');
+    };
+    try {
+      await step('app ready', () => waitFor('window.__officeReady === true', 60000));
+      await step('providers screen: sign in and make it the default', async () => {
+        await click('[data-test=onboarding-other]');
+        await waitFor(`!!document.querySelector('[data-test=provider-fake]')`);
+        result.listed = await js(`[...document.querySelectorAll('.provider-row')].map((row) => row.dataset.test)`);
+        await click('[data-test=provider-check-fake]');
+        await waitFor(`document.querySelector('[data-test=provider-state-fake]')?.textContent.includes('Sin cuenta')`, 30000);
+        await shot('p-1-providers');
+        await click('[data-test=provider-login-fake]');
+        await waitFor(`document.querySelector('[data-test=provider-state-fake]')?.textContent.includes('Cuenta conectada')`, 30000);
+        await click('[data-test=provider-make-default-fake]');
+        await waitFor(`!!document.querySelector('[data-test=provider-default-fake]')`);
+        await shot('p-2-connected');
+        await click('[data-test=providers-close]');
+      });
+      await step('onboarding, building and office on that provider', async () => {
+        await waitFor(`!!document.querySelector('[data-test=assistant-name]')`);
+        await fill('[data-test=assistant-name]', 'Ada');
+        await click('[data-test=onboarding-next]');
+        await waitFor(`!!document.querySelector('[data-test=catalog-robin]')`);
+        await click('[data-test=onboarding-next]');
+        await waitFor(`!!document.querySelector('.rpg-dialog')`);
+        await click('[data-test=onboarding-next]');
+        await waitFor(`!!document.querySelector('[data-test=building-name]')`);
+        result.formDefault = await js(`document.querySelector('[data-test=provider-select]').value`);
+        await fill('[data-test=building-name]', 'Taller');
+        await click('[data-test=choose-folder]');
+        await waitFor(`document.querySelector('[data-test=folder-path]').textContent.length > 20`);
+        await click('[data-test=submit]');
+        await waitFor(`${t}.state.view.type === 'building'`);
+        if (!(await js(`${t}.tap('add-office')`))) throw new Error('add-office not found');
+        await waitFor(`!!document.querySelector('[data-test=office-name]')`);
+        await fill('[data-test=office-name]', 'Prueba');
+        await fill('[data-test=agent-name]', 'Bit');
+        await click('[data-test=choose-folder]');
+        await waitFor(`document.querySelector('[data-test=folder-path]').textContent.length > 20`);
+        await click('[data-test=submit]');
+        await waitFor(`${t}.state.view.type === 'office'`);
+        const city = getCity();
+        result.agentProviders = { mayor: city.assistant.provider, director: city.buildings[0].director.provider, office: city.buildings[0].offices[0].agent.provider };
+        if (Object.values(result.agentProviders).some((p) => p !== 'fake')) throw new Error(`providers not saved: ${JSON.stringify(result.agentProviders)}`);
+      });
+      const office = () => getCity().buildings[0].offices[0];
+      const file = () => path.join(office().folder, 'fake-provider.txt');
+      await step('chat: permission card from the agent, own tools without a card', async () => {
+        fs.rmSync(file(), { force: true });
+        await js(`${t}.tap('agent')`);
+        await waitFor(`!!document.querySelector('[data-test=trust-yes]') || !!document.querySelector('[data-test=chat-input]')`);
+        if (await js(`!!document.querySelector('[data-test=trust-yes]')`)) await click('[data-test=trust-yes]');
+        await waitFor(`!!document.querySelector('[data-test=chat-input]') && !document.querySelector('[data-test=chat-input]').disabled`);
+        await say('Crea el archivo de prueba.');
+        await waitFor(`!!document.querySelector('[data-test=permission-card]:not(.resolved)')`, 30000);
+        result.card = await js(`document.querySelector('[data-test=permission-card]').innerText.slice(0, 300)`);
+        result.cardHasAlways = await js(`!!document.querySelector('[data-test=permission-always]')`);
+        await shot('p-3-permission');
+        if (fs.existsSync(file())) throw new Error('the file was written before the permission was given');
+        await click('[data-test=permission-card]:not(.resolved) [data-test=permission-allow]');
+        await idle();
+        result.firstTurn = await lastAssistant();
+        result.cards = await js(`document.querySelectorAll('[data-test=permission-card]').length`);
+        result.fileContent = fs.readFileSync(file(), 'utf8');
+        result.tasks = getCity().tasks[office().id].map((task) => `${task.text}:${task.status}`);
+        result.sessionSaved = Boolean(getCity().sessions[office().agent.id]);
+        if (!result.firstTurn.includes('archivo=creado') || !result.firstTurn.includes('instrucciones=sí')) throw new Error(`unexpected first turn: ${result.firstTurn}`);
+        if (!result.firstTurn.includes('pizarra=[Added')) throw new Error(`whiteboard tool did not run: ${result.firstTurn}`);
+        if (result.cards !== 1) throw new Error(`expected 1 permission card, got ${result.cards}`);
+        if (result.tasks.length !== 2 || result.tasks.some((task) => !task.endsWith(':completed'))) throw new Error(`plan did not become post-its: ${result.tasks}`);
+        await shot('p-4-done');
+      });
+      await step('deny keeps the file out', async () => {
+        fs.rmSync(file(), { force: true });
+        await say('Otra vez.');
+        await waitFor(`!!document.querySelector('[data-test=permission-card]:not(.resolved)')`, 30000);
+        await click('[data-test=permission-card]:not(.resolved) [data-test=permission-deny]');
+        await click('[data-test=permission-card]:not(.resolved) [data-test=permission-deny]');
+        await idle();
+        result.deniedTurn = await lastAssistant();
+        if (fs.existsSync(file()) || !result.deniedTurn.includes('archivo=negado')) throw new Error(`deny did not hold: ${result.deniedTurn}`);
+      });
+      await step("the agent's own modes", async () => {
+        result.modes = await js(`[...document.querySelector('[data-test=mode-select]').options].map((o) => o.value + '=' + o.textContent)`);
+        await js(`(() => { const select = document.querySelector('[data-test=mode-select]'); select.value = 'auto'; select.dispatchEvent(new Event('change')); })()`);
+        await waitFor(`[...document.querySelectorAll('.chat-entry.system')].some((e) => e.textContent.includes('Modo: Automático'))`);
+        await say('Ahora sin preguntar.');
+        await sleep(1500);
+        await idle();
+        result.autoTurn = await lastAssistant();
+        result.cardsAfterAuto = await js(`document.querySelectorAll('[data-test=permission-card]').length`);
+        if (result.cardsAfterAuto !== 2 || !result.autoTurn.includes('archivo=creado')) throw new Error(`auto mode still asked: ${result.autoTurn}`);
+      });
+      await step('conversation resumed after a restart', async () => {
+        const agentId = office().agent.id;
+        agents.closeAll();
+        await sleep(1000);
+        await js(`${t}.chats.chats.delete(${JSON.stringify(agentId)})`);
+        await js(`${t}.openChat(${JSON.stringify(agentId)})`);
+        await waitFor(`[...document.querySelectorAll('.chat-entry')].some((e) => e.textContent.includes('Conversación retomada'))`, 15000);
+        result.restored = await js(`document.querySelectorAll('.chat-entry.assistant').length`);
+        await say('¿Sigues ahí?');
+        await waitFor(`!!document.querySelector('[data-test=permission-card]:not(.resolved)')`, 30000);
+        await click('[data-test=permission-card]:not(.resolved) [data-test=permission-allow]');
+        await idle();
+        result.resumedTurn = await lastAssistant();
+        result.replayShown = await js(`document.body.innerText.includes('REPLAY')`);
+        if (!result.resumedTurn.includes('turno=4') || !result.resumedTurn.includes('instrucciones=no') || result.replayShown) throw new Error(`resume failed: ${result.resumedTurn}`);
+      });
+      await step('signed out: the chat offers to connect', async () => {
+        fs.rmSync(path.join(process.env.OFFICE_FAKE_HOME, 'fake-auth'), { force: true });
+        await js(`window.office.resetConversation({ agentId: ${JSON.stringify(office().agent.id)} })`);
+        await sleep(500);
+        await say('Hola de nuevo.');
+        await waitFor(`!!document.querySelector('[data-test=connect-card]')`, 30000);
+        result.connectCard = await js(`document.querySelector('[data-test=connect-card]').innerText.slice(0, 200)`);
+        await shot('p-5-connect-card');
+        await click('[data-test=connect-open]');
+        await waitFor(`!!document.querySelector('[data-test=provider-fake].focus')`);
+        await click('[data-test=providers-close]');
+      });
+      await step('switching an agent to Claude starts a new conversation', async () => {
+        await click('[data-test=edit-agent]');
+        await waitFor(`!!document.querySelector('[data-test=edit-agent-save]')`);
+        await js(`(document.querySelector('[data-test=provider-select]').value = 'claude')`);
+        await click('[data-test=edit-agent-save]');
+        await waitFor(`${t}.state.snapshot.city.buildings[0].offices[0].agent.provider === 'claude'`);
+        result.afterSwitch = { provider: office().agent.provider, session: getCity().sessions[office().agent.id] ?? null, modes: await js(`[...document.querySelector('[data-test=mode-select]').options].map((o) => o.value)`) };
+        if (result.afterSwitch.session || !result.afterSwitch.modes.includes('acceptEdits')) throw new Error(`switch failed: ${JSON.stringify(result.afterSwitch)}`);
+      });
+      console.log('PROVIDERS OK', JSON.stringify({ steps: steps.map((s) => s.name), ...result }, null, 2));
+      return true;
+    } catch (error) {
+      await shot('p-error').catch(() => {});
+      console.log('PROVIDERS FAILED:', error.stack ?? error, JSON.stringify({ steps, ...result }, null, 2));
+      return false;
+    }
   }
 
   // OFFICE_SELFTEST=product: no agents. Park life, suggestions button and the

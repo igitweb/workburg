@@ -13,6 +13,7 @@ import { ensureClaudeSession } from './ui/claudeLogin.js';
 import { defaultLayout } from './iso/rooms.js';
 import { activatePack, activePackId, exportTemplate } from './iso/packs.js';
 import { ChatStore, renderChat } from './ui/chat.js';
+import { openProviders, providerLabel, setProviderInfo } from './ui/providers.js';
 import { closeModal, h, openModal, toast } from './ui/dom.js';
 import { renderFiles } from './ui/files.js';
 import { agentEditor, buildingEditor, buildingForm, meetingForm, officeForm, runOnboarding, trustDialog } from './ui/forms.js';
@@ -39,7 +40,19 @@ function findOffice(id) {
 }
 
 // ---------- Scene ----------
+function showProviders(focus) {
+  openProviders({
+    focus,
+    onChange: ({ providers, defaultProvider }) => {
+      state.snapshot.providers = providers;
+      city().settings = { ...city().settings, defaultProvider };
+      setProviderInfo(providers, defaultProvider);
+    },
+  });
+}
+
 function renderScene() {
+  setProviderInfo(state.snapshot.providers, city().settings?.defaultProvider);
   const status = chats.statusMap();
   const view = state.view;
   if (view.type !== 'city') parkLife.stop();
@@ -319,6 +332,7 @@ function renderHud() {
       view.type === 'city' && !builder.active ? h('button', { class: 'pixel-btn small', 'data-test': 'build-mode', onclick: () => enterBuildMode('road') }, '🏗 Construir') : null,
       view.type === 'city' && !builder.active ? h('button', { class: 'pixel-btn small', 'data-test': 'build-button', onclick: () => enterBuildMode('building') }, '+ Edificio') : null,
       assistant ? h('button', { class: 'pixel-btn small', 'data-test': 'talk-mayor', onclick: () => openChat('mayor') }, `💬 ${assistant.name}`) : null,
+      h('button', { class: 'pixel-btn small icon-btn', title: 'Proveedores de IA: Claude, ChatGPT y Gemini', 'data-test': 'providers-button', onclick: () => showProviders() }, '🧠'),
       licenseChip(state.license, showLicense),
       h('button', { class: 'pixel-btn small icon-btn', title: 'Mandar una sugerencia', 'data-test': 'feedback', onclick: openFeedback }, '💡'),
     ),
@@ -391,18 +405,26 @@ async function openChat(agentId) {
   renderChat(body, {
     store: chats,
     agent: context.agent,
-    subtitle: context.subtitle,
+    subtitle: `${context.subtitle} · ${providerLabel(context.agent.provider)}`,
     trusted,
+    onConnect: (provider) => showProviders(provider),
     onTrust: async () => {
       if (await askTrust(folder)) openChat(agentId);
     },
     onEdit: () =>
       agentEditor(context.agent, {
         roleLabel: context.subtitle,
-        onSubmit: async ({ name, body }) => {
-          state.snapshot = await window.office.updateAgent({ agentId, name, body });
+        onSubmit: async ({ name, body, provider }) => {
+          const switched = provider !== (context.agent.provider ?? 'claude');
+          state.snapshot = await window.office.updateAgent({ agentId, name, body, provider });
+          if (switched) {
+            // The main process started a new conversation: clear this one too.
+            const chat = chats.get(agentId);
+            Object.assign(chat, { entries: [], modes: null, mode: provider === 'claude' ? 'default' : '', historyLoaded: true });
+            chat.pending.clear();
+          }
           closeModal();
-          toast(`Listo: ${name} estrenó look.`);
+          toast(switched ? `Listo: ${name} ahora trabaja con ${providerLabel(provider)}.` : `Listo: ${name} estrenó look.`);
           renderScene();
           openChat(agentId);
         },
@@ -650,8 +672,8 @@ async function start() {
   window.addEventListener('resize', () => renderScene());
   if (!city().assistant) {
     renderScene();
-    runOnboarding(async ({ name, body }) => {
-      state.snapshot = await window.office.createAssistant({ name, body });
+    runOnboarding(async ({ name, body, provider }) => {
+      state.snapshot = await window.office.createAssistant({ name, body, provider });
       closeModal();
       renderScene();
       buildingForm(async (data) => {
