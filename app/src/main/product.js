@@ -1,18 +1,14 @@
-// Product settings: where suggestions go and how the license is checked.
+// Product settings: where suggestions go and the guided Claude sign-in.
 // Each value can be overridden with an environment variable for testing.
 import os from 'node:os';
 import { app } from 'electron';
 
 export const PRODUCT = {
-  // Public repository that receives suggestions as GitHub issues.
-  feedbackRepo: process.env.OFFICE_FEEDBACK_REPO ?? 'kaayro/office-feedback',
-  trialDays: Number(process.env.OFFICE_TRIAL_DAYS ?? 14),
-  // License provider (see license.js): 'none' until the sales channel is decided.
-  licenseProvider: process.env.OFFICE_LICENSE_PROVIDER ?? 'none',
-  buyUrl: process.env.OFFICE_BUY_URL ?? null,
+  // The project's repository: suggestions arrive as GitHub issues.
+  feedbackRepo: process.env.OFFICE_FEEDBACK_REPO ?? 'kaayro/office',
   // Guided sign-in: when Claude has no session, onboarding offers to run the
   // official `claude auth login`. ⚠️ Confirm with Anthropic that a third-party
-  // app may start this login before selling Office; turn it off with
+  // app may start this login; turn it off with
   // OFFICE_GUIDED_LOGIN=0 (the user then signs in with Claude Code themselves).
   guidedLogin: process.env.OFFICE_GUIDED_LOGIN !== '0',
 };

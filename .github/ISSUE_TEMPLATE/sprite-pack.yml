@@ -1,0 +1,32 @@
+name: 🎨 Paquete de sprites
+description: Proponer un paquete de arte para la ciudad.
+labels: [arte]
+body:
+  - type: markdown
+    attributes:
+      value: El arte debe ser original o tener una licencia compatible con CC BY 4.0. No se aceptan sprites copiados de otros juegos.
+  - type: input
+    id: name
+    attributes:
+      label: Nombre del paquete
+    validations:
+      required: true
+  - type: textarea
+    id: shots
+    attributes:
+      label: Capturas
+      description: Muestra la ciudad y algún cuarto con tu paquete.
+    validations:
+      required: true
+  - type: dropdown
+    id: base
+    attributes:
+      label: Skin base
+      options: [Acogedor, Moderno suave, Clásico retro, Sticker]
+  - type: checkboxes
+    id: license
+    attributes:
+      label: Licencia
+      options:
+        - label: El arte es mío (o tengo derecho a compartirlo) y acepto publicarlo bajo CC BY 4.0
+          required: true

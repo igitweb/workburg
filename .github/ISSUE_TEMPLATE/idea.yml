@@ -1,0 +1,28 @@
+name: 💡 Proponer una idea
+description: Algo nuevo o una mejora para Office.
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: ¿Qué problema resuelve?
+      description: Cuéntanos qué querías hacer y qué te lo impidió.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Tu idea
+      description: Cómo te imaginas que funcione. Un boceto ayuda mucho.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Otras opciones que pensaste
+  - type: checkboxes
+    id: help
+    attributes:
+      label: ¿Te gustaría ayudar a construirla?
+      options:
+        - label: Sí, puedo mandar un pull request

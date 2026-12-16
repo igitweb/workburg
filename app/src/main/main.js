@@ -11,7 +11,6 @@ import { PRODUCT, feedbackUrl, systemInfo } from './product.js';
 import { authStatus, cancelLogin, sendLoginCode, startLogin } from './claudeCli.js';
 import { cancelProviderLogin, providerSignedIn, startProviderLogin } from './acpSession.js';
 import { PROVIDERS, installProvider, isProvider, listProviders, resolveLaunch } from './providers.js';
-import { activateLicense, canUseAgents, licenseStatus, refreshLicense, removeLicense } from './license.js';
 import { absolutePath, listFolder, previewFile } from './files.js';
 import { isFolderTrusted, trustFolder } from './trust.js';
 import { applyMapEdit, canPlaceBuilding, freePlots } from './cityMap.js';
@@ -157,14 +156,7 @@ const handlers = {
     trustFolder(folder);
     return isFolderTrusted(folder);
   },
-  'agent:send': (_e, { agentId, text }) => {
-    if (!canUseAgents()) throw new Error('LICENSE_EXPIRED: Tu prueba de Office terminó. Activa tu licencia para seguir hablando con los agentes.');
-    return agents.sendMessage(agentId, text);
-  },
-  'license:status': () => licenseStatus(),
-  'license:refresh': () => refreshLicense(),
-  'license:activate': (_e, { key }) => activateLicense(key),
-  'license:remove': () => removeLicense(),
+  'agent:send': (_e, { agentId, text }) => agents.sendMessage(agentId, text),
   'agent:mode': (_e, { agentId, mode }) => agents.setPermissionMode(agentId, mode),
   'agent:interrupt': (_e, { agentId }) => agents.interrupt(agentId),
   'agent:history': (_e, { agentId }) => agents.history(agentId),

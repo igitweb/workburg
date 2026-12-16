@@ -1,4 +1,4 @@
-# Office · App (fases 1 a 4)
+# Office by igitweb · Guía de desarrollo
 
 App de escritorio (Electron + PixiJS + Claude Agent SDK). Es la ciudad isométrica en pixel art que maneja el Claude Code del usuario.
 
@@ -65,7 +65,7 @@ Variables opcionales:
   | Clásico retro | colores claros, contorno fino, franja turquesa en la pared |
   | Sticker | cuartos y ciudad recortados con borde blanco, tonos oscuros modernos |
 
-  Se inspiran en referencias que eligió Carlos, pero el arte es propio y está dibujado por código; no se calcó nada.
+  Se inspiran en referencias visuales del género, pero el arte es propio y está dibujado por código; no se calcó nada.
 - **Cuartos con muebles:** piso de duelas o tablones con borde de losa, muros con moldura, tapete, plantas, librero, escritorio con monitor, sillas, lámpara, cuadros, repisa y ventana. La sala de juntas tiene mesa con sillas.
 
 ## Qué agrega la fase 4
@@ -113,13 +113,8 @@ Variables opcionales:
   - El usuario escribe una idea, un error u otra cosa y ve exactamente lo que se enviará.
   - Office abre GitHub con el issue ya llenado y el usuario lo publica con su cuenta.
   - Solo va lo que escribió, más la versión y el sistema operativo si deja la casilla marcada.
-  - El repo de destino se configura en `src/main/product.js` (`kaayro/office-feedback`, por crear).
-- **Licencia** (`src/main/license.js`):
-  - 14 días de prueba con todo; un chip ⏳ muestra los días que quedan.
-  - Al terminar, la ciudad sigue visible, pero no se puede hablar con los agentes.
-  - La pantalla 🔑 activa una clave. El proveedor se cambia en `product.js` (`licenseProvider`): hoy es `none`, sin venta abierta; `mock` sirve para las pruebas.
-  - Para conectar Lemon Squeezy, Gumroad u otro, basta agregar un proveedor con `activate` y `validate`.
-  - Una clave activada sigue valiendo 14 días sin internet.
+  - El repo de destino se configura en `src/main/product.js` (`kaayro/office`).
+- **Licencia:** desde la versión open source no hay periodo de prueba ni claves; Office es gratis y su código es Apache 2.0.
 - **🔌 Conecta tu cuenta de Claude** (`src/main/claudeCli.js`, `ui/claudeLogin.js`):
   - Al empezar el onboarding, Office revisa si hay sesión con `claude auth status`. Si ya la hay, el paso ni aparece.
   - Si no, un botón corre `claude auth login`: se abre la página de Anthropic y Office espera solo hasta que se inicia sesión.
@@ -127,10 +122,10 @@ Variables opcionales:
   - También sirve una cuenta de Anthropic Console (API), y hay un enlace para crear cuenta.
   - Si una ciudad existente pierde la sesión, aparece la misma pantalla al abrir, con «Lo hago después».
   - Usa el Claude Code que Office trae adentro: no hay que instalar nada más.
-  - ⚠️ Interruptor `guidedLogin` en `product.js` (`OFFICE_GUIDED_LOGIN=0`): hay que validarlo con Anthropic antes de vender.
+  - ⚠️ Interruptor `guidedLogin` en `product.js` (`OFFICE_GUIDED_LOGIN=0`): falta confirmar con Anthropic que una app de terceros puede lanzar este login.
 - **Instaladores** (electron-builder):
   - `npm run dist:mac`, `dist:win` y `dist:linux` generan `.dmg`, instalador `.exe` (NSIS) y AppImage en `app/release/`. El `.deb` está apagado hasta tener un correo de mantenedor.
-  - En Windows se instala en la carpeta por defecto del usuario, sin pedir administrador ni dejar elegir otra carpeta (2026-12-15). Elegir `D:\Program Files` provocó errores en la primera prueba de Carlos.
+  - En Windows se instala en la carpeta por defecto del usuario, sin pedir administrador ni dejar elegir otra carpeta (2026-12-15). Elegir `D:\Program Files` provocó errores en las primeras pruebas.
   - Antes de guardar cada instalador, Actions abre la app empacada una vez (`OFFICE_SELFTEST=smoke`). Comprueba que carga, que muestra el onboarding, que corre su Claude Code y que se cierra sola. Si algo falla, termina con código 1 y el instalador no se guarda.
   - El flujo `.github/workflows/installers.yml` los construye en los 3 sistemas: a mano desde Actions, o al subir un tag `v*`.
   - El binario de Claude Code del SDK va fuera de `app.asar`, porque si no, no se puede ejecutar.
@@ -171,13 +166,13 @@ Desde la fase 3 también usa el modo construcción: traza calles, pone una fuent
 
 Desde la fase 4, la autoprueba también llena una pizarra y se la manda a un agente real. Comprueba que el agente repita lo que entendió sin empezar a trabajar, que luego escriba una nota en la pizarra y que mande una presentación a la pantalla. `OFFICE_SELFTEST=boards` prueba la pizarra y la pantalla sin agentes: deshacer, guardar, diapositivas, imagen, navegador y terminal.
 
-`OFFICE_SELFTEST=product` (fase 6, sin agentes; con `OFFICE_LICENSE_PROVIDER=mock`) manda a los agentes al parque y llena una sugerencia. También deja vencer la prueba, comprueba que bloquea el chat y activa una clave de prueba. Resultado (2026-12-15): 5 agentes en el parque, URL del issue correcta, chat bloqueado, clave mala rechazada y licencia activa. `OFFICE_SELFTEST=ping` le manda un mensaje corto al alcalde. Se corrió desde la app empacada (`release/mac-arm64`) y contestó «pong»: el `.app` sí arranca Claude Code.
+`OFFICE_SELFTEST=product` (fase 6, sin agentes) manda a los agentes al parque y llena una sugerencia. Resultado (2026-12-16, rama open source): 5 agentes descansando en el parque y la URL del issue correcta. `OFFICE_SELFTEST=ping` le manda un mensaje corto al alcalde. Se corrió desde la app empacada (`release/mac-arm64`) y contestó «pong»: el `.app` sí arranca Claude Code.
 
 `OFFICE_SELFTEST=catalog` (fase 5, sin agentes) pone los 6 modelos de edificio y la decoración nueva, y edita personajes con accesorios. También decora una oficina (sofá, planta, tele, librero movido, piso y muros) y exporta una plantilla de sprites. Luego repinta una pieza y carga el paquete. Resultado (2026-12-15): 6 modelos, 8 muebles y colores guardados, y 28 piezas exportadas y cargadas.
 
 `OFFICE_SELFTEST=login` prueba el inicio de sesión con una carpeta de configuración vacía (`CLAUDE_CONFIG_DIR`) y `BROWSER=/usr/bin/true`, así que nunca toca la sesión ni el navegador reales. Resultado (2026-12-15): aparece la pantalla, sale el enlace de Anthropic, un código incompleto muestra el aviso en español y «Cancelar» regresa. Con `OFFICE_SELFTEST_SIGNED_IN=1` y la sesión real, el paso no aparece.
 
-`OFFICE_SELFTEST=providers` (fase 7) prueba un agente que no es Claude, de punta a punta, sin cuentas ni red. Usa un agente ACP simulado (`test/fakeAcpAgent.mjs`) que se comporta en el cable como Codex o Gemini CLI. Se corre con `OFFICE_FAKE_PROVIDER=$PWD/test/fakeAcpAgent.mjs` y carpetas vacías en `OFFICE_HOME`, `OFFICE_FAKE_HOME`, `OFFICE_SELFTEST_FOLDER` y `CLAUDE_CONFIG_DIR`. Resultado (2026-12-15), 9 de 9 pasos: conectar la cuenta desde «Proveedores de IA», onboarding sin Claude, tarjeta de permiso (permitir y negar), la pizarra de Office usada sin tarjeta, el plan convertido en post-its, los modos propios del agente, conversación retomada tras cerrar, tarjeta «Falta conectar tu cuenta» y cambio de un agente a Claude. Aparte se comprobó con los agentes reales (Codex ACP 0.16.0 y Gemini CLI 0.74.0) la descarga con hash verificado, el arranque y que contestan «sin sesión»; **no** se probó el inicio de sesión ni una conversación real, porque requieren las cuentas de Carlos. `OFFICE_SELFTEST=ping` con un agente de Claude siguió contestando «pong».
+`OFFICE_SELFTEST=providers` (fase 7) prueba un agente que no es Claude, de punta a punta, sin cuentas ni red. Usa un agente ACP simulado (`test/fakeAcpAgent.mjs`) que se comporta en el cable como Codex o Gemini CLI. Se corre con `OFFICE_FAKE_PROVIDER=$PWD/test/fakeAcpAgent.mjs` y carpetas vacías en `OFFICE_HOME`, `OFFICE_FAKE_HOME`, `OFFICE_SELFTEST_FOLDER` y `CLAUDE_CONFIG_DIR`. Resultado (2026-12-15), 9 de 9 pasos: conectar la cuenta desde «Proveedores de IA», onboarding sin Claude, tarjeta de permiso (permitir y negar), la pizarra de Office usada sin tarjeta, el plan convertido en post-its, los modos propios del agente, conversación retomada tras cerrar, tarjeta «Falta conectar tu cuenta» y cambio de un agente a Claude. Aparte se comprobó con los agentes reales (Codex ACP 0.16.0 y Gemini CLI 0.74.0) la descarga con hash verificado, el arranque y que contestan «sin sesión»; **no** se probó el inicio de sesión ni una conversación real, porque requieren cuentas reales de cada proveedor. `OFFICE_SELFTEST=ping` con un agente de Claude siguió contestando «pong».
 
 Los proveedores viven en `src/main/providers.js` (registro, instalación), `acpSession.js` (sesión ACP con la misma interfaz que `agentSession.js`) y `mcpBridge.js` (las herramientas de Office por HTTP local). Variables: `OFFICE_CODEX_ACP_PATH` y `OFFICE_GEMINI_PATH` apuntan a un agente ya instalado.
 
@@ -189,9 +184,7 @@ Los proveedores viven en `src/main/providers.js` (registro, instalación), `acpS
 
 ## Pendiente
 - Probar los instaladores de Windows y Linux (el flujo de Actions los construye, pero no se han instalado en esas máquinas).
-- Firmar y notarizar: cuenta de Apple Developer y certificado de Windows.
-- Elegir precio y canal de venta, y conectar el proveedor de licencias real.
-- ~~Crear el repo público `kaayro/office-feedback`~~: ✅ creado el 2026-12-15, con etiquetas `idea`, `bug` y `feedback`.
+- Firmar y notarizar: cuenta de Apple Developer, y certificado de Windows (SignPath Foundation lo da gratis a proyectos open source).
 - Dibujar a mano los primeros paquetes de sprites oficiales (la plantilla ya existe), para subir el detalle de Acogedor y Moderno suave.
 - Paquetes de sprites para personajes y para las paredes y pisos de los cuartos (hoy cubren edificios, alcaldía, decoración y muebles).
 - Juntas sin aprobar cada asignación: hoy cada `assign_task` pide permiso, salvo que se elija «Permitir y no volver a preguntar».

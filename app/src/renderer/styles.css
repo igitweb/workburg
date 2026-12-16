@@ -320,8 +320,6 @@ select { width: auto; }
 .check-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .icon-btn { min-width: 32px; }
 
-.license-chip { background: #3a3324; }
-.license-chip.expired { background: var(--danger); color: #fff; }
 .form-error { color: #ff8a80; min-height: 1em; margin: 0; font-size: 12px; }
 .logo-by { font-size: 0.55em; letter-spacing: 1px; font-weight: 600; color: var(--muted); margin-left: 6px; text-transform: none; }
 

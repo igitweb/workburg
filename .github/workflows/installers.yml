@@ -1,14 +1,27 @@
 # Builds the Office installers on each operating system (the SDK ships a
 # platform-specific Claude Code binary, so each one is built natively), then
 # opens the packaged app once (OFFICE_SELFTEST=smoke) before keeping it.
-# Runs by hand (Actions → Instaladores → Run workflow) or when a v* tag is pushed.
-# The installers are unsigned for now; they are kept as workflow artifacts.
+# - Pull requests and pushes to main: builds the unpacked app (no installer) and
+#   runs the smoke test on the 3 systems.
+# - By hand (Actions → Instaladores → Run workflow) or a v* tag: builds the
+#   installers too. A tag also drafts a GitHub Release with the installers and
+#   their SHA-256 checksums; a maintainer reviews the draft and publishes it.
+# The installers are unsigned for now.
 name: Instaladores
 
 on:
   workflow_dispatch:
+  pull_request:
   push:
+    branches: [main]
     tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -39,7 +52,8 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - name: Build installer
-        run: npm run ${{ matrix.script }} -- --publish never
+        # Pull requests and main only need the unpacked app for the smoke test.
+        run: npm run ${{ matrix.script }} -- --publish never ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '--dir' || '' }}
         env:
           OFFICE_SELFTEST: ''
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
@@ -71,6 +85,7 @@ jobs:
           path: smoke/shots
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v5
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         with:
           name: office-${{ matrix.os }}
           path: |
@@ -78,3 +93,29 @@ jobs:
             app/release/*.exe
             app/release/*.AppImage
           if-no-files-found: error
+
+  # Drafts the Release for a v* tag. It stays a draft (not public) until a
+  # maintainer checks the notes and publishes it.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: office-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "${GITHUB_REF_NAME}" dist/*
+          --repo "${GITHUB_REPOSITORY}" --draft --prerelease
+          --title "Office by igitweb ${GITHUB_REF_NAME#v}"
+          --notes "Instaladores de ${GITHUB_REF_NAME}. Revisa CHANGELOG.md y completa estas notas antes de publicar."

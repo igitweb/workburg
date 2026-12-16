@@ -1,0 +1,48 @@
+name: 🐞 Reportar un error
+description: Algo no funciona como debería.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Gracias por avisar. Entre más detalle, más rápido lo arreglamos. No pegues contraseñas, tokens ni datos privados.
+  - type: textarea
+    id: what
+    attributes:
+      label: ¿Qué pasó?
+      description: Qué esperabas que pasara y qué pasó en realidad.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: |
+        1. Abre una oficina
+        2. Pide al agente...
+        3. Aparece el error...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Office
+      placeholder: 0.6.2
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Sistema operativo
+      options: [macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Proveedor del agente
+      options: [Claude, ChatGPT (Codex), Gemini, No aplica]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Capturas o mensajes de error
+      description: Arrastra aquí capturas de pantalla o pega el texto del error.

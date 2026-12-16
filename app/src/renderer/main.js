@@ -8,7 +8,6 @@ import { Builder, streetPath } from './ui/builder.js';
 import { Decorator } from './ui/decorator.js';
 import { ParkLife } from './iso/parklife.js';
 import { openFeedback } from './ui/feedback.js';
-import { licenseChip, openLicense } from './ui/license.js';
 import { ensureClaudeSession } from './ui/claudeLogin.js';
 import { defaultLayout } from './iso/rooms.js';
 import { activatePack, activePackId, exportTemplate } from './iso/packs.js';
@@ -333,24 +332,10 @@ function renderHud() {
       view.type === 'city' && !builder.active ? h('button', { class: 'pixel-btn small', 'data-test': 'build-button', onclick: () => enterBuildMode('building') }, '+ Edificio') : null,
       assistant ? h('button', { class: 'pixel-btn small', 'data-test': 'talk-mayor', onclick: () => openChat('mayor') }, `💬 ${assistant.name}`) : null,
       h('button', { class: 'pixel-btn small icon-btn', title: 'Proveedores de IA: Claude, ChatGPT y Gemini', 'data-test': 'providers-button', onclick: () => showProviders() }, '🧠'),
-      licenseChip(state.license, showLicense),
       h('button', { class: 'pixel-btn small icon-btn', title: 'Mandar una sugerencia', 'data-test': 'feedback', onclick: openFeedback }, '💡'),
     ),
   );
 }
-
-// ---------- License ----------
-function showLicense() {
-  openLicense(state.license, (status) => {
-    state.license = status;
-    renderHud();
-  });
-}
-window.addEventListener('office-license-expired', async () => {
-  state.license = await window.office.licenseStatus();
-  renderHud();
-  showLicense();
-});
 
 // ---------- Panel ----------
 const panel = () => document.getElementById('panel');
@@ -661,11 +646,6 @@ async function start() {
   setSkin(state.snapshot.city.settings?.skin);
   document.body.dataset.skin = skin.id;
   packs = await window.office.listPacks().catch(() => []);
-  state.license = await window.office.licenseStatus();
-  window.office.refreshLicense().then((status) => {
-    state.license = status;
-    renderHud();
-  });
   if (state.snapshot.customTheme) document.getElementById('customTheme').textContent = state.snapshot.customTheme;
   await scenes.init(document.getElementById('stage'));
   if (city().settings?.pack) await usePack(city().settings.pack);
@@ -717,7 +697,6 @@ window.__officeTest = {
   openRoomScreen,
   decorator,
   startDecorating,
-  showLicense,
   openFeedback,
   parkWalkers: () => parkLife.walkers(),
   rushToPark: () => parkLife.rush(),

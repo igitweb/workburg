@@ -31,7 +31,7 @@ Variables opcionales:
 | `allow: ["Edit"]`, carpeta de confianza | ✅ Paridad: esa regla no cubre `Write`, así que los dos lo piden (la CLI `-p` lo niega y el SDK manda la tarjeta) |
 | Sin reglas (control) | ✅ Pide permiso, como se espera |
 
-> `sandbox/` quedó marcada como confiable en `~/.claude.json` (`projects[...].hasTrustDialogAccepted: true`) el 2026-12-15, con la aprobación de Carlos. El respaldo previo quedó en el scratchpad de la sesión, que es temporal.
+> `sandbox/` quedó marcada como confiable en `~/.claude.json` (`projects[...].hasTrustDialogAccepted: true`) el 2026-12-15 para correr esta prueba.
 
 ### Hallazgos para el diseño
 1. **Confianza de carpetas:** Office necesita su propio diálogo de "¿confías en esta carpeta?", como la CLI. Mientras no se acepte, las reglas `allow` del proyecto no aplican. Esto se guarda en la configuración de Claude Code del usuario (`hasTrustDialogAccepted`).

@@ -321,8 +321,7 @@ export async function runSelfTest({ window, getCity, agents }) {
     }
   }
 
-  // OFFICE_SELFTEST=product: no agents. Park life, suggestions button and the
-  // license (run with OFFICE_LICENSE_PROVIDER=mock to activate a test key).
+  // OFFICE_SELFTEST=product: no agents. Park life and the suggestions button.
   if (process.env.OFFICE_SELFTEST === 'product') {
     try {
       await waitFor('window.__officeReady === true');
@@ -348,24 +347,6 @@ export async function runSelfTest({ window, getCity, agents }) {
       const sent = await js(`window.office.sendFeedback({ kind: 'bug', title: 'El zoom salta en el trackpad', body: 'Cuando pellizco muy rápido, el zoom brinca dos niveles.', includeSystem: true })`);
       result.feedbackUrl = decodeURIComponent(sent.url).slice(0, 160);
       await js(`document.querySelector('.modal-backdrop .form-actions .pixel-btn:not(.primary)').click()`);
-      // License: trial, then expired, then activated with a test key.
-      result.trial = await js('window.office.licenseStatus()');
-      await shot('p-4-trial-chip');
-      const licenseFile = path.join(process.env.OFFICE_HOME, 'license.json');
-      fs.writeFileSync(licenseFile, JSON.stringify({ trialStartedAt: new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString() }));
-      result.blocked = await js(`window.office.sendMessage({ agentId: 'mayor', text: 'hola' }).then(() => 'sent', (e) => e.message)`);
-      await waitFor(`!!document.querySelector('[data-test=license-dialog]')`);
-      await shot('p-5-expired');
-      await fill('[data-test=license-key]', 'nada-que-ver');
-      await click('[data-test=license-activate]');
-      await sleep(300);
-      result.badKey = await js(`document.querySelector('[data-test=license-error]').textContent`);
-      await fill('[data-test=license-key]', 'OFFICE-TEST-ABCD-1234');
-      await click('[data-test=license-activate]');
-      await sleep(600);
-      result.activated = await js('window.office.licenseStatus()');
-      result.chipGone = await js(`!document.querySelector('[data-test=license-chip]')`);
-      await shot('p-6-licensed');
       console.log(JSON.stringify(result));
     } catch (error) {
       console.log('PRODUCT TEST FAILED:', error.stack ?? error);
