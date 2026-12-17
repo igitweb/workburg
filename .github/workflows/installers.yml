@@ -1,0 +1,121 @@
+# Builds the Office installers on each operating system (the SDK ships a
+# platform-specific Claude Code binary, so each one is built natively), then
+# opens the packaged app once (OFFICE_SELFTEST=smoke) before keeping it.
+# - Pull requests and pushes to main: builds the unpacked app (no installer) and
+#   runs the smoke test on the 3 systems.
+# - By hand (Actions → Instaladores → Run workflow) or a v* tag: builds the
+#   installers too. A tag also drafts a GitHub Release with the installers and
+#   their SHA-256 checksums; a maintainer reviews the draft and publishes it.
+# The installers are unsigned for now.
+name: Instaladores
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            script: dist:mac
+          - os: windows-latest
+            script: dist:win
+          - os: ubuntu-latest
+            script: dist:linux
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: app
+    env:
+      OFFICE_SELFTEST: smoke
+      OFFICE_HOME: ${{ github.workspace }}/smoke/office-home
+      OFFICE_SELFTEST_SHOTS: ${{ github.workspace }}/smoke/shots
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Build installer
+        # Pull requests and main only need the unpacked app for the smoke test.
+        run: npm run ${{ matrix.script }} -- --publish never ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '--dir' || '' }}
+        env:
+          OFFICE_SELFTEST: ''
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      # Smoke test: the packaged app starts, shows onboarding, runs its bundled
+      # Claude Code and quits by itself. A failure here keeps the installer out.
+      - name: Smoke test (macOS)
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        run: '"release/mac-arm64/Office by igitweb.app/Contents/MacOS/Office by igitweb"'
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath "release/win-unpacked/Office by igitweb.exe" -Wait -PassThru
+          Write-Host "Office exit code: $($process.ExitCode)"
+          if ($process.ExitCode -ne 0) { exit 1 }
+          if (Get-Process -Name "Office by igitweb" -ErrorAction SilentlyContinue) { Write-Error "Office is still running after quitting"; exit 1 }
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: xvfb-run -a release/linux-unpacked/office-by-igitweb --no-sandbox
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: smoke-${{ matrix.os }}
+          path: smoke/shots
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v5
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: office-${{ matrix.os }}
+          path: |
+            app/release/*.dmg
+            app/release/*.exe
+            app/release/*.AppImage
+          if-no-files-found: error
+
+  # Drafts the Release for a v* tag. It stays a draft (not public) until a
+  # maintainer checks the notes and publishes it.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: office-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "${GITHUB_REF_NAME}" dist/*
+          --repo "${GITHUB_REPOSITORY}" --draft --prerelease
+          --title "Office by igitweb ${GITHUB_REF_NAME#v}"
+          --notes "Instaladores de ${GITHUB_REF_NAME}. Revisa CHANGELOG.md y completa estas notas antes de publicar."

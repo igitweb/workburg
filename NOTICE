@@ -1,0 +1,26 @@
+Office by igitweb
+Copyright 2026 IGITWEB
+
+El código de este repositorio se distribuye bajo la Licencia Apache 2.0 (ver LICENSE).
+El arte pixel (personajes, edificios, muebles y decoración dibujados por código,
+y el ícono en app/build/icon.png) se distribuye bajo Creative Commons Atribución 4.0
+Internacional (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/deed.es
+
+------------------------------------------------------------------------------
+Software de terceros que se incluye en los instaladores
+------------------------------------------------------------------------------
+
+Claude Code (Claude Agent SDK), de Anthropic PBC
+  Los instaladores llevan el ejecutable de Claude Code que trae el paquete
+  @anthropic-ai/claude-agent-sdk. NO es software libre ni forma parte de la
+  licencia de este proyecto: © Anthropic PBC, todos los derechos reservados; su
+  uso se rige por los acuerdos legales de Anthropic:
+  https://code.claude.com/docs/en/legal-and-compliance
+
+Electron (MIT), PixiJS (MIT), Zod (MIT) y las demás dependencias de npm conservan
+sus propias licencias, que viajan dentro de cada paquete en node_modules y en los
+instaladores.
+
+Office by igitweb es un proyecto independiente. No es un producto oficial de
+Anthropic, OpenAI ni Google. Claude y Claude Code son marcas de Anthropic; ChatGPT
+y Codex, de OpenAI; Gemini, de Google.

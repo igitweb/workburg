@@ -1,120 +1,96 @@
-# Office
+# Office by igitweb
 
-Proyecto propio de IGITWEB. Es el sucesor de `proyectos/oficina-visual` y de la idea del "edificio", pero **arranca desde cero**: no se reutiliza código.
+**Tu computadora convertida en una ciudad pixel art donde trabajan tus agentes de IA.**
 
-## La idea
-Una interfaz visual para Claude Code con estilo de juego **pixel art en vista isométrica**: una ciudad que se construye estilo *city builder*. Sirve para usar Claude Code sin saber manejar la terminal.
+Office es una app de escritorio, gratis y de código abierto, para usar [Claude Code](https://code.claude.com) sin pelearte con la terminal. Cada carpeta de tu computadora se vuelve una oficina con su propio agente; las empresas son edificios con director y sala de juntas, y el asistente general despacha desde la alcaldía.
 
-**Requisito duro:** el comportamiento tiene que ser idéntico al de Claude Code, sobre todo en permisos (aprobar o negar herramientas, modos de permiso, reglas de `settings.json`, hooks y `CLAUDE.md`).
+[English version](README.en.md) · [Descargas](https://github.com/kaayro/office/releases) · [Sugerencias y errores](https://github.com/kaayro/office/issues) · [Cómo contribuir](CONTRIBUTING.md)
 
-> Lección del intento anterior: el "edificio" corría a los agentes con `bypassPermissions` y una lista propia de acciones sensibles. Eso es justo lo que lo hacía distinto a Claude Code. En Office **no se inventan reglas de permisos**: se usan las de Claude Code tal cual.
+![La ciudad de Office](docs/img/ciudad.png)
 
-## Modelo de negocio
-- Se vende la interfaz (app de escritorio).
-- Cada usuario instala **su propio Claude Code** en su computadora. Office se conecta a esa instalación y **no pide iniciar sesión** ni toca credenciales.
-- *Por definir al terminar el proyecto:* precio (pago único o suscripción) y canal de venta (decisión de Carlos, 2026-12-15).
-- ⚠️ **Validar antes de vender:** Anthropic dice que un producto de terceros no puede ofrecer el login de claude.ai ni sus límites de uso sin aprobación previa. Aplica también a lo que se hace con el Agent SDK. Que Office use el Claude Code ya autenticado del usuario es defendible, pero no está claro. Hay que revisar los términos vigentes y, de ser posible, confirmarlo con Anthropic. Opción de respaldo: soportar también una API key propia del usuario.
+> ⚠️ **Beta.** Office funciona, pero todavía está verde: espera cambios y algún error. Cuéntanos lo que encuentres con el botón 💡 de la app.
 
-## Público objetivo
-Personas que quieren aprovechar Claude Code sin dominar la terminal. *Falta afinarlo* (¿freelancers, pymes, creadores, equipos pequeños?).
+## Lo que hace
 
-## Marca
-Nombre de trabajo: **Office**. La identidad visual y el tono están *por definir*. Ojo: el nombre no puede sugerir que es un producto oficial de Anthropic o de Claude.
+- **Una ciudad que es tu computadora.** Construye calles, edificios, parques y decoración estilo city builder. Cada pieza corresponde a algo real de Claude Code:
 
-## Etapa
-Idea con alcance definido y arranque desde cero (2026-12-15).
+  | En la ciudad | En tu computadora |
+  |---|---|
+  | Alcaldía | El asistente general, en tu carpeta personal |
+  | Edificio | Una empresa o proyecto grande (una carpeta con su `CLAUDE.md`) |
+  | Director general | El agente con el contexto de esa empresa |
+  | Oficina | Un proyecto: una carpeta con su propio agente |
+  | Junta general | El asistente reparte trabajo entre edificios |
+  | Post-its | Las tareas de cada agente |
 
----
+- **Los mismos permisos que la terminal.** Office no inventa reglas: usa tus `settings.json`, hooks, modos de permiso y `CLAUDE.md` tal cual. Cuando un agente quiere escribir un archivo o correr un comando, te aparece una tarjeta para **Permitir** o **Negar**.
+- **Pizarra.** Un lienzo infinito con notas, flechas, marcos, bocetos, imágenes y links. El agente la lee, te repite lo que entendió y espera tu visto bueno antes de trabajar.
+- **Pantalla.** Navegador, visor de PDF, video, imágenes y presentaciones en Markdown, más la terminal del agente en solo lectura.
+- **Juntas.** El director o el alcalde reparten encargos; los mensajeros caminan por las calles y los reportes regresan solos.
+- **Varios proveedores.** Cada agente puede trabajar con Claude, con ChatGPT (agente Codex) o con Gemini (Gemini CLI), usando tu propia suscripción.
+- **Personalízalo.** Cuatro skins, editor de personajes y de edificios, modo decorar para los cuartos y paquetes de sprites para que cualquier artista repinte la ciudad. Todo lo tuyo vive en `~/.office/` y sobrevive a las actualizaciones.
+- **Los agentes descansan.** Cuando no tienen trabajo salen a pasear al parque, y regresan corriendo cuando los necesitas.
 
-## Cómo se ve: la ciudad
-Cada pieza de la ciudad corresponde a un concepto real de Claude Code:
-
-| En la ciudad | En Claude Code |
+| Pizarra | Pantalla |
 |---|---|
-| **Ciudad** | La computadora del usuario |
-| **Alcaldía** | Asistente general: carpeta raíz, `~/.claude`, `CLAUDE.md` global y configuración del sistema |
-| **Edificio corporativo** | Empresa o proyecto grande: una carpeta con su propio `CLAUDE.md` |
-| **Director general** | Agente con el contexto de la empresa |
-| **Oficina** | Un proyecto: una carpeta y sus sesiones |
-| **Junta general** | El asistente general reparte trabajo a los edificios (orquestación de agentes) |
-| **Post-its** | Tareas de las sesiones, juntadas por edificio |
+| ![Pizarra](docs/img/pizarra.png) | ![Pantalla](docs/img/pantalla.png) |
+| **Oficina decorada** | **Skin Sticker** |
+| ![Oficina](docs/img/oficina.png) | ![Skin Sticker](docs/img/skin-sticker.png) |
 
-### Primer arranque (onboarding)
-1. Se instala Office. La app revisa que Claude Code esté instalado y autenticado, y si falta algo explica cómo resolverlo.
-2. Nace el **asistente general**. El usuario le pone nombre y elige su cuerpo, del catálogo o con el editor de personajes.
-3. El asistente explica cómo funciona la ciudad y acompaña a construir el primer edificio.
+## Instalar
 
-### Elementos
-- **Alcaldía:** ahí vive el asistente general. Desde ahí se administra el sistema y se convoca la junta general.
-- **Edificios corporativos:** cada uno tiene director general, sala de juntas y oficinas (una por proyecto).
-- **Sala de juntas:** tablero de post-its con las tareas de todo el edificio. Cada post-it lleva el color y el nombre de la oficina dueña de la tarea. Incluye pizarra, pantalla y archivero.
-- **Oficina:** pizarra, tablero de tareas (solo las suyas), pantalla y archivero.
-- **Pizarra:** lienzo visual para exponer ideas con notas, imágenes, flechas, bocetos y referencias. Los agentes que corresponda la leen y la ejecutan. La referencia de funcionalidad es Clonify Studio, pero se construye propia, sin copiar su diseño. Referencia: <https://www.clonify.com/en/studio>. Lo que esa página describe (2026-12-15):
-  - Se sueltan en cualquier parte del lienzo clips, notas de voz, fotos y links.
-  - El usuario pide en el chat, con sus palabras, lo que quiere; la IA usa el material del lienzo y, antes de arrancar, repite lo que entendió.
-  - Las notas de voz cuentan como instrucciones.
-  - Produce piezas terminadas: reels con subtítulos, videos largos y presentaciones, armados en la computadora del usuario, sin subir nada.
-  - Usa la suscripción de Claude del usuario; imágenes con otros proveedores o llaves propias.
+Descarga el instalador de tu sistema en [Releases](https://github.com/kaayro/office/releases):
 
-  La página no detalla elementos del lienzo (flechas, formas, marcos, agrupar, exportar). Para Office se propone sumar notas de texto, flechas, bocetos y marcos, y que los agentes lean también cómo están conectados.
-- **Pantalla:** visor de videos, presentaciones, navegador, terminal y simuladores.
-- **Archivero:** los archivos tal cual están en la computadora, con vista previa en una ventana emergente estilo carpeta.
-- **Calles:** conectan edificios. Pueden mostrar visualmente el trabajo que va de un lado a otro.
-- **Parques (propuesta):**
-  - *Parque de experimentos:* zona sandbox para probar ideas sueltas sin crear un proyecto.
-  - *Plaza del reloj:* tareas programadas y agentes trabajando en segundo plano.
-  - *Kiosco o mercado:* catálogo de skills, plugins y conectores (MCP) para instalar.
+| Sistema | Archivo | Nota |
+|---|---|---|
+| macOS (Apple Silicon) | `.dmg` | Sin firma todavía: la primera vez, clic derecho sobre la app → **Abrir**. |
+| Windows 10/11 | `.exe` | Sin firma todavía: en el aviso de SmartScreen, **Más información** → **Ejecutar de todas formas**. Se instala en tu usuario, sin pedir administrador. |
+| Linux (x64) | `.AppImage` | `chmod +x Office*.AppImage` y ábrelo. |
 
-### Editores y catálogos
-- Editor de personajes y catálogo de personajes.
-- Editor de construcciones (edificios) y su catálogo.
-- Editor de oficinas o habitaciones y su catálogo.
+**Requisitos:** una cuenta de [Claude](https://claude.ai) (Pro, Max, Team o Enterprise) o de Anthropic Console. No hace falta instalar Claude Code: Office trae el suyo y, si no tienes sesión, te guía para iniciarla en la página oficial de Anthropic. Office nunca ve tu contraseña.
 
-### Personalización que sobrevive a las actualizaciones
-Todo lo que personalice el usuario (temas, personajes, edificios, layouts y assets) vive **fuera de la app**, en su carpeta de datos (por ejemplo `~/.office/`), como una capa que se aplica encima. Las actualizaciones reemplazan la app pero nunca tocan esa carpeta.
+> Varios agentes trabajando a la vez usan tu límite de Claude más rápido. Office no cobra nada; lo que consumes es de tu propia cuenta.
 
-### Botón de sugerencias
-Un botón pequeño para mandar sugerencias de cambios a la interfaz. Solo se envía lo que el usuario escribe, nunca código ni archivos, salvo que él lo adjunte. *Por definir:* a dónde llegan (GitHub Issues, formulario o backend propio).
+## Privacidad y seguridad
 
-### Plataformas
-Linux, macOS y Windows.
+- Todo corre en tu computadora. Office no tiene servidor ni recoge datos.
+- Los agentes solo hacen lo que tus permisos de Claude Code dejan; lo demás te lo preguntan.
+- La primera vez que un agente entra a una carpeta, Office te pide confirmar que confías en ella, igual que la terminal.
+- El botón 💡 solo abre GitHub con un issue que tú revisas y publicas con tu cuenta.
+- ¿Encontraste una vulnerabilidad? Repórtala en privado, como explica [SECURITY.md](SECURITY.md).
 
----
+## Correrlo desde el código
 
-## Decisión técnica
-- **Motor: Claude Agent SDK (TypeScript)** ✅ *confirmado por Carlos.*
-  - Usa el Claude Code instalado del usuario (`pathToClaudeCodeExecutable`).
-  - `settingSources: ['user','project','local']` y el system prompt `claude_code`, para que lea los mismos settings, permisos, hooks y `CLAUDE.md` que la CLI.
-  - `canUseTool` muestra el diálogo de permiso dentro del juego. `AskUserQuestion` y los modos de permiso (`default`, `acceptEdits`, `plan`) tienen su equivalente en la UI.
-  - Cada agente guarda su identidad (nombre, cuerpo, carpeta y `session_id`) para retomar conversaciones.
-- **Requisito de instalación:** que el usuario tenga Claude Code con sesión iniciada, ya sea de terminal o de escritorio. El SDK trae su propio ejecutable de Claude Code y usa la sesión que ya existe en la computadora. *Comprobado en Mac (fase 0):* aquí solo está la app de escritorio, sin `claude` en la terminal, y funcionó sin pedir login. Falta comprobarlo en Windows y Linux.
-- **Shell de escritorio: Electron** *(propuesta)*. El SDK es Node, así que Electron lo corre directo en Linux, macOS y Windows. Tauri es más ligero, pero obligaría a empaquetar Node aparte.
-- **Render: PixiJS** *(propuesta)* para la ciudad isométrica en pixel art.
+```bash
+git clone https://github.com/kaayro/office.git
+cd office/app
+npm install
+npm start
+```
 
-Opciones descartadas: `claude -p` (no puede preguntar permisos), PTY (poca libertad visual; queda como pantalla de terminal opcional) y mods oficiales (no alcanzan para un juego aparte).
+Necesitas Node.js 22 o más reciente. La guía de desarrollo, la arquitectura y las autopruebas están en [`app/README.md`](app/README.md). [`poc-permisos/`](poc-permisos/README.md) es la prueba de concepto que validó que los permisos se comportan igual que en la CLI.
 
-## Riesgos
-- **Licencia y autenticación:** ver "Modelo de negocio". Es la decisión que define si se puede vender.
-- **Paridad con la CLI:** todo lo que pide Claude Code (permisos, preguntas, plan mode, hooks) necesita su equivalente visual.
-- **Alcance:** es un producto grande, así que se construye por fases.
-- **Arte:** personajes, edificios y muebles en pixel art isométrico son mucho trabajo. Conviene un sistema modular de capas (cuerpo, ropa, pelo) y assets con licencia clara.
-- **Costo para el usuario:** varios agentes trabajando a la vez consumen sus límites o su API.
+## Hoja de ruta
 
-## Fases (propuesta)
-0. **Prueba de concepto de permisos** — ✅ *núcleo validado (2026-12-15), en [`poc-permisos/`](poc-permisos/README.md).* La tarjeta de permiso funciona de punta a punta, carga la misma configuración que la CLI, no pide login y las reglas `allow`/`deny` dan resultados idénticos a la CLI. Hallazgo: hace falta un diálogo de confianza de carpetas, como el de la CLI. Las tarjetas de `AskUserQuestion` y del plan mode se resolvieron en la fase 1.
-1. **MVP jugable** — ✅ *hecho (2026-12-15), en [`app/`](app/README.md).* Incluye el onboarding con catálogo y editor de personajes, la ciudad, el edificio, la oficina, la alcaldía, el chat con tarjetas de permiso, preguntas y plan, la confianza de carpetas, los post-its que salen de las tareas del agente y el archivero con vista previa. La autoprueba pasó 9 de 9 pasos con entorno limpio. Falta probarlo en Windows y Linux.
-2. **Ciudad** — ✅ *hecho (2026-12-15), en [`app/`](app/README.md).* Cada edificio tiene un director general y una sala de juntas con el tablero de todo el edificio. La junta general sale de la alcaldía y la del edificio, de su sala; los encargos llegan como post-its y los reportes regresan solos. También hay mensajeros que caminan, edificios de varios pisos y el historial del chat al retomar. La autoprueba pasó 13 de 13 pasos con una junta real.
-3. **Constructor de ciudad y skins** — ✅ *hecho (2026-12-15), rama `fase-3`. La autoprueba pasó 15 de 15 pasos.* Un modo construcción estilo SimCity para trazar calles y colocar o mover edificios, parques y decoración, con un mapa que crece. Los mensajeros siguen las calles. Además, skins: estilos visuales intercambiables (Acogedor, Moderno suave, Clásico retro y Sticker), inspirados en referencias de Carlos pero con arte propio, y muebles con más detalle.
-4. **Pizarra y pantalla** — *en curso (rama `fase-4`).* La pizarra es un lienzo infinito con notas, texto, cajas, círculos, marcos, flechas, bocetos, imágenes, links y archivos. El agente del cuarto la lee y también escribe en ella. «Enviar al agente»: el agente repite lo que entendió y espera tu visto bueno. La pantalla trae navegador, visor (video, PDF, imágenes, texto y presentaciones en Markdown) y una terminal de solo lectura, y el agente puede mandar cosas a ella. Quedan fuera por ahora: notas de voz (requieren un servicio de transcripción), terminal interactiva, simuladores y producción de video.
-5. **Editores y catálogos:** personajes, construcciones y oficinas, más la capa de personalización y los paquetes de sprites por skin (`~/.office/custom/skins/`).
-6. **Producto:** parques con función, botón de sugerencias, instaladores para las tres plataformas, licenciamiento y venta.
+- Firmar los instaladores de Windows y macOS.
+- Instalador para Mac con Intel y paquete `.deb`.
+- Paquetes de sprites oficiales dibujados a mano, y sprites para personajes y cuartos.
+- Notas de voz en la pizarra, terminal interactiva y simuladores en la pantalla.
+- Juntas sin tener que aprobar cada encargo.
 
-> Reacomodo del 2026-12-15, decidido por Carlos: el constructor y las skins pasan a la fase 3, y lo demás se recorre una fase.
+¿Quieres ayudar con alguno? Busca los issues con la etiqueta [`good first issue`](https://github.com/kaayro/office/labels/good%20first%20issue) o [`help wanted`](https://github.com/kaayro/office/labels/help%20wanted), o propón tu idea en [Discussions](https://github.com/kaayro/office/discussions).
 
-## Pendientes de Carlos
-- [x] Referencia de la pizarra: Clonify Studio (ver Pizarra).
-- [ ] Afinar el público objetivo.
-- [x] Precio y canal de venta: se definen al terminar el proyecto.
-- [x] GitHub: cuenta `kaayro` (la de siempre). Falta crear el repo remoto, con su permiso.
-- [ ] Aprobar las fases y las propuestas técnicas (Electron + PixiJS).
-- [ ] Decidir si se valida la licencia con Anthropic antes de la fase 1.
+## Comunidad
+
+- [Cómo contribuir](CONTRIBUTING.md)
+- [Código de conducta](CODE_OF_CONDUCT.md)
+- [Seguridad](SECURITY.md)
+- [Cambios por versión](CHANGELOG.md)
+
+## Licencia
+
+- El código es [Apache 2.0](LICENSE).
+- El arte pixel (personajes, edificios, muebles, decoración e ícono) es [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
+- Los instaladores incluyen el ejecutable de **Claude Code**, que es de Anthropic y **no** es software libre; se rige por los [términos de Anthropic](https://code.claude.com/docs/en/legal-and-compliance). Detalles en [NOTICE](NOTICE).
+
+Office by igitweb es un proyecto independiente de [IGITWEB](https://github.com/kaayro). No es un producto oficial de Anthropic, OpenAI ni Google. Claude y Claude Code son marcas de Anthropic.

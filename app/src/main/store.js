@@ -23,9 +23,12 @@ function emptyCity() {
 const DEFAULT_DIRECTOR_BODY = { skin: '#e0ac69', hair: '#3b2a20', shirt: '#2b2d42', pants: '#1d1e2c', hairStyle: 'short' };
 export const OFFICES_PER_FLOOR = 5;
 
-function newDirector(name, body) {
-  return { id: `d-${randomUUID().slice(0, 8)}`, name: name || 'Director', body: body ?? { ...DEFAULT_DIRECTOR_BODY } };
+function newDirector(name, body, provider) {
+  return { id: `d-${randomUUID().slice(0, 8)}`, name: name || 'Director', body: body ?? { ...DEFAULT_DIRECTOR_BODY }, provider };
 }
+
+// The AI provider of a new agent: the one chosen in the form, or the city's default.
+const providerFor = (city, provider) => provider ?? city.settings?.defaultProvider ?? 'claude';
 
 export function loadCity() {
   let city;
@@ -55,20 +58,24 @@ export function readCustomTheme() {
   }
 }
 
-export function createAssistant(city, { name, body }) {
-  city.assistant = { id: 'mayor', name, body, createdAt: new Date().toISOString() };
+export function createAssistant(city, { name, body, provider }) {
+  city.assistant = { id: 'mayor', name, body, provider: providerFor(city, provider), createdAt: new Date().toISOString() };
   return city.assistant;
 }
 
-export function createBuilding(city, { name, folder, tile, directorName, directorBody }) {
+const MODELS = ['tower', 'lowrise', 'house', 'factory', 'cafe', 'studio'];
+const isColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value ?? ''));
+
+export function createBuilding(city, { name, folder, tile, directorName, directorBody, model, color, provider }) {
   const index = city.buildings.length;
   const building = {
     id: `b-${randomUUID().slice(0, 8)}`,
     name,
     folder,
-    color: BUILDING_COLORS[index % BUILDING_COLORS.length],
+    color: isColor(color) ? color : BUILDING_COLORS[index % BUILDING_COLORS.length],
+    model: MODELS.includes(model) ? model : 'tower',
     tile,
-    director: newDirector(directorName, directorBody),
+    director: newDirector(directorName, directorBody, providerFor(city, provider)),
     offices: [],
   };
   city.tasks[building.id] ??= [];
@@ -76,7 +83,16 @@ export function createBuilding(city, { name, folder, tile, directorName, directo
   return building;
 }
 
-export function createOffice(city, buildingId, { name, folder, agentName, body }) {
+export function updateBuilding(city, buildingId, { name, model, color }) {
+  const building = city.buildings.find((b) => b.id === buildingId);
+  if (!building) throw new Error('Building not found');
+  if (name) building.name = String(name).slice(0, 32);
+  if (MODELS.includes(model)) building.model = model;
+  if (isColor(color)) building.color = color;
+  return building;
+}
+
+export function createOffice(city, buildingId, { name, folder, agentName, body, provider }) {
   const building = city.buildings.find((b) => b.id === buildingId);
   if (!building) throw new Error('Building not found');
   const office = {
@@ -84,7 +100,7 @@ export function createOffice(city, buildingId, { name, folder, agentName, body }
     name,
     folder,
     color: OFFICE_COLORS[(city.buildings.flatMap((b) => b.offices).length) % OFFICE_COLORS.length],
-    agent: { id: `a-${randomUUID().slice(0, 8)}`, name: agentName, body },
+    agent: { id: `a-${randomUUID().slice(0, 8)}`, name: agentName, body, provider: providerFor(city, provider) },
   };
   building.offices.push(office);
   city.tasks[office.id] ??= [];

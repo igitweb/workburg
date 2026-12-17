@@ -1,0 +1,9 @@
+# Blank issues stay enabled: the in-app 💡 button opens a prefilled blank issue.
+blank_issues_enabled: true
+contact_links:
+  - name: 💬 Preguntas y ayuda
+    url: https://github.com/kaayro/office/discussions/categories/q-a
+    about: Dudas sobre cómo usar Office. Pregúntalas en Discussions.
+  - name: 🔒 Reportar una vulnerabilidad
+    url: https://github.com/kaayro/office/security/advisories/new
+    about: Nunca en un issue público. Repórtala en privado.

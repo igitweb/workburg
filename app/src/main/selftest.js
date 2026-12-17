@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export async function runSelfTest({ window, getCity }) {
+export async function runSelfTest({ window, getCity, agents }) {
   window.webContents.on('console-message', (event) => {
     if (event.level === 'error' || event.level === 'warning') console.log(`[renderer ${event.level}] ${event.message}`);
   });
@@ -40,6 +40,410 @@ export async function runSelfTest({ window, getCity }) {
       throw error;
     }
   };
+
+  // OFFICE_SELFTEST=smoke: the installed app on a clean machine (CI, no Claude
+  // account). The window loads, onboarding shows and the bundled Claude Code
+  // runs. Returns false on failure so the process exits with code 1.
+  if (process.env.OFFICE_SELFTEST === 'smoke') {
+    try {
+      await waitFor('window.__officeReady === true', 60000);
+      const onboarding = await js(`!!document.querySelector('[data-test=onboarding]')`);
+      const auth = await js('window.office.claudeAuthStatus()');
+      const info = await js('window.office.productInfo()');
+      await shot('smoke');
+      const ok = onboarding && typeof auth.loggedIn === 'boolean' && !auth.error;
+      console.log(`SMOKE ${ok ? 'OK' : 'FAILED'}`, JSON.stringify({ onboarding, auth: { loggedIn: auth.loggedIn, error: auth.error ?? null }, version: info.version, platform: info.platform }));
+      return ok;
+    } catch (error) {
+      console.log('SMOKE FAILED:', error.stack ?? error);
+      return false;
+    }
+  }
+
+  // OFFICE_SELFTEST=login: onboarding with Claude signed out. Run with
+  // CLAUDE_CONFIG_DIR set to an empty folder and BROWSER=/usr/bin/true, so the
+  // real session and the real browser are never touched.
+  if (process.env.OFFICE_SELFTEST === 'login') {
+    try {
+      await waitFor('window.__officeReady === true');
+      const result = {};
+      await click('[data-test=onboarding-start]');
+      if (process.env.OFFICE_SELFTEST_SIGNED_IN) {
+        // Signed in already: the connect step must not show up.
+        await waitFor(`!!document.querySelector('[data-test=assistant-name]')`, 20000);
+        console.log('LOGIN', JSON.stringify({ skipped: true, connectShown: await js(`!!document.querySelector('[data-test=claude-connect]')`) }));
+        return;
+      }
+      await waitFor(`!!document.querySelector('[data-test=claude-login]')`);
+      await shot('l-1-connect');
+      await click('[data-test=claude-login]');
+      await waitFor(`!!document.querySelector('[data-test=claude-reopen]')`, 20000);
+      await shot('l-2-waiting');
+      result.waiting = await js(`!!document.querySelector('[data-test=claude-waiting]')`);
+      await fill('[data-test=claude-code]', 'codigo-falso');
+      await click('[data-test=claude-code-send]');
+      // A wrong code: Claude Code says so and keeps waiting; the screen shows it.
+      await waitFor(`!!document.querySelector('[data-test=claude-message]')`, 30000);
+      result.message = await js(`document.querySelector('[data-test=claude-message]').textContent`);
+      await shot('l-3-after-bad-code');
+      await click('[data-test=claude-cancel]');
+      result.backToChoose = await js(`!!document.querySelector('[data-test=claude-login]')`);
+      console.log('LOGIN', JSON.stringify(result));
+    } catch (error) {
+      console.log('LOGIN TEST FAILED:', error.stack ?? error);
+    }
+    return;
+  }
+
+  // OFFICE_SELFTEST=general: a general meeting from the town hall with two
+  // buildings (run on the city a full test left, with OFFICE_SELFTEST_FOLDER).
+  // Each building's office must create its own file.
+  if (process.env.OFFICE_SELFTEST === 'general') {
+    try {
+      await waitFor('window.__officeReady === true');
+      const t = 'window.__officeTest';
+      const first = getCity().buildings[0];
+      const folderA = first.offices[0].folder;
+      const folderB = path.join(folderA, 'taller');
+      fs.mkdirSync(folderB, { recursive: true });
+      for (const file of [path.join(folderA, 'general-a.txt'), path.join(folderB, 'general-b.txt')]) fs.rmSync(file, { force: true });
+      await js(`window.office.trustFolder(${JSON.stringify(folderB)})`);
+      if (!getCity().buildings.find((b) => b.name === 'Taller')) {
+        await js(`window.office.createBuilding({ name: 'Taller', folder: ${JSON.stringify(folderB)}, model: 'factory', color: '#3d85c6', directorName: 'Tere' })`);
+        const taller = getCity().buildings.find((b) => b.name === 'Taller');
+        await js(`window.office.createOffice({ buildingId: ${JSON.stringify(taller.id)}, name: 'Bodega', folder: ${JSON.stringify(folderB)}, agentName: 'Beto', body: ${t}.state.snapshot.city.assistant.body })`);
+      }
+      await js(`${t}.refresh()`);
+      await js(`${t}.navigate({ type: 'hall' })`);
+      await click('[data-test=convene]');
+      await waitFor(`!!document.querySelector('[data-test=junta-goal]')`);
+      await fill('[data-test=junta-goal]', 'Dos encargos, uno por edificio: que la oficina Prueba (edificio ${first.name}) cree el archivo general-a.txt con el texto exacto: uno. Y que la oficina Bodega (edificio Taller) cree el archivo general-b.txt con el texto exacto: dos. Nada más.');
+      await click('[data-test=junta-submit]');
+      await waitFor(`${t}.chats.status('mayor') === 'permission'`, 240000);
+      await js(`${t}.navigate({ type: 'city' })`);
+      await js(`${t}.approveAll()`);
+      await waitFor(`${t}.messengers() > 0`, 30000);
+      await sleep(800);
+      await shot('g-1-city-messengers');
+      const ids = () => getCity().buildings.flatMap((b) => [b.director.id, ...b.offices.map((o) => o.agent.id)]).concat('mayor');
+      const start = Date.now();
+      let done = false;
+      while (Date.now() - start < 600000) {
+        await js(`${t}.approveAll()`);
+        const files = fs.existsSync(path.join(folderA, 'general-a.txt')) && fs.existsSync(path.join(folderB, 'general-b.txt'));
+        const idle = await js(`${JSON.stringify(ids())}.every((id) => ${t}.chats.status(id) === null)`);
+        if (files && idle) {
+          done = true;
+          break;
+        }
+        await sleep(1500);
+      }
+      await js(`${t}.navigate({ type: 'hall' })`);
+      await js(`${t}.tap('board')`);
+      await sleep(800);
+      await shot('g-2-hall-board');
+      await js(`${t}.openChat('mayor')`);
+      await sleep(800);
+      await shot('g-3-mayor-summary');
+      const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : null);
+      console.log('GENERAL', JSON.stringify({ done, a: read(path.join(folderA, 'general-a.txt')), b: read(path.join(folderB, 'general-b.txt')), seconds: Math.round((Date.now() - start) / 1000) }));
+    } catch (error) {
+      console.log('GENERAL TEST FAILED:', error.stack ?? error);
+    }
+    return;
+  }
+
+  // OFFICE_SELFTEST=ping: one short message to the mayor, to check that the
+  // installed app can start Claude Code (the binary unpacked next to app.asar).
+  if (process.env.OFFICE_SELFTEST === 'ping') {
+    try {
+      await waitFor('window.__officeReady === true');
+      const t = 'window.__officeTest';
+      await js(`${t}.openChat('mayor')`);
+      await waitFor(`!!document.querySelector('.chat-input textarea, textarea')`);
+      await js(`(() => { const area = document.querySelector('.chat-panel textarea, textarea'); area.value = 'Responde solo con la palabra: pong'; area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`);
+      await waitFor(`[...document.querySelectorAll('.chat-entry.assistant')].some((e) => /pong/i.test(e.textContent))`, 120000);
+      await shot('ping');
+      console.log('PING OK', JSON.stringify({ packaged: process.resourcesPath.includes('.app'), resources: process.resourcesPath }));
+    } catch (error) {
+      console.log('PING FAILED:', error.stack ?? error);
+    }
+    return;
+  }
+
+  // OFFICE_SELFTEST=providers: an agent that is not Claude, end to end, with no
+  // account and no network. Run with OFFICE_FAKE_PROVIDER=test/fakeAcpAgent.mjs,
+  // an empty OFFICE_HOME, OFFICE_FAKE_HOME, OFFICE_SELFTEST_FOLDER and an empty
+  // CLAUDE_CONFIG_DIR (folder trust is written there). Returns false on failure.
+  if (process.env.OFFICE_SELFTEST === 'providers') {
+    const t = 'window.__officeTest';
+    const result = {};
+    const idle = () => waitFor(`${t}.chats.status(${t}.state.panel.agentId) === null`, 30000);
+    const lastAssistant = () => js(`[...document.querySelectorAll('.chat-entry.assistant')].at(-1)?.textContent ?? ''`);
+    const say = async (text) => {
+      await fill('[data-test=chat-input]', text);
+      await click('[data-test=chat-send]');
+    };
+    try {
+      await step('app ready', () => waitFor('window.__officeReady === true', 60000));
+      await step('providers screen: sign in and make it the default', async () => {
+        await click('[data-test=onboarding-other]');
+        await waitFor(`!!document.querySelector('[data-test=provider-fake]')`);
+        result.listed = await js(`[...document.querySelectorAll('.provider-row')].map((row) => row.dataset.test)`);
+        await click('[data-test=provider-check-fake]');
+        await waitFor(`document.querySelector('[data-test=provider-state-fake]')?.textContent.includes('Sin cuenta')`, 30000);
+        await shot('p-1-providers');
+        await click('[data-test=provider-login-fake]');
+        await waitFor(`document.querySelector('[data-test=provider-state-fake]')?.textContent.includes('Cuenta conectada')`, 30000);
+        await click('[data-test=provider-make-default-fake]');
+        await waitFor(`!!document.querySelector('[data-test=provider-default-fake]')`);
+        await shot('p-2-connected');
+        await click('[data-test=providers-close]');
+      });
+      await step('onboarding, building and office on that provider', async () => {
+        await waitFor(`!!document.querySelector('[data-test=assistant-name]')`);
+        await fill('[data-test=assistant-name]', 'Ada');
+        await click('[data-test=onboarding-next]');
+        await waitFor(`!!document.querySelector('[data-test=catalog-robin]')`);
+        await click('[data-test=onboarding-next]');
+        await waitFor(`!!document.querySelector('.rpg-dialog')`);
+        await click('[data-test=onboarding-next]');
+        await waitFor(`!!document.querySelector('[data-test=building-name]')`);
+        result.formDefault = await js(`document.querySelector('[data-test=provider-select]').value`);
+        await fill('[data-test=building-name]', 'Taller');
+        await click('[data-test=choose-folder]');
+        await waitFor(`document.querySelector('[data-test=folder-path]').textContent.length > 20`);
+        await click('[data-test=submit]');
+        await waitFor(`${t}.state.view.type === 'building'`);
+        if (!(await js(`${t}.tap('add-office')`))) throw new Error('add-office not found');
+        await waitFor(`!!document.querySelector('[data-test=office-name]')`);
+        await fill('[data-test=office-name]', 'Prueba');
+        await fill('[data-test=agent-name]', 'Bit');
+        await click('[data-test=choose-folder]');
+        await waitFor(`document.querySelector('[data-test=folder-path]').textContent.length > 20`);
+        await click('[data-test=submit]');
+        await waitFor(`${t}.state.view.type === 'office'`);
+        const city = getCity();
+        result.agentProviders = { mayor: city.assistant.provider, director: city.buildings[0].director.provider, office: city.buildings[0].offices[0].agent.provider };
+        if (Object.values(result.agentProviders).some((p) => p !== 'fake')) throw new Error(`providers not saved: ${JSON.stringify(result.agentProviders)}`);
+      });
+      const office = () => getCity().buildings[0].offices[0];
+      const file = () => path.join(office().folder, 'fake-provider.txt');
+      await step('chat: permission card from the agent, own tools without a card', async () => {
+        fs.rmSync(file(), { force: true });
+        await js(`${t}.tap('agent')`);
+        await waitFor(`!!document.querySelector('[data-test=trust-yes]') || !!document.querySelector('[data-test=chat-input]')`);
+        if (await js(`!!document.querySelector('[data-test=trust-yes]')`)) await click('[data-test=trust-yes]');
+        await waitFor(`!!document.querySelector('[data-test=chat-input]') && !document.querySelector('[data-test=chat-input]').disabled`);
+        await say('Crea el archivo de prueba.');
+        await waitFor(`!!document.querySelector('[data-test=permission-card]:not(.resolved)')`, 30000);
+        result.card = await js(`document.querySelector('[data-test=permission-card]').innerText.slice(0, 300)`);
+        result.cardHasAlways = await js(`!!document.querySelector('[data-test=permission-always]')`);
+        await shot('p-3-permission');
+        if (fs.existsSync(file())) throw new Error('the file was written before the permission was given');
+        await click('[data-test=permission-card]:not(.resolved) [data-test=permission-allow]');
+        await idle();
+        result.firstTurn = await lastAssistant();
+        result.cards = await js(`document.querySelectorAll('[data-test=permission-card]').length`);
+        result.fileContent = fs.readFileSync(file(), 'utf8');
+        result.tasks = getCity().tasks[office().id].map((task) => `${task.text}:${task.status}`);
+        result.sessionSaved = Boolean(getCity().sessions[office().agent.id]);
+        if (!result.firstTurn.includes('archivo=creado') || !result.firstTurn.includes('instrucciones=sí')) throw new Error(`unexpected first turn: ${result.firstTurn}`);
+        if (!result.firstTurn.includes('pizarra=[Added')) throw new Error(`whiteboard tool did not run: ${result.firstTurn}`);
+        if (result.cards !== 1) throw new Error(`expected 1 permission card, got ${result.cards}`);
+        if (result.tasks.length !== 2 || result.tasks.some((task) => !task.endsWith(':completed'))) throw new Error(`plan did not become post-its: ${result.tasks}`);
+        await shot('p-4-done');
+      });
+      await step('deny keeps the file out', async () => {
+        fs.rmSync(file(), { force: true });
+        await say('Otra vez.');
+        await waitFor(`!!document.querySelector('[data-test=permission-card]:not(.resolved)')`, 30000);
+        await click('[data-test=permission-card]:not(.resolved) [data-test=permission-deny]');
+        await click('[data-test=permission-card]:not(.resolved) [data-test=permission-deny]');
+        await idle();
+        result.deniedTurn = await lastAssistant();
+        if (fs.existsSync(file()) || !result.deniedTurn.includes('archivo=negado')) throw new Error(`deny did not hold: ${result.deniedTurn}`);
+      });
+      await step("the agent's own modes", async () => {
+        result.modes = await js(`[...document.querySelector('[data-test=mode-select]').options].map((o) => o.value + '=' + o.textContent)`);
+        await js(`(() => { const select = document.querySelector('[data-test=mode-select]'); select.value = 'auto'; select.dispatchEvent(new Event('change')); })()`);
+        await waitFor(`[...document.querySelectorAll('.chat-entry.system')].some((e) => e.textContent.includes('Modo: Automático'))`);
+        await say('Ahora sin preguntar.');
+        await sleep(1500);
+        await idle();
+        result.autoTurn = await lastAssistant();
+        result.cardsAfterAuto = await js(`document.querySelectorAll('[data-test=permission-card]').length`);
+        if (result.cardsAfterAuto !== 2 || !result.autoTurn.includes('archivo=creado')) throw new Error(`auto mode still asked: ${result.autoTurn}`);
+      });
+      await step('conversation resumed after a restart', async () => {
+        const agentId = office().agent.id;
+        agents.closeAll();
+        await sleep(1000);
+        await js(`${t}.chats.chats.delete(${JSON.stringify(agentId)})`);
+        await js(`${t}.openChat(${JSON.stringify(agentId)})`);
+        await waitFor(`[...document.querySelectorAll('.chat-entry')].some((e) => e.textContent.includes('Conversación retomada'))`, 15000);
+        result.restored = await js(`document.querySelectorAll('.chat-entry.assistant').length`);
+        await say('¿Sigues ahí?');
+        await waitFor(`!!document.querySelector('[data-test=permission-card]:not(.resolved)')`, 30000);
+        await click('[data-test=permission-card]:not(.resolved) [data-test=permission-allow]');
+        await idle();
+        result.resumedTurn = await lastAssistant();
+        result.replayShown = await js(`document.body.innerText.includes('REPLAY')`);
+        if (!result.resumedTurn.includes('turno=4') || !result.resumedTurn.includes('instrucciones=no') || result.replayShown) throw new Error(`resume failed: ${result.resumedTurn}`);
+      });
+      await step('signed out: the chat offers to connect', async () => {
+        fs.rmSync(path.join(process.env.OFFICE_FAKE_HOME, 'fake-auth'), { force: true });
+        await js(`window.office.resetConversation({ agentId: ${JSON.stringify(office().agent.id)} })`);
+        await sleep(500);
+        await say('Hola de nuevo.');
+        await waitFor(`!!document.querySelector('[data-test=connect-card]')`, 30000);
+        result.connectCard = await js(`document.querySelector('[data-test=connect-card]').innerText.slice(0, 200)`);
+        await shot('p-5-connect-card');
+        await click('[data-test=connect-open]');
+        await waitFor(`!!document.querySelector('[data-test=provider-fake].focus')`);
+        await click('[data-test=providers-close]');
+      });
+      await step('switching an agent to Claude starts a new conversation', async () => {
+        await click('[data-test=edit-agent]');
+        await waitFor(`!!document.querySelector('[data-test=edit-agent-save]')`);
+        await js(`(document.querySelector('[data-test=provider-select]').value = 'claude')`);
+        await click('[data-test=edit-agent-save]');
+        await waitFor(`${t}.state.snapshot.city.buildings[0].offices[0].agent.provider === 'claude'`);
+        result.afterSwitch = { provider: office().agent.provider, session: getCity().sessions[office().agent.id] ?? null, modes: await js(`[...document.querySelector('[data-test=mode-select]').options].map((o) => o.value)`) };
+        if (result.afterSwitch.session || !result.afterSwitch.modes.includes('acceptEdits')) throw new Error(`switch failed: ${JSON.stringify(result.afterSwitch)}`);
+      });
+      console.log('PROVIDERS OK', JSON.stringify({ steps: steps.map((s) => s.name), ...result }, null, 2));
+      return true;
+    } catch (error) {
+      await shot('p-error').catch(() => {});
+      console.log('PROVIDERS FAILED:', error.stack ?? error, JSON.stringify({ steps, ...result }, null, 2));
+      return false;
+    }
+  }
+
+  // OFFICE_SELFTEST=product: no agents. Park life and the suggestions button.
+  if (process.env.OFFICE_SELFTEST === 'product') {
+    try {
+      await waitFor('window.__officeReady === true');
+      const t = 'window.__officeTest';
+      const result = {};
+      // Parks: make sure there is a park, then send the free agents out.
+      await js(`window.office.editMap({ op: 'decor', type: 'park', x: 6, y: 6 })`).catch(() => {});
+      await js(`${t}.refresh()`);
+      await js(`${t}.navigate({ type: 'city' })`);
+      await js(`${t}.rushToPark()`);
+      await sleep(2500);
+      await shot('p-1-walking');
+      await sleep(7000);
+      result.walkers = await js(`${t}.parkWalkers()`);
+      await shot('p-2-park');
+      // Suggestions.
+      await click('[data-test=feedback]');
+      await waitFor(`!!document.querySelector('[data-test=feedback-title]')`);
+      await click('[data-test=feedback-bug]');
+      await fill('[data-test=feedback-title]', 'El zoom salta en el trackpad');
+      await fill('[data-test=feedback-body]', 'Cuando pellizco muy rápido, el zoom brinca dos niveles.');
+      await shot('p-3-feedback');
+      const sent = await js(`window.office.sendFeedback({ kind: 'bug', title: 'El zoom salta en el trackpad', body: 'Cuando pellizco muy rápido, el zoom brinca dos niveles.', includeSystem: true })`);
+      result.feedbackUrl = decodeURIComponent(sent.url).slice(0, 160);
+      await js(`document.querySelector('.modal-backdrop .form-actions .pixel-btn:not(.primary)').click()`);
+      console.log(JSON.stringify(result));
+    } catch (error) {
+      console.log('PRODUCT TEST FAILED:', error.stack ?? error);
+    }
+    return;
+  }
+
+  // OFFICE_SELFTEST=catalog: no agents. Building models, decoration, character
+  // accessories and decorate mode on an existing city (OFFICE_HOME).
+  if (process.env.OFFICE_SELFTEST === 'catalog') {
+    try {
+      await waitFor('window.__officeReady === true');
+      const t = 'window.__officeTest';
+      const c = getCity();
+      const folder = c.buildings[0].folder;
+      // One building of each model.
+      const models = ['tower', 'lowrise', 'house', 'factory', 'cafe', 'studio'];
+      const colors = ['#e07a5f', '#3d85c6', '#81b29a', '#9b5de5', '#f2a541', '#2ec4b6'];
+      for (let i = 0; i < models.length; i++) {
+        const existing = getCity().buildings[i];
+        if (existing) await js(`window.office.updateBuilding({ buildingId: ${JSON.stringify(existing.id)}, model: '${models[i]}', color: '${colors[i]}' })`);
+        else await js(`window.office.createBuilding({ name: 'Modelo ${models[i]}', folder: ${JSON.stringify(folder)}, model: '${models[i]}', color: '${colors[i]}', directorName: 'Dir' })`);
+      }
+      const decor = [['pine', 2, 2], ['bush', 3, 2], ['lamp', 7, 3], ['statue', 7, 7], ['pond', 2, 8], ['parking', 8, 2]];
+      for (const [type, x, y] of decor) await js(`window.office.editMap({ op: 'decor', type: '${type}', x: ${x}, y: ${y} })`);
+      // Character accessories on the mayor and the first office agent.
+      const office = getCity().buildings[0].offices[0];
+      await js(`window.office.updateAgent({ agentId: 'mayor', body: { skin: '#c68642', hair: '#111111', hairStyle: 'curly', shirt: '#ef476f', pants: '#264653', shoes: '#ffffff', glasses: 'round', facialHair: 'beard', extra: 'tie' } })`);
+      await js(`window.office.updateAgent({ agentId: ${JSON.stringify(office.agent.id)}, name: 'Bit', body: { skin: '#ffdbac', hair: '#e07a5f', hairStyle: 'ponytail', shirt: '#2ec4b6', pants: '#1d3557', shoes: '#c1121f', glasses: 'sun', facialHair: 'none', extra: 'headphones' } })`);
+      await js(`${t}.refresh()`);
+      await js(`${t}.navigate({ type: 'city' })`);
+      await shot('c-1-city-models');
+      // Building editor and character editor forms.
+      await js(`${t}.navigate({ type: 'building', buildingId: ${JSON.stringify(getCity().buildings[0].id)} })`);
+      await click('[data-test=edit-building]');
+      await waitFor(`!!document.querySelector('[data-test=model-factory]')`);
+      await shot('c-2-building-editor');
+      await js(`document.querySelector('.modal-backdrop .form-actions .pixel-btn:not(.primary)').click()`);
+      await js(`${t}.navigate({ type: 'office', officeId: ${JSON.stringify(office.id)} })`);
+      await js(`${t}.openChat(${JSON.stringify(office.agent.id)})`);
+      await waitFor(`!!document.querySelector('[data-test=edit-agent]')`);
+      await click('[data-test=edit-agent]');
+      await waitFor(`!!document.querySelector('[data-test=picker-glasses]')`);
+      await shot('c-3-agent-editor');
+      await js(`document.querySelector('.modal-backdrop .form-actions .pixel-btn:not(.primary)').click()`);
+      // Decorate mode: add a sofa and a plant, move the bookshelf, color the floor and walls.
+      await js(`${t}.navigate({ type: 'office', officeId: ${JSON.stringify(office.id)} })`);
+      await click('[data-test=decorate]');
+      await waitFor(`!!document.querySelector('[data-test=decobar]')`);
+      await js(`(() => {
+        const d = ${t}.decorator;
+        d.pick('sofa'); d.down({ x: 1.2, y: 4.6 }); d.up();
+        d.pick('bigPlant'); d.down({ x: 5.3, y: 5.3 }); d.up();
+        d.pick('tv'); d.down({ x: 0.6, y: 2.6 }); d.up();
+        d.pick(null);
+        const shelf = d.layout.items.find((i) => i.type === 'bookshelf');
+        d.down({ x: shelf.x, y: shelf.y }); d.move({ x: 1.8, y: 0.5 }); d.up();
+        d.setColor('floorColor', '#6b8f71');
+        d.setColor('wallColor', '#f4a261');
+        d.down({ x: 1.2, y: 4.6 });
+        return d.layout.items.length;
+      })()`);
+      await sleep(400);
+      await shot('c-4-decorating');
+      await click('[data-test=deco-done]');
+      await sleep(400);
+      await shot('c-5-decorated');
+      const saved = getCity().rooms?.[office.id];
+      await js(`${t}.navigate({ type: 'hall' })`);
+      await shot('c-6-hall-mayor');
+      // Sprite pack: export a template, "repaint" one piece, load it.
+      await js(`${t}.navigate({ type: 'city' })`);
+      const exported = await js(`(async () => {
+        const sprites = await ${t}.exportTemplate();
+        const result = await window.office.exportPack({ name: 'Prueba Pack', base: 'cozy', sprites });
+        return { id: result.id, count: sprites.length };
+      })()`);
+      const packDir = path.join(process.env.OFFICE_HOME, 'custom', 'skins', exported.id);
+      // Stand-in for an artist's work: the tower becomes the fountain drawing, scaled up.
+      const { nativeImage } = await import('electron');
+      const fountain = nativeImage.createFromPath(path.join(packDir, 'decor.fountain.png'));
+      const size = fountain.getSize();
+      fs.writeFileSync(path.join(packDir, 'building.tower.png'), fountain.resize({ width: size.width * 2, height: size.height * 2, quality: 'good' }).toPNG());
+      const manifest = JSON.parse(fs.readFileSync(path.join(packDir, 'skin.json'), 'utf8'));
+      const a = manifest.sprites['decor.fountain'].anchor;
+      manifest.sprites['building.tower'].anchor = [a[0] * 2, a[1] * 2];
+      fs.writeFileSync(path.join(packDir, 'skin.json'), JSON.stringify(manifest, null, 2));
+      const packList = await js(`${t}.reloadPacks()`);
+      const loaded = await js(`${t}.usePack(${JSON.stringify(exported.id)})`);
+      await shot('c-7-city-with-pack');
+      console.log(JSON.stringify({ exported, packList, loaded, files: fs.readdirSync(packDir).length }));
+      console.log(JSON.stringify({ models: getCity().buildings.map((b) => b.model), decor: getCity().map.decor.length, roomItems: saved?.items.length, floor: saved?.floorColor, wall: saved?.wallColor, bit: getCity().buildings[0].offices[0].agent.body.extra }));
+    } catch (error) {
+      console.log('CATALOG TEST FAILED:', error.stack ?? error);
+    }
+    return;
+  }
 
   // OFFICE_SELFTEST=boards: no agents. Whiteboard and screen on an existing city (OFFICE_HOME).
   if (process.env.OFFICE_SELFTEST === 'boards') {

@@ -2,7 +2,7 @@
 // The user builds it SimCity-style; this module keeps it consistent.
 // Tiles are "x,y" keys on an open grid (coordinates may go negative).
 
-export const DECOR_TYPES = ['tree', 'park', 'plaza', 'fountain', 'flowers', 'bench'];
+export const DECOR_TYPES = ['tree', 'pine', 'bush', 'park', 'plaza', 'fountain', 'flowers', 'bench', 'lamp', 'statue', 'pond', 'parking'];
 
 const key = (x, y) => `${x},${y}`;
 const NEIGHBORS = [[0, -1], [1, 0], [0, 1], [-1, 0]];

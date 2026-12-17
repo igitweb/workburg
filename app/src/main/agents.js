@@ -4,17 +4,28 @@
 // lists, and carries meeting assignments between agents.
 import { randomUUID } from 'node:crypto';
 import { createSdkMcpServer, getSessionMessages, tool } from '@anthropic-ai/claude-agent-sdk';
+
 import { z } from 'zod';
 import { createAgentSession } from './agentSession.js';
+import { createAcpSession, readTranscript } from './acpSession.js';
+import { startMcpBridge } from './mcpBridge.js';
+import { PROVIDERS, providerOf, resolveLaunch } from './providers.js';
+import { packagedClaudePath } from './claudeCli.js';
 import { addFromAgent, describeBoard, loadBoard, saveBoard } from './boards.js';
 import { absolutePath } from './files.js';
-import { findAgent, findTarget, saveCity } from './store.js';
+import { dataDir, findAgent, findTarget, saveCity } from './store.js';
 import fs from 'node:fs';
+import path from 'node:path';
+
 
 const ASSIGN_TOOL = 'mcp__office__assign_task';
 const TEAM_TOOL = 'mcp__office__list_team';
 // Office's own tools that only touch Office itself (its whiteboard and screen): no permission card.
 const ROOM_TOOLS = ['mcp__office__read_whiteboard', 'mcp__office__add_to_whiteboard', 'mcp__office__show_on_screen'];
+const shortName = (tool) => tool.replace('mcp__office__', '');
+
+// Agents that are not Claude keep their conversation in Office's own transcript.
+const transcriptFile = (agentId) => path.join(dataDir, 'transcripts', `${agentId}.jsonl`);
 
 // The room (whiteboard and screen) of an agent: the hall, its meeting room or its office.
 export function roomKeyOf(found) {
@@ -39,6 +50,12 @@ export class AgentManager {
   systemPromptFor(found) {
     const intro = 'In this app (Office, a visual interface for Claude Code shaped like a city)';
     const plain = 'The user may not know how to use a terminal: explain things simply and in the language the user writes in.';
+    const provider = providerOf(found.agent);
+    // Claude gets these lines as its system prompt; other agents get them with their first message.
+    const other =
+      provider === 'claude'
+        ? null
+        : 'These are standing instructions from the Office app, not a request from the user. Your Office tools come from the MCP server named "office". If the folder has a CLAUDE.md file, read it and follow it as project instructions, together with your own instruction files.';
     const tasks = 'Track multi-step work with your task list tool: those tasks appear as post-its on your board.';
     const room = [
       'Your room has a whiteboard: the user lays out ideas there with notes, boxes, frames, arrows, sketches, images, links and files. Read it with read_whiteboard whenever the user mentions the whiteboard ("pizarra"). Arrows mean connections or order; frames group related items.',
@@ -52,7 +69,8 @@ export class AgentManager {
         'You can call a general meeting: use list_team to see every building (company), its director and its offices (projects), then assign_task to hand each piece of work to an office, or to a building to give it to its director.',
         'Each assignment shows up as a post-it in that office and the agent starts on it; when it finishes, its report comes back to you as a message. Then summarize the results for the user.',
         room,
-      ].join('\n');
+        other,
+      ].filter(Boolean).join('\n');
     }
     if (found.role === 'director') {
       return [
@@ -61,7 +79,8 @@ export class AgentManager {
         "You run this building's meeting room: use list_team to see its offices (projects) and assign_task to hand work to them. Their reports come back to you as messages; then summarize for the user or for whoever assigned you the work.",
         tasks,
         room,
-      ].join('\n');
+        other,
+      ].filter(Boolean).join('\n');
     }
     return [
       `${intro} you are "${found.agent.name}", the agent of the office "${found.office.name}" in the building "${found.building.name}".`,
@@ -69,7 +88,8 @@ export class AgentManager {
       tasks,
       'Work assigned in a meeting arrives as a message starting with "Encargo de". When you finish it, end with a one- or two-sentence summary of what you did: it is sent back as your report.',
       room,
-    ].join('\n');
+      other,
+    ].filter(Boolean).join('\n');
   }
 
   teamFor(found) {
@@ -213,22 +233,49 @@ export class AgentManager {
     const found = findAgent(city, agentId);
     if (!found) throw new Error(`Unknown agent ${agentId}`);
     const leads = found.role !== 'office';
+    const onPermissionRequest = (request) =>
+      new Promise((resolve) => {
+        const id = randomUUID();
+        this.pendingPermissions.set(id, { agentId, resolve });
+        this.send('permission-request', { id, agentId, ...request, display: request.display ?? this.describeOfficeTool(request) });
+      });
+    const onMessage = (message) => this.handleMessage(agentId, found.taskKey, message);
+
+    const providerId = providerOf(found.agent);
+    if (providerId !== 'claude') {
+      const provider = PROVIDERS[providerId];
+      // Same as allowedTools below: Office's own room tools never need a card.
+      const free = (leads ? [TEAM_TOOL, ...ROOM_TOOLS] : ROOM_TOOLS).map(shortName);
+      const session = createAcpSession({
+        provider,
+        cwd: found.cwd,
+        resumeSessionId: city.sessions[agentId],
+        preamble: this.systemPromptFor(found),
+        transcriptFile: transcriptFile(agentId),
+        autoAllow: (toolCall) => free.some((name) => `${toolCall.name ?? ''} ${toolCall.title ?? ''}`.includes(name)),
+        prepare: async () => {
+          const launch = resolveLaunch(providerId);
+          if (!launch) throw Object.assign(new Error(`${provider.agentName} no está instalado. Instálalo desde 🧠 Proveedores de IA.`), { code: 'NOT_INSTALLED' });
+          const bridge = await startMcpBridge('office', () => this.officeServer(agentId, found).instance);
+          return { launch, mcpServers: [bridge.config], close: () => bridge.close() };
+        },
+        onPermissionRequest,
+        onMessage,
+      });
+      this.sessions.set(agentId, session);
+      return session;
+    }
 
     const session = createAgentSession({
       cwd: found.cwd,
       permissionMode,
       resumeSessionId: city.sessions[agentId],
       appendSystemPrompt: this.systemPromptFor(found),
-      claudePath: process.env.OFFICE_CLAUDE_PATH,
+      claudePath: process.env.OFFICE_CLAUDE_PATH ?? packagedClaudePath() ?? undefined,
       mcpServers: { office: this.officeServer(agentId, found) },
       allowedTools: leads ? [TEAM_TOOL, ...ROOM_TOOLS] : ROOM_TOOLS,
-      onPermissionRequest: (request) =>
-        new Promise((resolve) => {
-          const id = randomUUID();
-          this.pendingPermissions.set(id, { agentId, resolve });
-          this.send('permission-request', { id, agentId, ...request, display: this.describeOfficeTool(request) });
-        }),
-      onMessage: (message) => this.handleMessage(agentId, found.taskKey, message),
+      onPermissionRequest,
+      onMessage,
     });
     this.sessions.set(agentId, session);
     return session;
@@ -323,7 +370,9 @@ export class AgentManager {
     const city = this.getCity();
     const sessionId = city.sessions[agentId];
     const found = findAgent(city, agentId);
-    if (!sessionId || !found) return [];
+    if (!found) return [];
+    if (providerOf(found.agent) !== 'claude') return readTranscript(transcriptFile(agentId));
+    if (!sessionId) return [];
     try {
       const messages = await getSessionMessages(sessionId, { dir: found.cwd });
       return messages.filter((m) => !m.parent_tool_use_id).slice(-200);
@@ -333,7 +382,14 @@ export class AgentManager {
   }
 
   sendMessage(agentId, text) {
-    this.ensureSession(agentId).send(text);
+    const newName = this.renamed?.get(agentId);
+    if (newName) this.renamed.delete(agentId);
+    this.ensureSession(agentId).send(newName ? `(Nota de Office: ahora te llamas «${newName}».)\n\n${text}` : text);
+  }
+
+  // A running conversation keeps its old system prompt: tell the agent with its next message.
+  noteRename(agentId, name) {
+    (this.renamed ??= new Map()).set(agentId, name);
   }
 
   answerPermission(id, result) {
@@ -353,6 +409,9 @@ export class AgentManager {
   }
 
   async setPermissionMode(agentId, mode) {
+    const found = findAgent(this.getCity(), agentId);
+    // Other agents have their own modes: the session starts in the agent's default one.
+    if (found && providerOf(found.agent) !== 'claude') return this.ensureSession(agentId).setPermissionMode(mode);
     return this.ensureSession(agentId, mode).setPermissionMode(mode);
   }
 
@@ -368,6 +427,7 @@ export class AgentManager {
     const city = this.getCity();
     delete city.sessions[agentId];
     saveCity(city);
+    fs.rmSync(transcriptFile(agentId), { force: true });
   }
 
   closeAll() {
