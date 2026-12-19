@@ -5,8 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ensureMap } from './cityMap.js';
+import { t } from './i18n.js';
 
-export const dataDir = process.env.OFFICE_HOME || path.join(os.homedir(), '.office');
+import { dataDir } from './paths.js';
+
+export { dataDir };
 const cityFile = path.join(dataDir, 'city.json');
 export const customDir = path.join(dataDir, 'custom');
 
@@ -24,7 +27,7 @@ const DEFAULT_DIRECTOR_BODY = { skin: '#e0ac69', hair: '#3b2a20', shirt: '#2b2d4
 export const OFFICES_PER_FLOOR = 5;
 
 function newDirector(name, body, provider) {
-  return { id: `d-${randomUUID().slice(0, 8)}`, name: name || 'Director', body: body ?? { ...DEFAULT_DIRECTOR_BODY }, provider };
+  return { id: `d-${randomUUID().slice(0, 8)}`, name: name || t('Director'), body: body ?? { ...DEFAULT_DIRECTOR_BODY }, provider };
 }
 
 // The AI provider of a new agent: the one chosen in the form, or the city's default.
@@ -127,7 +130,7 @@ export function findAgent(city, agentId) {
 // Resolves an assignment target: an office id, or a building id (its director).
 export function findTarget(city, id) {
   for (const building of city.buildings) {
-    if (building.id === id) return { agentId: building.director.id, name: building.director.name, place: `dirección de ${building.name}`, building, office: null, taskKey: building.id };
+    if (building.id === id) return { agentId: building.director.id, name: building.director.name, place: t('dirección de {building}', { building: building.name }), building, office: null, taskKey: building.id };
     const office = building.offices.find((o) => o.id === id);
     if (office) return { agentId: office.agent.id, name: office.agent.name, place: `${office.name} (${building.name})`, building, office, taskKey: office.id };
   }

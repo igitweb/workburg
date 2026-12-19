@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { t } from './i18n.js';
 
 // ---------- JSON-RPC over stdio ----------
 export function connectAcp(launch, { cwd, onNotification, onRequest, onExit }) {
@@ -141,7 +142,7 @@ export function providerSignedIn(launch, cwd) {
       connection.kill();
       resolve(result);
     };
-    const timer = setTimeout(() => done({ loggedIn: false, error: 'El agente tardó demasiado en contestar.' }), 45000);
+    const timer = setTimeout(() => done({ loggedIn: false, error: t('El agente tardó demasiado en contestar.') }), 45000);
     const connection = connectAcp(launch, { cwd, onRequest: (method) => Promise.reject(methodNotFound(method)), onExit: (error) => done({ loggedIn: false, error: error.message }) });
     (async () => {
       const init = await connection.request('initialize', CLIENT);
@@ -189,7 +190,7 @@ export function describeToolCall(toolCall) {
   const paths = (toolCall.locations ?? []).map((l) => l.path).filter(Boolean);
   const extra = contentText(toolCall.content).slice(0, 1500);
   const detail = [command ?? toolCall.title, ...(command && toolCall.title !== command ? [toolCall.title] : []), ...paths.filter((p) => !String(toolCall.title).includes(p) && !extra.includes(p)), extra].filter(Boolean).join('\n\n');
-  return { action: KIND_ACTIONS[kind], detail };
+  return { action: t(KIND_ACTIONS[kind]), detail };
 }
 
 function modesFrom(response) {
@@ -401,7 +402,7 @@ export function createAcpSession({
     },
     async setPermissionMode(mode) {
       await ready;
-      if (!modeState?.modes.some((m) => m.id === mode)) throw new Error(`${provider.label} no tiene ese modo.`);
+      if (!modeState?.modes.some((m) => m.id === mode)) throw new Error(t('{provider} no tiene ese modo.', { provider: provider.label }));
       if (modeState.via === 'mode') await connection.request('session/set_mode', { sessionId, modeId: mode });
       else await connection.request('session/set_config_option', { sessionId, configId: modeState.configId, value: mode });
       modeState.current = mode;

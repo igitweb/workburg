@@ -1,5 +1,7 @@
 // Pixel characters: one pixel map shared by the Pixi scenes and the 2D
 // previews of the character editor.
+import { t } from './i18n.js';
+
 export const CHARACTER_CATALOG = [
   { id: 'alex', label: 'Alex', body: { skin: '#f1c27d', hair: '#3b2a1a', hairStyle: 'short', shirt: '#3d85c6', pants: '#2b2d42' } },
   { id: 'sam', label: 'Sam', body: { skin: '#c68642', hair: '#111111', hairStyle: 'long', shirt: '#e07a5f', pants: '#3d405b' } },
@@ -10,31 +12,31 @@ export const CHARACTER_CATALOG = [
 ];
 
 export const HAIR_STYLES = [
-  { id: 'short', label: 'Corto' },
-  { id: 'long', label: 'Largo' },
-  { id: 'bun', label: 'Chongo' },
-  { id: 'cap', label: 'Gorra' },
-  { id: 'bald', label: 'Calvo' },
-  { id: 'curly', label: 'Rizado' },
-  { id: 'ponytail', label: 'Coleta' },
-  { id: 'mohawk', label: 'Mohicano' },
+  { id: 'short', label: t('Corto') },
+  { id: 'long', label: t('Largo') },
+  { id: 'bun', label: t('Chongo') },
+  { id: 'cap', label: t('Gorra') },
+  { id: 'bald', label: t('Calvo') },
+  { id: 'curly', label: t('Rizado') },
+  { id: 'ponytail', label: t('Coleta') },
+  { id: 'mohawk', label: t('Mohicano') },
 ];
 
 export const GLASSES = [
-  { id: 'none', label: 'Sin lentes' },
-  { id: 'round', label: 'Lentes' },
-  { id: 'sun', label: 'Lentes de sol' },
+  { id: 'none', label: t('Sin lentes') },
+  { id: 'round', label: t('Lentes') },
+  { id: 'sun', label: t('Lentes de sol') },
 ];
 export const FACIAL_HAIR = [
-  { id: 'none', label: 'Nada' },
-  { id: 'beard', label: 'Barba' },
-  { id: 'mustache', label: 'Bigote' },
+  { id: 'none', label: t('Nada') },
+  { id: 'beard', label: t('Barba') },
+  { id: 'mustache', label: t('Bigote') },
 ];
 export const EXTRAS = [
-  { id: 'none', label: 'Nada' },
-  { id: 'headphones', label: 'Audífonos' },
-  { id: 'tie', label: 'Corbata' },
-  { id: 'badge', label: 'Gafete' },
+  { id: 'none', label: t('Nada') },
+  { id: 'headphones', label: t('Audífonos') },
+  { id: 'tie', label: t('Corbata') },
+  { id: 'badge', label: t('Gafete') },
 ];
 
 const SKIN_TONES = ['#ffe0bd', '#ffdbac', '#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#5c3a1e'];

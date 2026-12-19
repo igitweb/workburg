@@ -4,6 +4,8 @@ const invoke = (channel) => (payload) => ipcRenderer.invoke(channel, payload);
 const listen = (channel) => (callback) => ipcRenderer.on(channel, (_event, payload) => callback(payload));
 
 contextBridge.exposeInMainWorld('office', {
+  language: ipcRenderer.sendSync('i18n:get'),
+  setLanguage: invoke('i18n:set'),
   getCity: invoke('city:get'),
   createAssistant: invoke('assistant:create'),
   chooseFolder: invoke('folder:choose'),

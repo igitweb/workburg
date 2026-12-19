@@ -132,6 +132,13 @@ Variables opcionales:
   - Por ahora van **sin firmar**: macOS y Windows muestran advertencias al instalar. Cada instalador pesa unos 290 MB, por ese binario.
   - El ícono pixel art sale de `npm run icon`.
 
+## Idiomas
+La interfaz habla español e inglés (2026-12-17). Usa el idioma del sistema; se cambia con 🌐 en la barra de arriba o en la bienvenida, y se guarda en `~/.office/preferences.json`. `OFFICE_LANG=en` lo fuerza.
+- `src/locales/index.js`: `translate()`. La clave es el texto en español tal cual (estilo gettext) y las variables van entre llaves: `t('Piso {n}', { n })`.
+- `src/locales/en/*.js`: el diccionario en inglés, partido por área.
+- `src/renderer/i18n.js` (`t`, `languageSelect`) y `src/main/i18n.js` (`t`, `currentLanguage`, `setLanguage`). El preload lee el idioma de forma síncrona antes de que la página arme sus textos; cambiarlo recarga la ventana. En main, `t()` se llama donde nace el texto, nunca al nivel superior del módulo.
+- No se traducen los textos para el modelo (prompts, herramientas MCP, encargos de junta) ni los valores guardados que sirven de identificador. Las autopruebas corren en español salvo que se ponga `OFFICE_LANG`; `product` cambia a inglés y regresa.
+
 ## Arquitectura
 ```
 src/main/        proceso principal (Node)

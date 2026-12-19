@@ -4,6 +4,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { cleanEnvironment } from './agentSession.js';
+import { t } from './i18n.js';
 
 const binaryName = `claude${process.platform === 'win32' ? '.exe' : ''}`;
 let resolved;
@@ -29,14 +30,14 @@ export const claudePath = () => process.env.OFFICE_CLAUDE_PATH ?? packagedClaude
 export function authStatus() {
   return new Promise((resolve) => {
     const bin = claudePath();
-    if (!bin) return resolve({ loggedIn: false, error: 'No se encontró Claude Code dentro de Office.' });
+    if (!bin) return resolve({ loggedIn: false, error: t('No se encontró Claude Code dentro de Office.') });
     // `auth status` exits with 1 when signed out, but still prints its JSON.
     execFile(bin, ['auth', 'status', '--json'], { env: cleanEnvironment(), timeout: 20000 }, (error, stdout) => {
       try {
         const data = JSON.parse(stdout);
         resolve({ loggedIn: Boolean(data.loggedIn), method: data.authMethod, plan: data.subscriptionType ?? null, email: data.email ?? null });
       } catch {
-        resolve({ loggedIn: false, error: error?.message ?? 'No se pudo revisar la sesión.' });
+        resolve({ loggedIn: false, error: error?.message ?? t('No se pudo revisar la sesión.') });
       }
     });
   });
@@ -48,7 +49,7 @@ let login = null; // the running `claude auth login`
 export function startLogin(mode, onEvent) {
   cancelLogin();
   const bin = claudePath();
-  if (!bin) return onEvent({ type: 'error', message: 'No se encontró Claude Code dentro de Office.' });
+  if (!bin) return onEvent({ type: 'error', message: t('No se encontró Claude Code dentro de Office.') });
   const child = spawn(bin, ['auth', 'login', mode === 'console' ? '--console' : '--claudeai'], { env: cleanEnvironment(), stdio: ['pipe', 'pipe', 'pipe'] });
   login = child;
   let output = '';

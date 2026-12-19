@@ -1,7 +1,7 @@
 {
   "name": "office",
   "version": "0.7.0",
-  "description": "Office by igitweb: una ciudad pixel art para trabajar con tu Claude Code, ChatGPT o Gemini.",
+  "description": "Office by igitweb: a pixel-art city where your Claude Code, ChatGPT or Gemini agents go to work.",
   "main": "src/main/main.js",
   "scripts": {
     "build": "node build.mjs",
@@ -44,6 +44,7 @@
       "package.json",
       "dist/**",
       "src/main/**",
+      "src/locales/**",
       "src/preload.cjs",
       "!dist/**/*.map"
     ],

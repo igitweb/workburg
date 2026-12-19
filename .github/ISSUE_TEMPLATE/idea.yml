@@ -1,28 +1,28 @@
-name: 💡 Proponer una idea
-description: Algo nuevo o una mejora para Office.
+name: 💡 Idea
+description: Something new or an improvement for Office. (English or Spanish)
 labels: [idea]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: ¿Qué problema resuelve?
-      description: Cuéntanos qué querías hacer y qué te lo impidió.
+      label: What problem does it solve?
+      description: Tell us what you wanted to do and what got in the way.
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: Tu idea
-      description: Cómo te imaginas que funcione. Un boceto ayuda mucho.
+      label: Your idea
+      description: How you picture it working. A sketch helps a lot.
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Otras opciones que pensaste
+      label: Alternatives you considered
   - type: checkboxes
     id: help
     attributes:
-      label: ¿Te gustaría ayudar a construirla?
+      label: Would you like to help build it?
       options:
-        - label: Sí, puedo mandar un pull request
+        - label: Yes, I can send a pull request

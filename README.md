@@ -1,65 +1,67 @@
 # Office by igitweb
 
-**Tu computadora convertida en una ciudad pixel art donde trabajan tus agentes de IA.**
+**Your computer as a pixel-art city where your AI agents go to work.**
 
-Office es una app de escritorio, gratis y de código abierto, para usar [Claude Code](https://code.claude.com) sin pelearte con la terminal. Cada carpeta de tu computadora se vuelve una oficina con su propio agente; las empresas son edificios con director y sala de juntas, y el asistente general despacha desde la alcaldía.
+Office is a free, open-source desktop app that lets you use [Claude Code](https://code.claude.com) without fighting the terminal. Every folder on your computer becomes an office with its own agent; companies are buildings with a director and a meeting room, and the general assistant works from the town hall.
 
-[English version](README.en.md) · [Descargas](https://github.com/kaayro/office/releases) · [Sugerencias y errores](https://github.com/kaayro/office/issues) · [Cómo contribuir](CONTRIBUTING.md)
+[Versión en español](README.es.md) · [Downloads](https://github.com/kaayro/office/releases) · [Ideas and bugs](https://github.com/kaayro/office/issues) · [Contributing](CONTRIBUTING.md)
 
-![La ciudad de Office](docs/img/ciudad.png)
+![The Office city](docs/img/en/city.png)
 
-> ⚠️ **Beta.** Office funciona, pero todavía está verde: espera cambios y algún error. Cuéntanos lo que encuentres con el botón 💡 de la app.
+> ⚠️ **Beta.** Office works, but it is still young: expect changes and the odd bug. Tell us what you find with the 💡 button in the app.
 
-## Lo que hace
+> The app speaks **English and Spanish** and follows your system language; you can switch it from the top bar. Want it in your language? See [Translating](CONTRIBUTING.md#translations).
 
-- **Una ciudad que es tu computadora.** Construye calles, edificios, parques y decoración estilo city builder. Cada pieza corresponde a algo real de Claude Code:
+## What it does
 
-  | En la ciudad | En tu computadora |
+- **A city that is your computer.** Build streets, buildings, parks and decorations, city-builder style. Every piece maps to something real in Claude Code:
+
+  | In the city | On your computer |
   |---|---|
-  | Alcaldía | El asistente general, en tu carpeta personal |
-  | Edificio | Una empresa o proyecto grande (una carpeta con su `CLAUDE.md`) |
-  | Director general | El agente con el contexto de esa empresa |
-  | Oficina | Un proyecto: una carpeta con su propio agente |
-  | Junta general | El asistente reparte trabajo entre edificios |
-  | Post-its | Las tareas de cada agente |
+  | Town hall | The general assistant, in your home folder |
+  | Building | A company or large project (a folder with its `CLAUDE.md`) |
+  | Director | The agent with that company's context |
+  | Office | A project: a folder with its own agent |
+  | General meeting | The assistant hands out work across buildings |
+  | Post-its | Each agent's tasks |
 
-- **Los mismos permisos que la terminal.** Office no inventa reglas: usa tus `settings.json`, hooks, modos de permiso y `CLAUDE.md` tal cual. Cuando un agente quiere escribir un archivo o correr un comando, te aparece una tarjeta para **Permitir** o **Negar**.
-- **Pizarra.** Un lienzo infinito con notas, flechas, marcos, bocetos, imágenes y links. El agente la lee, te repite lo que entendió y espera tu visto bueno antes de trabajar.
-- **Pantalla.** Navegador, visor de PDF, video, imágenes y presentaciones en Markdown, más la terminal del agente en solo lectura.
-- **Juntas.** El director o el alcalde reparten encargos; los mensajeros caminan por las calles y los reportes regresan solos.
-- **Varios proveedores.** Cada agente puede trabajar con Claude, con ChatGPT (agente Codex) o con Gemini (Gemini CLI), usando tu propia suscripción.
-- **Personalízalo.** Cuatro skins, editor de personajes y de edificios, modo decorar para los cuartos y paquetes de sprites para que cualquier artista repinte la ciudad. Todo lo tuyo vive en `~/.office/` y sobrevive a las actualizaciones.
-- **Los agentes descansan.** Cuando no tienen trabajo salen a pasear al parque, y regresan corriendo cuando los necesitas.
+- **The same permissions as the terminal.** Office does not invent rules: it uses your `settings.json`, hooks, permission modes and `CLAUDE.md` as they are. When an agent wants to write a file or run a command, a card asks you to **Allow** or **Deny**.
+- **Whiteboard.** An infinite canvas with notes, arrows, frames, sketches, images and links. The agent reads it, tells you what it understood and waits for your go-ahead.
+- **Screen.** A browser, a viewer for PDFs, video, images and Markdown slides, and a read-only view of the agent's terminal.
+- **Meetings.** Directors and the mayor hand out assignments; messengers walk the streets and reports come back on their own.
+- **Several providers.** Each agent can work with Claude, ChatGPT (the Codex agent) or Gemini (Gemini CLI), using your own subscription.
+- **Make it yours.** Four skins, character and building editors, a decorating mode for rooms, and sprite packs so any artist can repaint the city. Everything you customize lives in `~/.office/` and survives updates.
+- **Agents take breaks.** Idle agents stroll to the park and hurry back when you need them.
 
-| Pizarra | Pantalla |
+| Whiteboard | Screen |
 |---|---|
-| ![Pizarra](docs/img/pizarra.png) | ![Pantalla](docs/img/pantalla.png) |
-| **Oficina decorada** | **Skin Sticker** |
-| ![Oficina](docs/img/oficina.png) | ![Skin Sticker](docs/img/skin-sticker.png) |
+| ![Whiteboard](docs/img/en/whiteboard.png) | ![Screen](docs/img/en/screen.png) |
+| **A decorated office** | **Sticker skin** |
+| ![Office](docs/img/en/office.png) | ![Sticker skin](docs/img/en/skin-sticker.png) |
 
-## Instalar
+## Install
 
-Descarga el instalador de tu sistema en [Releases](https://github.com/kaayro/office/releases):
+Grab the installer for your system from [Releases](https://github.com/kaayro/office/releases):
 
-| Sistema | Archivo | Nota |
+| System | File | Note |
 |---|---|---|
-| macOS (Apple Silicon) | `.dmg` | Sin firma todavía: la primera vez, clic derecho sobre la app → **Abrir**. |
-| Windows 10/11 | `.exe` | Sin firma todavía: en el aviso de SmartScreen, **Más información** → **Ejecutar de todas formas**. Se instala en tu usuario, sin pedir administrador. |
-| Linux (x64) | `.AppImage` | `chmod +x Office*.AppImage` y ábrelo. |
+| macOS (Apple Silicon) | `.dmg` | Not signed yet: the first time, right-click the app → **Open**. |
+| Windows 10/11 | `.exe` | Not signed yet: on the SmartScreen warning, **More info** → **Run anyway**. Installs per user, no admin needed. |
+| Linux (x64) | `.AppImage` | `chmod +x Office*.AppImage` and run it. |
 
-**Requisitos:** una cuenta de [Claude](https://claude.ai) (Pro, Max, Team o Enterprise) o de Anthropic Console. No hace falta instalar Claude Code: Office trae el suyo y, si no tienes sesión, te guía para iniciarla en la página oficial de Anthropic. Office nunca ve tu contraseña.
+**Requirements:** a [Claude](https://claude.ai) account (Pro, Max, Team or Enterprise) or an Anthropic Console account. You don't need to install Claude Code: Office ships its own and, if you're not signed in, walks you through Anthropic's official sign-in page. Office never sees your password.
 
-> Varios agentes trabajando a la vez usan tu límite de Claude más rápido. Office no cobra nada; lo que consumes es de tu propia cuenta.
+> Several agents working at once use up your Claude limits faster. Office itself is free; usage comes from your own account.
 
-## Privacidad y seguridad
+## Privacy and security
 
-- Todo corre en tu computadora. Office no tiene servidor ni recoge datos.
-- Los agentes solo hacen lo que tus permisos de Claude Code dejan; lo demás te lo preguntan.
-- La primera vez que un agente entra a una carpeta, Office te pide confirmar que confías en ella, igual que la terminal.
-- El botón 💡 solo abre GitHub con un issue que tú revisas y publicas con tu cuenta.
-- ¿Encontraste una vulnerabilidad? Repórtala en privado, como explica [SECURITY.md](SECURITY.md).
+- Everything runs on your computer. Office has no server and collects no data.
+- Agents only do what your Claude Code permissions allow; anything else, they ask.
+- The first time an agent enters a folder, Office asks you to trust it, just like the terminal.
+- The 💡 button only opens GitHub with an issue that you review and post from your own account.
+- Found a vulnerability? Report it privately as described in [SECURITY.md](SECURITY.md).
 
-## Correrlo desde el código
+## Run from source
 
 ```bash
 git clone https://github.com/kaayro/office.git
@@ -68,29 +70,30 @@ npm install
 npm start
 ```
 
-Necesitas Node.js 22 o más reciente. La guía de desarrollo, la arquitectura y las autopruebas están en [`app/README.md`](app/README.md). [`poc-permisos/`](poc-permisos/README.md) es la prueba de concepto que validó que los permisos se comportan igual que en la CLI.
+You need Node.js 22 or newer. The developer guide, architecture and self-tests are in [`app/README.md`](app/README.md) (in Spanish). [`poc-permisos/`](poc-permisos/README.md) is the proof of concept that validated the permissions behave exactly like the CLI.
 
-## Hoja de ruta
+## Roadmap
 
-- Firmar los instaladores de Windows y macOS.
-- Instalador para Mac con Intel y paquete `.deb`.
-- Paquetes de sprites oficiales dibujados a mano, y sprites para personajes y cuartos.
-- Notas de voz en la pizarra, terminal interactiva y simuladores en la pantalla.
-- Juntas sin tener que aprobar cada encargo.
+- Signed installers for Windows and macOS.
+- Intel Mac build and a `.deb` package.
+- Official hand-drawn sprite packs, plus sprites for characters and rooms.
+- More interface languages.
+- Voice notes on the whiteboard, an interactive terminal and simulators on the screen.
+- Meetings without approving every assignment.
 
-¿Quieres ayudar con alguno? Busca los issues con la etiqueta [`good first issue`](https://github.com/kaayro/office/labels/good%20first%20issue) o [`help wanted`](https://github.com/kaayro/office/labels/help%20wanted), o propón tu idea en [Discussions](https://github.com/kaayro/office/discussions).
+Want to help with one? Look for [`good first issue`](https://github.com/kaayro/office/labels/good%20first%20issue) or [`help wanted`](https://github.com/kaayro/office/labels/help%20wanted), or pitch your idea in [Discussions](https://github.com/kaayro/office/discussions).
 
-## Comunidad
+## Community
 
-- [Cómo contribuir](CONTRIBUTING.md)
-- [Código de conducta](CODE_OF_CONDUCT.md)
-- [Seguridad](SECURITY.md)
-- [Cambios por versión](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Security](SECURITY.md)
+- [Changelog](CHANGELOG.md)
 
-## Licencia
+## License
 
-- El código es [Apache 2.0](LICENSE).
-- El arte pixel (personajes, edificios, muebles, decoración e ícono) es [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
-- Los instaladores incluyen el ejecutable de **Claude Code**, que es de Anthropic y **no** es software libre; se rige por los [términos de Anthropic](https://code.claude.com/docs/en/legal-and-compliance). Detalles en [NOTICE](NOTICE).
+- The code is [Apache 2.0](LICENSE).
+- The pixel art (characters, buildings, furniture, decorations and icon) is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- The installers include the **Claude Code** executable, which belongs to Anthropic and is **not** open source; it is governed by [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance). See [NOTICE](NOTICE).
 
-Office by igitweb es un proyecto independiente de [IGITWEB](https://github.com/kaayro). No es un producto oficial de Anthropic, OpenAI ni Google. Claude y Claude Code son marcas de Anthropic.
+Office by igitweb is an independent project by [IGITWEB](https://github.com/kaayro). It is not an official product of Anthropic, OpenAI or Google. Claude and Claude Code are trademarks of Anthropic.

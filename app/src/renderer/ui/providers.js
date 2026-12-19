@@ -3,6 +3,7 @@
 // CLI) and runs its sign-in. The browser opens the vendor's page: Office never
 // sees a password.
 import { closeModal, h, openModal, toast } from './dom.js';
+import { t } from '../i18n.js';
 
 let providers = [];
 let defaultProvider = 'claude';
@@ -23,11 +24,11 @@ export function providerField(current) {
   const select = h(
     'select',
     { class: 'mode-select', 'data-test': 'provider-select' },
-    providers.map((p) => h('option', { value: p.id }, `${p.label} · ${p.company}${p.installed ? '' : ' (falta instalar)'}`)),
+    providers.map((p) => h('option', { value: p.id }, p.installed ? `${p.label} · ${p.company}` : t('{label} · {company} (falta instalar)', { label: p.label, company: p.company }))),
   );
   select.value = current ?? defaultProvider;
   return {
-    element: h('label', { class: 'provider-field' }, h('span', { class: 'picker-title' }, 'Trabaja con'), select),
+    element: h('label', { class: 'provider-field' }, h('span', { class: 'picker-title' }, t('Trabaja con')), select),
     get: () => select.value,
   };
 }
@@ -63,7 +64,7 @@ export function openProviders({ onChange, onClose, focus } = {}) {
     draw();
     try {
       await window.office.installProvider({ id });
-      toast('Instalado. Ahora conecta tu cuenta.');
+      toast(t('Instalado. Ahora conecta tu cuenta.'));
     } catch (error) {
       status[id].error = error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
     }
@@ -78,8 +79,8 @@ export function openProviders({ onChange, onClose, focus } = {}) {
     status[id].busy = null;
     if (result.ok) {
       const after = await check(id);
-      if (after.loggedIn) toast(`¡Listo! Tu cuenta de ${providerLabel(id)} quedó conectada.`);
-    } else if (!result.cancelled) status[id].error = result.error || 'No se completó el inicio de sesión.';
+      if (after.loggedIn) toast(t('¡Listo! Tu cuenta de {provider} quedó conectada.', { provider: providerLabel(id) }));
+    } else if (!result.cancelled) status[id].error = result.error || t('No se completó el inicio de sesión.');
     draw();
   };
   const makeDefault = async (id) => {
@@ -92,44 +93,44 @@ export function openProviders({ onChange, onClose, focus } = {}) {
   const row = (p) => {
     const s = status[p.id] ?? {};
     const state = !p.installed
-      ? '⬇️ Falta instalar su agente'
+      ? t('⬇️ Falta instalar su agente')
       : s.checking
-        ? '⏳ Revisando la cuenta…'
+        ? t('⏳ Revisando la cuenta…')
         : s.busy === 'login'
-          ? '🌐 Se abrió tu navegador. Inicia sesión ahí y regresa.'
+          ? t('🌐 Se abrió tu navegador. Inicia sesión ahí y regresa.')
           : s.loggedIn
-            ? `✅ Cuenta conectada${s.email ? ` (${s.email})` : ''}`
+            ? s.email ? t('✅ Cuenta conectada ({email})', { email: s.email }) : t('✅ Cuenta conectada')
             : s.checked
-              ? '🔌 Sin cuenta conectada'
+              ? t('🔌 Sin cuenta conectada')
               : '';
     const actions = [];
     if (!p.installed && p.canInstall) {
       actions.push(
         s.busy === 'install'
-          ? h('span', { class: 'muted', 'data-test': `provider-progress-${p.id}` }, s.phase === 'unpack' ? 'Desempacando…' : `Descargando… ${s.progress ?? 0}%`)
-          : h('button', { class: 'pixel-btn small primary', type: 'button', 'data-test': `provider-install-${p.id}`, onclick: () => install(p.id) }, `Instalar ${p.agentName}`),
+          ? h('span', { class: 'muted', 'data-test': `provider-progress-${p.id}` }, s.phase === 'unpack' ? t('Desempacando…') : t('Descargando… {percent}%', { percent: s.progress ?? 0 }))
+          : h('button', { class: 'pixel-btn small primary', type: 'button', 'data-test': `provider-install-${p.id}`, onclick: () => install(p.id) }, t('Instalar {agent}', { agent: p.agentName })),
       );
     }
     if (p.installed && !p.builtIn && !s.loggedIn && !s.checking) {
       actions.push(
         s.busy === 'login'
-          ? h('button', { class: 'pixel-btn small', type: 'button', onclick: () => window.office.cancelProviderLogin() }, 'Cancelar')
-          : h('button', { class: 'pixel-btn small primary', type: 'button', 'data-test': `provider-login-${p.id}`, onclick: () => connect(p.id) }, 'Conectar cuenta'),
+          ? h('button', { class: 'pixel-btn small', type: 'button', onclick: () => window.office.cancelProviderLogin() }, t('Cancelar'))
+          : h('button', { class: 'pixel-btn small primary', type: 'button', 'data-test': `provider-login-${p.id}`, onclick: () => connect(p.id) }, t('Conectar cuenta')),
       );
-      if (!s.busy && !s.checked) actions.push(h('button', { class: 'pixel-btn small', type: 'button', 'data-test': `provider-check-${p.id}`, onclick: () => check(p.id) }, 'Ya inicié sesión: revisar'));
+      if (!s.busy && !s.checked) actions.push(h('button', { class: 'pixel-btn small', type: 'button', 'data-test': `provider-check-${p.id}`, onclick: () => check(p.id) }, t('Ya inicié sesión: revisar')));
     }
     if (p.installed) {
       actions.push(
         defaultProvider === p.id
-          ? h('span', { class: 'chip', 'data-test': `provider-default-${p.id}` }, 'Para agentes nuevos')
-          : h('button', { class: 'pixel-btn small', type: 'button', 'data-test': `provider-make-default-${p.id}`, onclick: () => makeDefault(p.id) }, 'Usar para agentes nuevos'),
+          ? h('span', { class: 'chip', 'data-test': `provider-default-${p.id}` }, t('Para agentes nuevos'))
+          : h('button', { class: 'pixel-btn small', type: 'button', 'data-test': `provider-make-default-${p.id}`, onclick: () => makeDefault(p.id) }, t('Usar para agentes nuevos')),
       );
     }
     return h(
       'div',
       { class: `provider-row${focus === p.id ? ' focus' : ''}`, 'data-test': `provider-${p.id}` },
       h('div', { class: 'provider-name' }, h('strong', {}, p.label), h('span', { class: 'muted' }, ` ${p.company} · ${p.agentName}`)),
-      h('div', { class: 'muted' }, `Usa ${p.account}.`),
+      h('div', { class: 'muted' }, t('Usa {account}.', { account: p.account })),
       state ? h('div', { class: 'provider-state', 'data-test': `provider-state-${p.id}` }, state) : null,
       s.error ? h('p', { class: 'form-error', 'data-test': `provider-error-${p.id}` }, s.error) : null,
       h('div', { class: 'provider-actions' }, actions),
@@ -138,11 +139,11 @@ export function openProviders({ onChange, onClose, focus } = {}) {
 
   function draw() {
     root.replaceChildren(
-      h('h2', {}, '🧠 Proveedores de IA'),
-      h('p', {}, 'Cada agente de tu ciudad puede trabajar con una IA distinta. Tú usas tu propia cuenta de cada una: inicias sesión en la página oficial del proveedor y Office nunca ve tu contraseña.'),
+      h('h2', {}, t('🧠 Proveedores de IA')),
+      h('p', {}, t('Cada agente de tu ciudad puede trabajar con una IA distinta. Tú usas tu propia cuenta de cada una: inicias sesión en la página oficial del proveedor y Office nunca ve tu contraseña.')),
       ...providers.map(row),
-      h('p', { class: 'muted' }, 'Para cambiar la IA de un agente que ya existe, abre su chat y dale ✏️. Los permisos, los modos y las reglas son los de cada proveedor, tal cual.'),
-      h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', type: 'button', 'data-test': 'providers-close', onclick: () => (closeModal(), onClose?.()) }, 'Cerrar')),
+      h('p', { class: 'muted' }, t('Para cambiar la IA de un agente que ya existe, abre su chat y dale ✏️. Los permisos, los modos y las reglas son los de cada proveedor, tal cual.')),
+      h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', type: 'button', 'data-test': 'providers-close', onclick: () => (closeModal(), onClose?.()) }, t('Cerrar'))),
     );
   }
   draw();

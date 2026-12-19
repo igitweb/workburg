@@ -1,42 +1,43 @@
-# Cambios
+# Changelog
 
-Todos los cambios importantes de Office by igitweb. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/). Mientras la versión empiece con 0, cualquier versión menor puede traer cambios grandes.
+All notable changes to Office by igitweb. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). While the version starts with 0, any minor version may bring big changes.
 
-## [Sin publicar]
+## [Unreleased]
 
-### Cambios
-- **Office ahora es gratis y de código abierto** (Apache 2.0 para el código y CC BY 4.0 para el arte).
-- Se quitaron el periodo de prueba de 14 días y la pantalla de licencia.
-- El botón 💡 de sugerencias manda los issues a este repositorio.
+### Changed
+- **Office is now free and open source** (Apache 2.0 for code, CC BY 4.0 for art).
+- Removed the 14-day trial and the license screen.
+- The 💡 suggestions button files issues in this repository.
 
-### Nuevo
-- **Otros proveedores de IA:** cada agente puede trabajar con Claude, ChatGPT (agente Codex) o Gemini (Gemini CLI), con la suscripción del usuario, por el Agent Client Protocol (ACP). Falta probarlo con cuentas reales.
-- Archivos de comunidad: guía para contribuir, código de conducta, política de seguridad y plantillas de issues y PRs.
-- Las pruebas de Actions corren también en cada pull request.
+### Added
+- **English interface.** Office follows the system language (Spanish or English) and can be switched from the top bar. Translations live in `app/src/locales/`.
+- **Other AI providers:** each agent can work with Claude, ChatGPT (Codex agent) or Gemini (Gemini CLI), using the user's own subscription, over the Agent Client Protocol (ACP). Not yet tested with real accounts.
+- Community files: contributing guide, code of conduct, security policy, issue and PR templates.
+- CI runs the smoke test on every pull request.
 
 ## [0.6.2] - 2026-12-15
 
-### Arreglado
-- Windows: se instala en la carpeta del usuario, sin pedir administrador ni dejar elegir carpeta. Corrige los errores «Error abriendo archivo para escribir» y «No se puede cerrar Office by igitweb» de la 0.6.0.
+### Fixed
+- Windows: installs into the user's folder, without asking for admin rights or a folder. Fixes the "Error opening file for writing" and "Office by igitweb cannot be closed" errors from 0.6.0.
 
-### Nuevo
-- Instalador AppImage para Linux.
-- Antes de publicar cada instalador, Actions abre la app empacada y comprueba que arranca, que corre su Claude Code y que se cierra sola.
+### Added
+- AppImage installer for Linux.
+- Before each installer is published, Actions opens the packaged app and checks that it starts, runs its Claude Code and quits on its own.
 
 ## [0.6.0] - 2026-12-15
 
-Primera beta con instaladores.
+First beta with installers.
 
-### Nuevo
-- Los agentes libres salen a pasear a parques y plazas, y regresan corriendo cuando tienen trabajo.
-- Botón 💡 de sugerencias que abre un issue de GitHub ya llenado.
-- «Conecta tu cuenta de Claude»: si no hay sesión, Office corre el inicio de sesión oficial de Claude Code.
-- Instaladores sin firmar para macOS y Windows.
-- Editores de personajes y edificios, modo decorar, 6 modelos de edificio y paquetes de sprites.
-- Pizarra infinita que el agente lee y escribe, y pantalla con navegador, visor y terminal.
-- Constructor de ciudad, cuatro skins, juntas con mensajeros y edificios de varios pisos.
-- Tarjetas de permiso, preguntas y plan con las mismas reglas que Claude Code.
+### Added
+- Idle agents stroll to parks and plazas, and hurry back when they get work.
+- 💡 suggestions button that opens a prefilled GitHub issue.
+- "Connect your Claude account": when there's no session, Office runs Claude Code's official sign-in.
+- Unsigned installers for macOS and Windows.
+- Character and building editors, decorating mode, 6 building models and sprite packs.
+- Infinite whiteboard the agent reads and writes, and a screen with browser, viewer and terminal.
+- City builder, four skins, meetings with messengers and multi-floor buildings.
+- Permission, question and plan cards with the same rules as Claude Code.
 
-[Sin publicar]: https://github.com/kaayro/office/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/kaayro/office/compare/v0.6.2...HEAD
 [0.6.2]: https://github.com/kaayro/office/compare/v0.6.0...v0.6.2
 [0.6.0]: https://github.com/kaayro/office/releases/tag/v0.6.0

@@ -1,48 +1,48 @@
-name: 🐞 Reportar un error
-description: Algo no funciona como debería.
+name: 🐞 Bug report
+description: Something doesn't work as it should. (English or Spanish)
 labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Gracias por avisar. Entre más detalle, más rápido lo arreglamos. No pegues contraseñas, tokens ni datos privados.
+      value: Thanks for letting us know. The more detail, the faster we fix it. Don't paste passwords, tokens or private data.
   - type: textarea
     id: what
     attributes:
-      label: ¿Qué pasó?
-      description: Qué esperabas que pasara y qué pasó en realidad.
+      label: What happened?
+      description: What you expected and what actually happened.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Pasos para reproducirlo
+      label: Steps to reproduce
       placeholder: |
-        1. Abre una oficina
-        2. Pide al agente...
-        3. Aparece el error...
+        1. Open an office
+        2. Ask the agent...
+        3. The error shows up...
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Versión de Office
+      label: Office version
       placeholder: 0.6.2
     validations:
       required: true
   - type: dropdown
     id: os
     attributes:
-      label: Sistema operativo
+      label: Operating system
       options: [macOS, Windows, Linux]
     validations:
       required: true
   - type: dropdown
     id: provider
     attributes:
-      label: Proveedor del agente
-      options: [Claude, ChatGPT (Codex), Gemini, No aplica]
+      label: Agent provider
+      options: [Claude, ChatGPT (Codex), Gemini, Not applicable]
   - type: textarea
     id: extra
     attributes:
-      label: Capturas o mensajes de error
-      description: Arrastra aquí capturas de pantalla o pega el texto del error.
+      label: Screenshots or error messages
+      description: Drop screenshots here or paste the error text.

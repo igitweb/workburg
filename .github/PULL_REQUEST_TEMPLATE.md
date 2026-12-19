@@ -1,19 +1,20 @@
-## Qué cambia
+## What changes
 
-<!-- Explica el cambio en pocas líneas. Si cierra un issue, escribe: Cierra #123 -->
+<!-- A few lines about the change. If it closes an issue, write: Closes #123. English or Spanish is fine. -->
 
-## Cómo lo probaste
+## How you tested it
 
-- [ ] `node build.mjs` compila sin errores
-- [ ] Corrí la autoprueba `smoke` (y la del área que toqué, si existe)
-- [ ] Lo probé en: <!-- macOS / Windows / Linux -->
+- [ ] `node build.mjs` builds without errors
+- [ ] I ran the `smoke` self-test (and the one for the area I touched, if any)
+- [ ] Tested on: <!-- macOS / Windows / Linux -->
 
-## Capturas
+## Screenshots
 
-<!-- Si cambia algo visible, pon antes y después -->
+<!-- If something visible changes, add before and after -->
 
-## Revisión
+## Checklist
 
-- [ ] No cambia cómo funcionan los permisos, o lo explico arriba
-- [ ] El arte que agrego es original
-- [ ] Acepto que mi aporte se publique bajo Apache 2.0 (código) y CC BY 4.0 (arte)
+- [ ] It doesn't change how permissions work, or I explain it above
+- [ ] New interface text goes through `t()` and has its English version
+- [ ] Any art I add is original
+- [ ] I agree to publish my contribution under Apache 2.0 (code) and CC BY 4.0 (art)

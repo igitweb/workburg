@@ -347,6 +347,18 @@ export async function runSelfTest({ window, getCity, agents }) {
       const sent = await js(`window.office.sendFeedback({ kind: 'bug', title: 'El zoom salta en el trackpad', body: 'Cuando pellizco muy rápido, el zoom brinca dos niveles.', includeSystem: true })`);
       result.feedbackUrl = decodeURIComponent(sent.url).slice(0, 160);
       await js(`document.querySelector('.modal-backdrop .form-actions .pixel-btn:not(.primary)').click()`);
+      // Language: switch to English from the top bar (saves and reloads), then back.
+      const pickLanguage = async (id) => {
+        await js(`window.__officeReady = false; const s = document.querySelector('[data-test=language]'); s.value = '${id}'; s.dispatchEvent(new Event('change'));`);
+        await sleep(500);
+        await waitFor('window.__officeReady === true');
+        return js(`({ lang: document.documentElement.lang, build: document.querySelector('[data-test=build-mode]')?.textContent })`);
+      };
+      result.english = await pickLanguage('en');
+      await shot('p-4-english');
+      result.savedLanguage = JSON.parse(fs.readFileSync(path.join(process.env.OFFICE_HOME, 'preferences.json'), 'utf8')).language;
+      result.spanish = await pickLanguage('es');
+      if (result.english.lang !== 'en' || !/Build/.test(result.english.build) || result.savedLanguage !== 'en' || result.spanish.lang !== 'es') throw new Error(`language switch: ${JSON.stringify(result)}`);
       console.log(JSON.stringify(result));
     } catch (error) {
       console.log('PRODUCT TEST FAILED:', error.stack ?? error);

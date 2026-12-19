@@ -1,5 +1,6 @@
 // Office main process: owns the city data, the agents and file access.
 import { app, BrowserWindow, ipcMain, dialog, net, protocol, session, shell } from 'electron';
+import { currentLanguage, setLanguage, t } from './i18n.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -87,10 +88,10 @@ const handlers = {
   'building:create': (_e, { name, folder, directorName, directorBody, tile, model, color, provider }) => {
     if (tile) {
       const check = canPlaceBuilding(city, tile.x, tile.y);
-      if (!check.ok) throw new Error(check.reason);
+      if (!check.ok) throw new Error(t(check.reason));
     }
     const plot = tile ?? freePlots(city)[0];
-    if (!plot) throw new Error('No hay terrenos libres junto a una calle.');
+    if (!plot) throw new Error(t('No hay terrenos libres junto a una calle.'));
     const building = createBuilding(city, { name, folder, tile: plot, directorName, directorBody, model, color, provider: isProvider(provider) ? provider : undefined });
     saveCity(city);
     return { snapshot: snapshot(), buildingId: building.id };
@@ -104,7 +105,8 @@ const handlers = {
   'map:edit': (_e, edit) => {
     const result = applyMapEdit(city, edit);
     if (result.ok) saveCity(city);
-    return { ...result, snapshot: snapshot() };
+    // cityMap.js is shared with the renderer, so its reasons are translated here.
+    return { ...result, ...(result.reason ? { reason: t(result.reason) } : {}), snapshot: snapshot() };
   },
   // A room's furniture layout and colors (decorate mode).
   'room:set': (_e, { key, layout }) => {
@@ -199,7 +201,7 @@ const handlers = {
   },
   'providers:login': async (_e, { id }) => {
     const launch = resolveLaunch(id);
-    if (!launch) return { ok: false, error: 'Primero instala el agente.' };
+    if (!launch) return { ok: false, error: t('Primero instala el agente.') };
     fs.mkdirSync(dataDir, { recursive: true });
     return startProviderLogin(launch, PROVIDERS[id].authMethod, dataDir);
   },
@@ -213,6 +215,12 @@ const handlers = {
 };
 
 for (const [channel, handler] of Object.entries(handlers)) ipcMain.handle(channel, handler);
+
+// The language is read synchronously by the preload, before the page builds any text.
+ipcMain.on('i18n:get', (event) => {
+  event.returnValue = currentLanguage();
+});
+ipcMain.handle('i18n:set', (_e, language) => setLanguage(language));
 
 app.whenReady().then(() => {
   const serveAsset = async (request) => {

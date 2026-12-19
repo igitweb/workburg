@@ -13,6 +13,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { promisify } from 'node:util';
 import { dataDir } from './store.js';
+import { t } from './i18n.js';
 
 const providersDir = path.join(dataDir, 'providers');
 const exe = (name) => `${name}${process.platform === 'win32' ? '.exe' : ''}`;
@@ -157,9 +158,9 @@ export function listProviders() {
     const download = provider.engine === 'acp' ? provider.download() : null;
     return {
       id: provider.id,
-      label: provider.label,
+      label: t(provider.label),
       company: provider.company,
-      account: provider.account,
+      account: t(provider.account),
       agentName: provider.agentName ?? 'Claude Code',
       builtIn: provider.engine === 'sdk',
       installed: provider.engine === 'sdk' || Boolean(launch),
@@ -216,9 +217,9 @@ export function installProvider(id, onProgress = () => {}) {
   const job = (async () => {
     const provider = PROVIDERS[id];
     const download = provider?.download?.();
-    if (!download) throw new Error('Este proveedor no se puede instalar desde Office en esta computadora.');
+    if (!download) throw new Error(t('Este proveedor no se puede instalar desde Office en esta computadora.'));
     const response = await fetch(download.url);
-    if (!response.ok || !response.body) throw new Error(`No se pudo descargar (${response.status}).`);
+    if (!response.ok || !response.body) throw new Error(t('No se pudo descargar ({status}).', { status: response.status }));
     const total = Number(response.headers.get('content-length')) || download.megabytes * 1024 * 1024;
     const chunks = [];
     let received = 0;
@@ -229,7 +230,7 @@ export function installProvider(id, onProgress = () => {}) {
     }
     const archive = Buffer.concat(chunks);
     const [algorithm, expected] = download.integrity.split(/-(.*)/s);
-    if (crypto.createHash(algorithm).update(archive).digest('base64') !== expected) throw new Error('La descarga no coincide con la versión verificada. No se instaló nada.');
+    if (crypto.createHash(algorithm).update(archive).digest('base64') !== expected) throw new Error(t('La descarga no coincide con la versión verificada. No se instaló nada.'));
     onProgress({ id, phase: 'unpack', percent: 100 });
     const versionDir = path.join(providersDir, id, download.version);
     const tempDir = `${versionDir}.tmp-${process.pid}`;
@@ -245,7 +246,7 @@ export function installProvider(id, onProgress = () => {}) {
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
-    if (!resolveLaunch(id)) throw new Error('La instalación terminó, pero no se encontró el agente.');
+    if (!resolveLaunch(id)) throw new Error(t('La instalación terminó, pero no se encontró el agente.'));
     return true;
   })().finally(() => installing.delete(id));
   installing.set(id, job);

@@ -2,20 +2,21 @@
 // circles, frames, arrows, freehand sketches, images, links and files). The
 // room's agent reads it with read_whiteboard and can add notes and arrows.
 import { closeModal, h, openModal, toast } from './dom.js';
+import { t } from '../i18n.js';
 
 const COLORS = ['#fde68a', '#bbf7d0', '#bfdbfe', '#fecaca', '#e9d5ff', '#fed7aa', '#ffffff', '#1f2937'];
 const TOOLS = [
-  { id: 'select', icon: '🖐', label: 'Mover', key: 'v' },
-  { id: 'note', icon: '🗒', label: 'Nota', key: 'n' },
-  { id: 'text', icon: '🔤', label: 'Texto', key: 't' },
-  { id: 'rect', icon: '⬜', label: 'Caja', key: 'r' },
-  { id: 'ellipse', icon: '⚪', label: 'Círculo', key: 'o' },
-  { id: 'frame', icon: '🖼', label: 'Marco', key: 'f' },
-  { id: 'arrow', icon: '➡', label: 'Flecha', key: 'a' },
-  { id: 'pencil', icon: '✏', label: 'Boceto', key: 'p' },
-  { id: 'image', icon: '🏞', label: 'Imagen', key: 'i' },
-  { id: 'link', icon: '🔗', label: 'Link', key: 'l' },
-  { id: 'file', icon: '📄', label: 'Archivo', key: 'd' },
+  { id: 'select', icon: '🖐', label: t('Mover'), key: 'v' },
+  { id: 'note', icon: '🗒', label: t('Nota'), key: 'n' },
+  { id: 'text', icon: '🔤', label: t('Texto'), key: 't' },
+  { id: 'rect', icon: '⬜', label: t('Caja'), key: 'r' },
+  { id: 'ellipse', icon: '⚪', label: t('Círculo'), key: 'o' },
+  { id: 'frame', icon: '🖼', label: t('Marco'), key: 'f' },
+  { id: 'arrow', icon: '➡', label: t('Flecha'), key: 'a' },
+  { id: 'pencil', icon: '✏', label: t('Boceto'), key: 'p' },
+  { id: 'image', icon: '🏞', label: t('Imagen'), key: 'i' },
+  { id: 'link', icon: '🔗', label: t('Link'), key: 'l' },
+  { id: 'file', icon: '📄', label: t('Archivo'), key: 'd' },
 ];
 const DEFAULT_SIZE = { note: [180, 120], text: [220, 40], rect: [180, 110], ellipse: [150, 110], frame: [420, 300], link: [240, 56], file: [220, 52], image: [260, 180] };
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp)$/i;
@@ -74,21 +75,21 @@ class Whiteboard {
       h(
         'div',
         { class: 'wb-header' },
-        h('div', { class: 'wb-title' }, `🧑‍🏫 Pizarra · ${this.title}`),
+        h('div', { class: 'wb-title' }, `🧑‍🏫 ${t('Pizarra · {title}', { title: this.title })}`),
         this.toolbar,
         h(
           'div',
           { class: 'wb-actions' },
-          h('button', { class: 'pixel-btn small', title: 'Deshacer (⌘Z)', onclick: () => this.undo() }, '↶'),
-          h('button', { class: 'pixel-btn small', title: 'Rehacer (⇧⌘Z)', onclick: () => this.redo() }, '↷'),
-          h('button', { class: 'pixel-btn small', title: 'Ver todo', onclick: () => this.fitView(true) }, '⤢'),
-          h('button', { class: 'pixel-btn small primary', 'data-test': 'wb-send', onclick: () => this.toggleSend() }, `📨 Enviar a ${this.agentName}`),
-          h('button', { class: 'pixel-btn small', title: 'Cerrar', 'data-test': 'wb-close', onclick: () => this.close() }, '×'),
+          h('button', { class: 'pixel-btn small', title: t('Deshacer (⌘Z)'), onclick: () => this.undo() }, '↶'),
+          h('button', { class: 'pixel-btn small', title: t('Rehacer (⇧⌘Z)'), onclick: () => this.redo() }, '↷'),
+          h('button', { class: 'pixel-btn small', title: t('Ver todo'), onclick: () => this.fitView(true) }, '⤢'),
+          h('button', { class: 'pixel-btn small primary', 'data-test': 'wb-send', onclick: () => this.toggleSend() }, `📨 ${t('Enviar a {agent}', { agent: this.agentName })}`),
+          h('button', { class: 'pixel-btn small', title: t('Cerrar'), 'data-test': 'wb-close', onclick: () => this.close() }, '×'),
         ),
       ),
       this.viewport,
       this.sendBar,
-      h('div', { class: 'wb-hint' }, 'Doble clic para escribir · Supr borra · arrastra imágenes o pega del portapapeles · rueda o pellizco: zoom · dos dedos o arrastrar el fondo: mover'),
+      h('div', { class: 'wb-hint' }, t('Doble clic para escribir · Supr borra · arrastra imágenes o pega del portapapeles · rueda o pellizco: zoom · dos dedos o arrastrar el fondo: mover')),
     );
     document.body.append(this.root);
     this.renderToolbar();
@@ -110,7 +111,7 @@ class Whiteboard {
         'div',
         { class: 'wb-colors' },
         COLORS.map((color) =>
-          h('button', { class: `wb-color${this.color === color ? ' active' : ''}`, style: `background:${color}`, title: 'Color', onclick: () => this.pickColor(color) }),
+          h('button', { class: `wb-color${this.color === color ? ' active' : ''}`, style: `background:${color}`, title: t('Color'), onclick: () => this.pickColor(color) }),
         ),
       ),
     );
@@ -197,7 +198,7 @@ class Whiteboard {
     if (!this.saveTimer) return;
     clearTimeout(this.saveTimer);
     this.saveTimer = null;
-    window.office.saveBoard({ key: this.key, board: this.board }).catch((error) => toast(`No se pudo guardar la pizarra: ${error.message}`, 'warn'));
+    window.office.saveBoard({ key: this.key, board: this.board }).catch((error) => toast(t('No se pudo guardar la pizarra: {error}', { error: error.message }), 'warn'));
   }
 
   add(item) {
@@ -304,7 +305,7 @@ class Whiteboard {
     } else if (item.type === 'file') {
       node.append(h('span', { class: 'wb-icon' }, '📄'), h('div', { class: 'wb-label' }, h('div', { class: 'wb-text-body' }, item.path.split('/').pop()), h('small', {}, item.path)));
     } else if (item.type === 'frame') {
-      node.append(h('div', { class: 'wb-frame-title wb-text-body' }, item.text || 'Marco'));
+      node.append(h('div', { class: 'wb-frame-title wb-text-body' }, item.text || t('Marco')));
     } else {
       node.append(h('div', { class: 'wb-text-body' }, item.text ?? ''));
     }
@@ -326,8 +327,8 @@ class Whiteboard {
     const dx = toward.x - c.x;
     const dy = toward.y - c.y;
     if (!dx && !dy) return c;
-    const t = Math.min(Math.abs(item.w / 2 / (dx || 1e-9)), Math.abs(item.h / 2 / (dy || 1e-9)));
-    return { x: c.x + dx * Math.min(t, 1), y: c.y + dy * Math.min(t, 1) };
+    const ratio = Math.min(Math.abs(item.w / 2 / (dx || 1e-9)), Math.abs(item.h / 2 / (dy || 1e-9)));
+    return { x: c.x + dx * Math.min(ratio, 1), y: c.y + dy * Math.min(ratio, 1) };
   }
 
   arrowEnds(arrow) {
@@ -467,7 +468,7 @@ class Whiteboard {
       up = () => {
         this.preview = null;
         const geometry = box && box.w > 30 && box.h > 24 ? box : { x: start.x - w / 2, y: start.y - hh / 2, w, h: hh };
-        const created = this.add({ type, ...this.round(geometry), color, text: type === 'frame' ? 'Marco' : '' });
+        const created = this.add({ type, ...this.round(geometry), color, text: type === 'frame' ? t('Marco') : '' });
         this.pickTool('select');
         if (type !== 'frame') this.startEditing(created);
       };
@@ -563,7 +564,7 @@ class Whiteboard {
   startEditing(item) {
     this.render();
     if (item.type === 'arrow') {
-      return this.askText('Texto de la flecha', item.text, (text) => this.commit(() => (item.text = text)));
+      return this.askText(t('Texto de la flecha'), item.text, (text) => this.commit(() => (item.text = text)));
     }
     const body = this.world.querySelector(`[data-id="${item.id}"] .wb-text-body`);
     if (!body) return;
@@ -628,14 +629,14 @@ class Whiteboard {
       return this.startEditing(this.selectedItems()[0]);
     }
     if (!meta && !event.altKey) {
-      const tool = TOOLS.find((t) => t.key === event.key.toLowerCase());
+      const tool = TOOLS.find((entry) => entry.key === event.key.toLowerCase());
       if (tool) this.pickTool(tool.id);
     }
   }
 
   // ---------- Images, links, files ----------
   async addImageFile(file, at = this.viewCenter()) {
-    if (!IMAGE_EXT.test(file.name) && !file.type.startsWith('image/')) return toast('Solo se pueden soltar imágenes PNG, JPG, GIF o WebP.', 'warn');
+    if (!IMAGE_EXT.test(file.name) && !file.type.startsWith('image/')) return toast(t('Solo se pueden soltar imágenes PNG, JPG, GIF o WebP.'), 'warn');
     const ext = (file.name.match(/\.\w+$/)?.[0] ?? `.${file.type.split('/')[1] || 'png'}`).toLowerCase();
     const data = await new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -678,7 +679,7 @@ class Whiteboard {
 
   askLink() {
     const url = h('input', { type: 'url', placeholder: 'https://…', 'data-test': 'wb-link-url' });
-    const text = h('input', { type: 'text', placeholder: 'Título (opcional)' });
+    const text = h('input', { type: 'text', placeholder: t('Título (opcional)') });
     const submit = () => {
       let value = url.value.trim();
       if (!value) return;
@@ -690,10 +691,10 @@ class Whiteboard {
       h(
         'form',
         { class: 'form', onsubmit: (e) => (e.preventDefault(), submit()) },
-        h('h2', {}, '🔗 Agregar link'),
-        h('label', {}, 'Dirección', url),
-        h('label', {}, 'Título', text),
-        h('div', { class: 'form-actions' }, h('button', { type: 'button', class: 'pixel-btn', onclick: closeModal }, 'Cancelar'), h('button', { class: 'pixel-btn primary', 'data-test': 'wb-link-add' }, 'Agregar')),
+        h('h2', {}, `🔗 ${t('Agregar link')}`),
+        h('label', {}, t('Dirección'), url),
+        h('label', {}, t('Título'), text),
+        h('div', { class: 'form-actions' }, h('button', { type: 'button', class: 'pixel-btn', onclick: closeModal }, t('Cancelar')), h('button', { class: 'pixel-btn primary', 'data-test': 'wb-link-add' }, t('Agregar'))),
       ),
     );
   }
@@ -706,7 +707,7 @@ class Whiteboard {
         { class: 'form', onsubmit: (e) => (e.preventDefault(), closeModal(), onDone(input.value.trim())) },
         h('h2', {}, title),
         input,
-        h('div', { class: 'form-actions' }, h('button', { type: 'button', class: 'pixel-btn', onclick: closeModal }, 'Cancelar'), h('button', { class: 'pixel-btn primary' }, 'Listo')),
+        h('div', { class: 'form-actions' }, h('button', { type: 'button', class: 'pixel-btn', onclick: closeModal }, t('Cancelar')), h('button', { class: 'pixel-btn primary' }, t('Listo'))),
       ),
     );
   }
@@ -716,15 +717,15 @@ class Whiteboard {
     try {
       listing = await window.office.listRoomFiles({ key: this.key, path: relativePath });
     } catch (error) {
-      return toast(`No se pudo abrir la carpeta: ${error.message}`, 'warn');
+      return toast(t('No se pudo abrir la carpeta: {error}', { error: error.message }), 'warn');
     }
     const up = relativePath ? relativePath.split('/').slice(0, -1).join('/') : null;
     openModal(
       h(
         'div',
         { class: 'form' },
-        h('h2', {}, '📄 Agregar un archivo de la carpeta'),
-        h('p', { class: 'muted' }, relativePath ? `/${relativePath}` : 'Raíz de la carpeta'),
+        h('h2', {}, `📄 ${t('Agregar un archivo de la carpeta')}`),
+        h('p', { class: 'muted' }, relativePath ? `/${relativePath}` : t('Raíz de la carpeta')),
         h(
           'div',
           { class: 'wb-file-list' },
@@ -746,7 +747,7 @@ class Whiteboard {
             ),
           ),
         ),
-        h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', onclick: closeModal }, 'Cerrar')),
+        h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', onclick: closeModal }, t('Cerrar'))),
       ),
       { wide: true },
     );
@@ -782,7 +783,7 @@ class Whiteboard {
   // ---------- Send to the agent ----------
   toggleSend() {
     if (!this.sendBar.classList.contains('hidden')) return this.sendBar.classList.add('hidden');
-    const input = h('textarea', { rows: 2, placeholder: `¿Qué quieres que ${this.agentName} haga con la pizarra? Ej.: «Arma la presentación con lo del marco Ideas»`, 'data-test': 'wb-send-text' });
+    const input = h('textarea', { rows: 2, placeholder: t('¿Qué quieres que {agent} haga con la pizarra? Ej.: «Arma la presentación con lo del marco Ideas»', { agent: this.agentName }), 'data-test': 'wb-send-text' });
     const submit = () => {
       const goal = input.value.trim();
       if (!goal) return input.focus();
@@ -797,8 +798,8 @@ class Whiteboard {
       }
     });
     this.sendBar.replaceChildren(
-      h('div', { class: 'wb-send-intro' }, `${this.agentName} leerá la pizarra completa (notas, flechas, marcos, imágenes, links y archivos), te dirá lo que entendió y esperará tu visto bueno antes de empezar.`),
-      h('div', { class: 'wb-send-row' }, input, h('button', { class: 'pixel-btn primary', 'data-test': 'wb-send-go', onclick: submit }, 'Enviar')),
+      h('div', { class: 'wb-send-intro' }, t('{agent} leerá la pizarra completa (notas, flechas, marcos, imágenes, links y archivos), te dirá lo que entendió y esperará tu visto bueno antes de empezar.', { agent: this.agentName })),
+      h('div', { class: 'wb-send-row' }, input, h('button', { class: 'pixel-btn primary', 'data-test': 'wb-send-go', onclick: submit }, t('Enviar'))),
     );
     this.sendBar.classList.remove('hidden');
     input.focus();

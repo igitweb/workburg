@@ -2,6 +2,7 @@
 // Each value can be overridden with an environment variable for testing.
 import os from 'node:os';
 import { app } from 'electron';
+import { t } from './i18n.js';
 
 export const PRODUCT = {
   // The project's repository: suggestions arrive as GitHub issues.
@@ -29,10 +30,10 @@ export function feedbackUrl({ kind, title, body, includeSystem }) {
     String(body ?? '').trim().slice(0, 4000),
     '',
     includeSystem ? `---\nOffice ${info.version} · ${info.platform} ${info.arch} (${info.osRelease})` : '',
-    '_Enviado desde el botón de sugerencias de Office._',
+    t('_Enviado desde el botón de sugerencias de Office._'),
   ]
     .filter((line, i) => line !== '' || i === 1)
     .join('\n');
-  const params = new URLSearchParams({ title: `${KINDS[cleanKind]}: ${String(title ?? '').trim().slice(0, 120)}`, body: text, labels: LABELS[cleanKind] });
+  const params = new URLSearchParams({ title: `${t(KINDS[cleanKind])}: ${String(title ?? '').trim().slice(0, 120)}`, body: text, labels: LABELS[cleanKind] });
   return `https://github.com/${PRODUCT.feedbackRepo}/issues/new?${params}`;
 }

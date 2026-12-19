@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { dataDir } from './store.js';
+import { t } from './i18n.js';
 
 const boardsDir = path.join(dataDir, 'boards');
 const IMAGE_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' };
@@ -43,9 +44,9 @@ export function saveBoard(key, board) {
 // Saves a pasted or dropped image; returns the stored file name.
 export function addAsset(key, { name, data }) {
   const ext = path.extname(name || '').toLowerCase();
-  if (!IMAGE_TYPES[ext]) throw new Error('Solo se aceptan imágenes PNG, JPG, GIF o WebP.');
+  if (!IMAGE_TYPES[ext]) throw new Error(t('Solo se aceptan imágenes PNG, JPG, GIF o WebP.'));
   const buffer = Buffer.from(data, 'base64');
-  if (buffer.length > MAX_ASSET_BYTES) throw new Error('La imagen pesa más de 15 MB.');
+  if (buffer.length > MAX_ASSET_BYTES) throw new Error(t('La imagen pesa más de 15 MB.'));
   fs.mkdirSync(assetDir(key), { recursive: true });
   const file = `${randomUUID().slice(0, 8)}${ext}`;
   fs.writeFileSync(path.join(assetDir(key), file), buffer);

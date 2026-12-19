@@ -3,6 +3,7 @@
 // presentations from the room's folder) and a read-only terminal with the
 // commands the room's agent ran.
 import { closeModal, h, openModal, toast } from './dom.js';
+import { t } from '../i18n.js';
 
 const VIDEO = /\.(mp4|webm|mov|m4v|ogv)$/i;
 const AUDIO = /\.(mp3|wav|ogg|m4a|aac|flac)$/i;
@@ -81,7 +82,7 @@ class Screen {
     this.root = h(
       'div',
       { class: 'scr-overlay', 'data-test': 'screen' },
-      h('div', { class: 'scr-header' }, h('div', { class: 'scr-title' }, `📺 Pantalla · ${title}`), this.tabs, h('button', { class: 'pixel-btn small', 'data-test': 'screen-close', onclick: () => this.close() }, '×')),
+      h('div', { class: 'scr-header' }, h('div', { class: 'scr-title' }, t('📺 Pantalla · {title}', { title })), this.tabs, h('button', { class: 'pixel-btn small', 'data-test': 'screen-close', onclick: () => this.close() }, '×')),
       this.body,
     );
     this.onKey = (event) => {
@@ -110,7 +111,7 @@ class Screen {
   render() {
     const tab = this.state.tab;
     const tabButton = (id, label) => h('button', { class: `scr-tab${tab === id ? ' active' : ''}`, 'data-test': `screen-tab-${id}`, onclick: () => this.setTab(id) }, label);
-    this.tabs.replaceChildren(tabButton('browser', '🌐 Navegador'), tabButton('viewer', '🎞 Visor'), tabButton('terminal', `⌨ Terminal de ${this.agentName}`));
+    this.tabs.replaceChildren(tabButton('browser', t('🌐 Navegador')), tabButton('viewer', t('🎞 Visor')), tabButton('terminal', t('⌨ Terminal de {name}', { name: this.agentName })));
     this.slides = null;
     if (tab === 'browser') this.renderBrowser();
     if (tab === 'viewer') this.renderViewer();
@@ -119,7 +120,7 @@ class Screen {
 
   // ---------- Browser ----------
   renderBrowser() {
-    const input = h('input', { class: 'scr-url', type: 'text', value: this.state.url, placeholder: 'http://localhost:3000 o cualquier dirección', 'data-test': 'screen-url' });
+    const input = h('input', { class: 'scr-url', type: 'text', value: this.state.url, placeholder: t('http://localhost:3000 o cualquier dirección'), 'data-test': 'screen-url' });
     const go = () => {
       let url = input.value.trim();
       if (!url) return;
@@ -142,7 +143,7 @@ class Screen {
       view.addEventListener('did-navigate-in-page', (e) => e.isMainFrame && (input.value = this.state.url = e.url));
       view.addEventListener('did-fail-load', (e) => {
         if (e.errorCode === -3 || !e.isMainFrame) return;
-        toast(`No cargó ${e.validatedURL}: ${e.errorDescription}. ¿Ya está corriendo ese servidor?`, 'warn');
+        toast(t('No cargó {url}: {error}. ¿Ya está corriendo ese servidor?', { url: e.validatedURL, error: e.errorDescription }), 'warn');
       });
     }
     const nav = (action) => () => view && view[action]?.();
@@ -150,14 +151,14 @@ class Screen {
       h(
         'div',
         { class: 'scr-bar' },
-        h('button', { class: 'pixel-btn small', title: 'Atrás', onclick: nav('goBack') }, '◀'),
-        h('button', { class: 'pixel-btn small', title: 'Adelante', onclick: nav('goForward') }, '▶'),
-        h('button', { class: 'pixel-btn small', title: 'Recargar', onclick: nav('reload') }, '⟳'),
+        h('button', { class: 'pixel-btn small', title: t('Atrás'), onclick: nav('goBack') }, '◀'),
+        h('button', { class: 'pixel-btn small', title: t('Adelante'), onclick: nav('goForward') }, '▶'),
+        h('button', { class: 'pixel-btn small', title: t('Recargar'), onclick: nav('reload') }, '⟳'),
         input,
-        h('button', { class: 'pixel-btn small primary', onclick: go }, 'Ir'),
-        h('button', { class: 'pixel-btn small', title: 'Abrir en tu navegador', onclick: () => this.state.url && window.office.openExternal({ url: this.state.url }) }, '↗'),
+        h('button', { class: 'pixel-btn small primary', onclick: go }, t('Ir')),
+        h('button', { class: 'pixel-btn small', title: t('Abrir en tu navegador'), onclick: () => this.state.url && window.office.openExternal({ url: this.state.url }) }, '↗'),
       ),
-      view ?? h('div', { class: 'scr-empty' }, h('p', {}, '🌐 Escribe una dirección arriba.'), h('p', { class: 'muted' }, `Tip: pídele a ${this.agentName} «levanta el proyecto y muéstralo en la pantalla».`)),
+      view ?? h('div', { class: 'scr-empty' }, h('p', {}, t('🌐 Escribe una dirección arriba.')), h('p', { class: 'muted' }, t('Tip: pídele a {name} «levanta el proyecto y muéstralo en la pantalla».', { name: this.agentName }))),
     );
   }
 
@@ -167,11 +168,11 @@ class Screen {
     const bar = h(
       'div',
       { class: 'scr-bar' },
-      h('button', { class: 'pixel-btn small', 'data-test': 'screen-pick', onclick: () => this.pickFile() }, '📂 Abrir archivo'),
-      h('span', { class: 'scr-file' }, file ?? 'Ningún archivo abierto'),
+      h('button', { class: 'pixel-btn small', 'data-test': 'screen-pick', onclick: () => this.pickFile() }, t('📂 Abrir archivo')),
+      h('span', { class: 'scr-file' }, file ?? t('Ningún archivo abierto')),
     );
     if (!file) {
-      this.body.replaceChildren(bar, h('div', { class: 'scr-empty' }, h('p', {}, '🎞 Abre un video, PDF, imagen, texto o presentación de la carpeta.'), h('p', { class: 'muted' }, 'Presentaciones: un archivo Markdown (.md) con las diapositivas separadas por una línea con ---.')));
+      this.body.replaceChildren(bar, h('div', { class: 'scr-empty' }, h('p', {}, t('🎞 Abre un video, PDF, imagen, texto o presentación de la carpeta.')), h('p', { class: 'muted' }, t('Presentaciones: un archivo Markdown (.md) con las diapositivas separadas por una línea con ---.'))));
       return;
     }
     const url = assetUrl(this.key, file);
@@ -181,14 +182,14 @@ class Screen {
     else if (IMAGE.test(file)) content = h('img', { class: 'scr-media', src: url, alt: file });
     else if (PDF.test(file)) content = h('iframe', { class: 'scr-frame', src: url, title: file });
     else if (MARKDOWN.test(file)) {
-      content = h('div', { class: 'scr-slides', 'data-test': 'screen-slides' }, h('p', { class: 'muted' }, 'Cargando…'));
+      content = h('div', { class: 'scr-slides', 'data-test': 'screen-slides' }, h('p', { class: 'muted' }, t('Cargando…')));
       this.loadSlides(url, file, content);
     } else {
-      content = h('pre', { class: 'scr-text' }, 'Cargando…');
+      content = h('pre', { class: 'scr-text' }, t('Cargando…'));
       fetch(url)
         .then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))
         .then((text) => (content.textContent = text.length > 300000 ? `${text.slice(0, 300000)}\n…` : text))
-        .catch(() => (content.textContent = 'No se pudo leer este archivo.'));
+        .catch(() => (content.textContent = t('No se pudo leer este archivo.')));
     }
     this.body.replaceChildren(bar, content);
   }
@@ -198,7 +199,7 @@ class Screen {
     try {
       listing = await window.office.listRoomFiles({ key: this.key, path: relativePath });
     } catch (error) {
-      return toast(`No se pudo abrir la carpeta: ${error.message}`, 'warn');
+      return toast(t('No se pudo abrir la carpeta: {error}', { error: error.message }), 'warn');
     }
     const up = relativePath ? relativePath.split('/').slice(0, -1).join('/') : null;
     const icon = (entry) => (entry.isDir ? '📁' : VIDEO.test(entry.name) ? '🎬' : PDF.test(entry.name) ? '📕' : IMAGE.test(entry.name) ? '🏞' : MARKDOWN.test(entry.name) ? '📊' : '📄');
@@ -206,8 +207,8 @@ class Screen {
       h(
         'div',
         { class: 'form' },
-        h('h2', {}, '📂 Abrir en la pantalla'),
-        h('p', { class: 'muted' }, relativePath ? `/${relativePath}` : 'Raíz de la carpeta'),
+        h('h2', {}, t('📂 Abrir en la pantalla')),
+        h('p', { class: 'muted' }, relativePath ? `/${relativePath}` : t('Raíz de la carpeta')),
         h(
           'div',
           { class: 'wb-file-list' },
@@ -229,7 +230,7 @@ class Screen {
             ),
           ),
         ),
-        h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', onclick: closeModal }, 'Cerrar')),
+        h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', onclick: closeModal }, t('Cerrar'))),
       ),
       { wide: true },
     );
@@ -242,7 +243,7 @@ class Screen {
       if (!response.ok) throw new Error(String(response.status));
       text = await response.text();
     } catch {
-      container.replaceChildren(h('p', { class: 'error' }, 'No se pudo leer la presentación.'));
+      container.replaceChildren(h('p', { class: 'error' }, t('No se pudo leer la presentación.')));
       return;
     }
     const dir = file.includes('/') ? file.split('/').slice(0, -1).join('/') : '';
@@ -285,13 +286,13 @@ class Screen {
         { class: `term-entry${entry.error ? ' error' : ''}` },
         entry.description ? h('div', { class: 'term-desc' }, `# ${entry.description}`) : null,
         h('div', { class: 'term-cmd' }, `$ ${entry.command}`),
-        h('pre', { class: 'term-out' }, entry.done ? entry.output || '(sin salida)' : '… corriendo'),
+        h('pre', { class: 'term-out' }, entry.done ? entry.output || t('(sin salida)') : t('… corriendo')),
       ),
     );
     const screen = h(
       'div',
       { class: 'term', 'data-test': 'screen-terminal' },
-      lines.length ? lines : h('div', { class: 'term-desc' }, `# Aquí aparecen los comandos que corre ${this.agentName} y lo que responden. Es de solo lectura.`),
+      lines.length ? lines : h('div', { class: 'term-desc' }, t('# Aquí aparecen los comandos que corre {name} y lo que responden. Es de solo lectura.', { name: this.agentName })),
     );
     this.body.replaceChildren(screen);
     screen.scrollTop = screen.scrollHeight;

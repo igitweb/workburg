@@ -14,6 +14,7 @@ import { packagedClaudePath } from './claudeCli.js';
 import { addFromAgent, describeBoard, loadBoard, saveBoard } from './boards.js';
 import { absolutePath } from './files.js';
 import { dataDir, findAgent, findTarget, saveCity } from './store.js';
+import { t } from './i18n.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -192,7 +193,9 @@ export class AgentManager {
     this.openAssignments.set(target.agentId, list);
 
     const message = `Encargo de ${found.agent.name} (junta): ${task}${details ? `\n\n${details}` : ''}`;
-    this.send('agent-message', { agentId: target.agentId, message: { type: 'office_note', text: `📋 ${message}`, busy: true } });
+    // The agent always gets the Spanish wording (the chat history recognizes it); the note is shown in the user's language.
+    const note = `${t('Encargo de {from} (junta): {task}', { from: found.agent.name, task })}${details ? `\n\n${details}` : ''}`;
+    this.send('agent-message', { agentId: target.agentId, message: { type: 'office_note', text: `📋 ${note}`, busy: true } });
     this.send('assignment', { fromAgentId, toAgentId: target.agentId, buildingId: target.building.id, task, toName: target.name });
     this.ensureSession(target.agentId).send(message);
     return { ok: `Assigned to ${target.name} (${target.place}). Their report will come back to you as a message.` };
@@ -220,7 +223,12 @@ export class AgentManager {
     for (const fromAgentId of new Set(open.map((a) => a.fromAgentId))) {
       if (!findAgent(city, fromAgentId)) continue;
       const report = `Reporte de ${found?.agent.name ?? 'un agente'}${found?.office ? ` (${found.office.name})` : ''}: ${summary}`;
-      this.send('agent-message', { agentId: fromAgentId, message: { type: 'office_note', text: `📨 ${report}`, busy: true } });
+      const shownSummary = ok ? String(message.result ?? '').trim().slice(0, 4000) || t('(sin resumen)') : t('No pudo terminar ({reason}).', { reason: message.subtype });
+      const shownAgent = found?.agent.name ?? t('un agente');
+      const note = found?.office
+        ? t('Reporte de {agent} ({office}): {summary}', { agent: shownAgent, office: found.office.name, summary: shownSummary })
+        : t('Reporte de {agent}: {summary}', { agent: shownAgent, summary: shownSummary });
+      this.send('agent-message', { agentId: fromAgentId, message: { type: 'office_note', text: `📨 ${note}`, busy: true } });
       this.send('assignment', { fromAgentId: agentId, toAgentId: fromAgentId, report: true });
       this.ensureSession(fromAgentId).send(report);
     }
@@ -255,7 +263,7 @@ export class AgentManager {
         autoAllow: (toolCall) => free.some((name) => `${toolCall.name ?? ''} ${toolCall.title ?? ''}`.includes(name)),
         prepare: async () => {
           const launch = resolveLaunch(providerId);
-          if (!launch) throw Object.assign(new Error(`${provider.agentName} no está instalado. Instálalo desde 🧠 Proveedores de IA.`), { code: 'NOT_INSTALLED' });
+          if (!launch) throw Object.assign(new Error(t('{agent} no está instalado. Instálalo desde 🧠 Proveedores de IA.', { agent: provider.agentName })), { code: 'NOT_INSTALLED' });
           const bridge = await startMcpBridge('office', () => this.officeServer(agentId, found).instance);
           return { launch, mcpServers: [bridge.config], close: () => bridge.close() };
         },
@@ -286,7 +294,7 @@ export class AgentManager {
     if (toolName !== ASSIGN_TOOL) return undefined;
     const target = findTarget(this.getCity(), input?.to);
     return {
-      action: `asignarle a ${target ? `${target.name} · ${target.place}` : `«${input?.to}»`} la tarea «${input?.task ?? ''}»`,
+      action: t('asignarle a {target} la tarea «{task}»', { target: target ? `${target.name} · ${target.place}` : `«${input?.to}»`, task: input?.task ?? '' }),
       detail: input?.details ?? '',
     };
   }

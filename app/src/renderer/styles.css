@@ -336,3 +336,7 @@ select { width: auto; }
 .providers .provider-row.focus { border-color: var(--accent); }
 .providers .provider-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
 .provider-field { display: flex; flex-direction: column; gap: 4px; }
+
+/* Language picker: top bar and welcome screen */
+.language-select { max-width: 9.5em; }
+.onboarding-language { display: flex; justify-content: flex-end; margin-bottom: -8px; }
