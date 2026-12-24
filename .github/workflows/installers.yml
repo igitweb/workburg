@@ -45,7 +45,7 @@ jobs:
       OFFICE_HOME: ${{ github.workspace }}/smoke/office-home
       OFFICE_SELFTEST_SHOTS: ${{ github.workspace }}/smoke/shots
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -106,7 +106,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v5
         with:
           pattern: office-*
