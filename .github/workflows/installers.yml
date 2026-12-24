@@ -116,12 +116,24 @@ jobs:
         working-directory: dist
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Release notes from the changelog
-        run: node app/scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > notes.md && cat notes.md
+        run: node app/scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > notes.md
+      - name: Which file to download
+        run: |
+          cat >> notes.md <<END
+
+          ### Which file to download
+          - Windows 10/11: Workburg-Setup-${GITHUB_REF_NAME#v}.exe
+          - macOS (Apple Silicon): Workburg-${GITHUB_REF_NAME#v}-arm64.dmg
+          - Linux (x64): Workburg-${GITHUB_REF_NAME#v}.AppImage
+
+          The installers are not signed yet: see the README for the first launch. The other files are for automatic updates.
+          END
+          cat notes.md
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "${GITHUB_REF_NAME}" dist/*
-          --repo "${GITHUB_REPOSITORY}" --draft --prerelease
+          --repo "${GITHUB_REPOSITORY}" --draft
           --title "Workburg by igitweb ${GITHUB_REF_NAME#v}"
           --notes-file notes.md

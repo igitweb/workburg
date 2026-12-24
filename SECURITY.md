@@ -10,7 +10,7 @@ While Workburg is in beta, only the latest version gets security fixes.
 
 | Version | Supported |
 |---|---|
-| The latest one in [Releases](https://github.com/igitweb/workburg/releases) | ✅ |
+| The latest one in [Releases](https://github.com/igitweb/workburg/releases/latest) | ✅ |
 | Older ones | ❌ |
 
 ## Reporting a vulnerability

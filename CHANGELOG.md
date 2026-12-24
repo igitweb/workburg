@@ -1,8 +1,10 @@
 # Changelog
 
-All notable changes to Office by igitweb. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). While the version starts with 0, any minor version may bring big changes.
+All notable changes to Workburg by igitweb (Office by igitweb until 0.6.2). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). While the version starts with 0, any minor version may bring big changes.
 
 ## [Unreleased]
+
+## [0.8.0] - 2026-12-23
 
 ### Changed
 - **New name: Office by igitweb is now Workburg by igitweb.** Your city, conversations and settings stay where they were (`~/.office`). On macOS, delete the old "Office by igitweb" app after installing this one.
@@ -42,6 +44,7 @@ First beta with installers.
 - City builder, four skins, meetings with messengers and multi-floor buildings.
 - Permission, question and plan cards with the same rules as Claude Code.
 
-[Unreleased]: https://github.com/igitweb/workburg/compare/v0.6.2...HEAD
-[0.6.2]: https://github.com/igitweb/workburg/compare/v0.6.0...v0.6.2
-[0.6.0]: https://github.com/igitweb/workburg/releases/tag/v0.6.0
+[Unreleased]: https://github.com/igitweb/workburg/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/igitweb/workburg/releases/tag/v0.8.0
+[0.6.2]: https://github.com/kaayro/office-feedback/releases/tag/v0.6.2
+[0.6.0]: https://github.com/kaayro/office-feedback/releases/tag/v0.6.0

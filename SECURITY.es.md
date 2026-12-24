@@ -10,7 +10,7 @@ Mientras Workburg esté en beta, solo la versión más reciente recibe arreglos 
 
 | Versión | Soporte |
 |---|---|
-| La última publicada en [Releases](https://github.com/igitweb/workburg/releases) | ✅ |
+| La última publicada en [Releases](https://github.com/igitweb/workburg/releases/latest) | ✅ |
 | Anteriores | ❌ |
 
 ## Cómo reportar una vulnerabilidad

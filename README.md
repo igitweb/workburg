@@ -4,7 +4,7 @@
 
 Workburg is a free, open-source desktop app that lets you use [Claude Code](https://code.claude.com) without fighting the terminal. Every folder on your computer becomes an office with its own agent; companies are buildings with a director and a meeting room, and the general assistant works from the town hall.
 
-[Versión en español](README.es.md) · [Downloads](https://github.com/igitweb/workburg/releases) · [Ideas and bugs](https://github.com/igitweb/workburg/issues) · [Contributing](CONTRIBUTING.md)
+[Versión en español](README.es.md) · [Downloads](https://github.com/igitweb/workburg/releases/latest) · [Ideas and bugs](https://github.com/igitweb/workburg/issues) · [Contributing](CONTRIBUTING.md)
 
 ![The Workburg city](docs/img/en/city.png)
 
@@ -42,7 +42,7 @@ Workburg is a free, open-source desktop app that lets you use [Claude Code](http
 
 ## Install
 
-Grab the installer for your system from [Releases](https://github.com/igitweb/workburg/releases):
+Grab the installer for your system from [Releases](https://github.com/igitweb/workburg/releases/latest):
 
 | System | File | Note |
 |---|---|---|

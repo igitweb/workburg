@@ -30,8 +30,8 @@ async function loadUpdater() {
   updater = electronUpdater.autoUpdater;
   updater.autoDownload = false;
   updater.autoInstallOnAppQuit = false;
-  // Workburg is in beta: its releases are marked as prereleases on GitHub.
-  updater.allowPrerelease = true;
+  // Only what GitHub marks as "Latest": a prerelease reaches nobody by itself.
+  updater.allowPrerelease = false;
   updater.logger = null;
   if (testFeed) {
     updater.forceDevUpdateConfig = true;
