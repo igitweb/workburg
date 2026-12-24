@@ -155,7 +155,7 @@ Las versiones se publican en las Releases de `igitweb/workburg`. ⚠️ No archi
 
 1. Sube `version` en `package.json` y pasa lo de «Unreleased» de `CHANGELOG.md` a su sección `## [x.y.z] - fecha`. Esas notas son las que Workburg muestra.
 2. Sube el tag `vx.y.z`: Actions arma los instaladores y una Release en borrador.
-3. Publica la Release con **todos** los archivos, incluidos `latest.yml`, `latest-linux.yml`, `latest-mac.yml` y los `.blockmap`, con sus nombres intactos. Sin los `latest*.yml` nadie recibe el aviso.
+3. Publica la Release como versión normal («Latest»); si la marcas como «pre-release», nadie recibe el aviso. Inclúyela con **todos** los archivos, incluidos `latest.yml`, `latest-linux.yml`, `latest-mac.yml` y los `.blockmap`, con sus nombres intactos. Sin los `latest*.yml` nadie recibe el aviso.
 
 `OFFICE_SELFTEST=update` con `OFFICE_UPDATE_URL` prueba el botón contra una carpeta servida por HTTP. El flujo `update-test.yml` instala una versión vieja en Windows y Linux y comprueba que se actualice de verdad.
 

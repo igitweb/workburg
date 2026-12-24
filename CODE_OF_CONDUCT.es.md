@@ -40,7 +40,7 @@ Este código de conducta aplica en todos los espacios de la comunidad, y tambié
 
 ## Aplicación
 
-Los casos de comportamiento abusivo, acosador o inaceptable se pueden reportar a las personas que mantienen el proyecto en **[CORREO DE CONTACTO — por definir]**. Todas las quejas se revisarán e investigarán con prontitud y de manera justa.
+Los casos de comportamiento abusivo, acosador o inaceptable se pueden reportar a las personas que mantienen el proyecto en **social@igitweb.com**. Todas las quejas se revisarán e investigarán con prontitud y de manera justa.
 
 Quienes mantienen el proyecto están obligados a respetar la privacidad y la seguridad de quien reporte cualquier incidente.
 
