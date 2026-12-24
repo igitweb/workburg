@@ -1,7 +1,7 @@
 {
-  "name": "office",
+  "name": "workburg",
   "version": "0.7.0",
-  "description": "Office by igitweb: una ciudad pixel art para trabajar con tu Claude Code, ChatGPT o Gemini.",
+  "description": "Workburg by igitweb: a pixel-art city where your Claude Code, ChatGPT or Gemini agents go to work.",
   "main": "src/main/main.js",
   "scripts": {
     "build": "node build.mjs",
@@ -23,6 +23,7 @@
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.347",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "electron-updater": "^6.8.11",
     "pixi.js": "^8.23.0",
     "zod": "^4.6.7"
   },
@@ -31,10 +32,10 @@
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2"
   },
-  "productName": "Office by igitweb",
+  "productName": "Workburg by igitweb",
   "build": {
     "appId": "com.igitweb.office",
-    "productName": "Office by igitweb",
+    "productName": "Workburg by igitweb",
     "copyright": "Copyright © 2026 IGITWEB",
     "directories": {
       "output": "release",
@@ -44,6 +45,7 @@
       "package.json",
       "dist/**",
       "src/main/**",
+      "src/locales/**",
       "src/preload.cjs",
       "!dist/**/*.map"
     ],
@@ -60,7 +62,8 @@
       "identity": null
     },
     "dmg": {
-      "title": "Office by igitweb"
+      "title": "Workburg by igitweb",
+      "artifactName": "Workburg-${version}-${arch}.${ext}"
     },
     "win": {
       "target": [
@@ -76,20 +79,32 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": false,
-      "shortcutName": "Office by igitweb"
+      "shortcutName": "Workburg by igitweb",
+      "artifactName": "Workburg-Setup-${version}.${ext}"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
       "category": "Development",
-      "executableName": "office-by-igitweb"
+      "executableName": "workburg"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "igitweb",
+        "repo": "workburg",
+        "releaseType": "prerelease"
+      }
+    ],
+    "appImage": {
+      "artifactName": "Workburg-${version}.${ext}"
     }
   },
-  "homepage": "https://github.com/kaayro/office",
+  "homepage": "https://github.com/igitweb/workburg",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kaayro/office.git"
+    "url": "https://github.com/igitweb/workburg.git"
   },
-  "bugs": "https://github.com/kaayro/office/issues"
+  "bugs": "https://github.com/igitweb/workburg/issues"
 }

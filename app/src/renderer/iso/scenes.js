@@ -26,6 +26,7 @@ import { mix, skin, toNumber } from './skins.js';
 import { drawBuilding, drawHall } from './buildings.js';
 import { packHeight, packSprite } from './packs.js';
 import { anchorOf, defaultLayout, drawFurniture } from './rooms.js';
+import { t } from '../i18n.js';
 
 const OFFICE_SLOTS = [
   { x: 4, y: 0 },
@@ -234,7 +235,7 @@ export class SceneManager {
     }
     const speed = 3; // tiles per second
     let leg = 0;
-    let t = 0;
+    let progress = 0;
     const tick = (ticker) => {
       if (walker.destroyed) {
         if (note && !note.destroyed) note.destroy({ children: true });
@@ -243,9 +244,9 @@ export class SceneManager {
       const a = path[leg];
       const b = path[leg + 1];
       const length = Math.max(0.01, Math.hypot(b.x - a.x, b.y - a.y));
-      t += ((ticker.deltaMS / 1000) * speed) / length;
-      if (t >= 1) {
-        t = 0;
+      progress += ((ticker.deltaMS / 1000) * speed) / length;
+      if (progress >= 1) {
+        progress = 0;
         leg += 1;
         if (leg >= path.length - 1) {
           this.app.ticker.remove(tick);
@@ -254,7 +255,7 @@ export class SceneManager {
         }
         return;
       }
-      const p = tileToScreen(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+      const p = tileToScreen(a.x + (b.x - a.x) * progress, a.y + (b.y - a.y) * progress);
       walker.position.set(p.x, p.y - Math.abs(Math.sin(performance.now() / 90)) * 2);
       if (note && !note.destroyed) note.position.set(p.x, p.y - 52);
     };
@@ -362,7 +363,7 @@ export function buildCity(world, { city, bounds, status, build }, handlers) {
       drawHall(g, sx, sy);
       node.addChild(g);
     }
-    const caption = label('ALCALDÍA', { size: 11 });
+    const caption = label(t('ALCALDÍA'), { size: 11 });
     caption.position.set(sx, sy - hallHeight - 14);
     node.addChild(caption);
     if (status.mayor) {
@@ -423,7 +424,7 @@ export function buildBuilding(world, { building, floor = 0, status }, handlers) 
   const D = 8;
   const wall = tintBuilding(building.color);
   const { T, L } = roomShell(world, { W, D, height: 46, wallLeft: shade(wall, 0.8), wallRight: wall });
-  const floorSign = label(`Piso ${floor + 1}`, { size: 10 });
+  const floorSign = label(t('Piso {n}', { n: floor + 1 }), { size: 10 });
   const signPos = wallQuad(L, T, 0.12, 0.12, 30, 30);
   floorSign.position.set(signPos[0], signPos[1]);
   world.addChild(floorSign);
@@ -445,7 +446,7 @@ export function buildBuilding(world, { building, floor = 0, status }, handlers) 
     const spot = tileToScreen(0.4, 1.9);
     director.position.set(spot.x, spot.y);
     node.addChild(director);
-    const caption = label('Sala de juntas', { size: 10 });
+    const caption = label(t('Sala de juntas'), { size: 10 });
     caption.position.set(sx, sy - 50);
     node.addChild(caption);
     if (status[building.director.id]) {
@@ -498,7 +499,7 @@ export function buildBuilding(world, { building, floor = 0, status }, handlers) 
     roomTiles(g, slot.x, slot.y, 3, 3, shade(skin.room.floorA, 0.6), true);
     node.addChild(g);
     const center = tileToScreen(slot.x + 1, slot.y + 1);
-    const caption = label('+ Rentar oficina', { size: 11 });
+    const caption = label(t('+ Rentar oficina'), { size: 11 });
     caption.position.set(center.x, center.y);
     node.addChild(caption);
     makeClickable(node, () => handlers.addOffice(building.id));
@@ -564,7 +565,7 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status, l
       outline(g.poly(wallQuad(L, T, t1, t1 + 0.08, z1 - 11, z1)).fill(fill), 1);
     });
     node.addChild(g);
-    const caption = label(`Tablero (${tasks.length})`, { size: 10 });
+    const caption = label(t('Tablero ({count})', { count: tasks.length }), { size: 10 });
     const pos = wallQuad(L, T, 0.52, 0.52, 106, 106);
     caption.position.set(pos[0], pos[1]);
     node.addChild(caption);
@@ -598,17 +599,17 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status, l
         g.poly(wallQuad(T, R, 0.04, 0.3, 40, 44)).fill(0x9aa0a6);
         g.poly(wallQuad(T, R, 0.07, 0.15, 74, 84)).fill(0xfde68a).poly(wallQuad(T, R, 0.17, 0.25, 70, 80)).fill(0xbfdbfe);
       },
-      'Pizarra',
+      t('Pizarra'),
       wallQuad(T, R, 0.17, 0.17, 60, 60),
       handlers.openWhiteboard,
     );
-    wallItem('screen', (g) => screenFace(g, wallQuad(T, R, 0.36, 0.58, 50, 88)), 'Pantalla', wallQuad(T, R, 0.47, 0.47, 69, 69), handlers.openScreen);
+    wallItem('screen', (g) => screenFace(g, wallQuad(T, R, 0.36, 0.58, 50, 88)), t('Pantalla'), wallQuad(T, R, 0.47, 0.47, 69, 69), handlers.openScreen);
   }
   if (kind === 'office') {
-    wallItem('screen', (g) => screenFace(g, wallQuad(T, R, 0.12, 0.42, 46, 88)), 'Pantalla', wallQuad(T, R, 0.27, 0.27, 67, 67), handlers.openScreen);
+    wallItem('screen', (g) => screenFace(g, wallQuad(T, R, 0.12, 0.42, 46, 88)), t('Pantalla'), wallQuad(T, R, 0.27, 0.27, 67, 67), handlers.openScreen);
   }
   if (kind === 'hall') {
-    wallItem('screen', (g) => screenFace(g, wallQuad(T, R, 0.63, 0.93, 28, 64)), 'Pantalla', wallQuad(T, R, 0.78, 0.78, 46, 46), handlers.openScreen);
+    wallItem('screen', (g) => screenFace(g, wallQuad(T, R, 0.63, 0.93, 28, 64)), t('Pantalla'), wallQuad(T, R, 0.78, 0.78, 46, 46), handlers.openScreen);
   }
 
   const objects = [];
@@ -636,7 +637,7 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status, l
     isoBox(g, sx, sy, '#7d8597', { height: 58, w: TILE_W * 0.7, h: TILE_H * 0.7 });
     for (let i = 0; i < 3; i++) outline(g.poly([sx - 18, sy - 10 - i * 17, sx - 4, sy - 3 - i * 17, sx - 4, sy - 14 - i * 17, sx - 18, sy - 21 - i * 17]).fill(0x5c677d), 1);
     node.addChild(g);
-    const caption = label('Archivero', { size: 10 });
+    const caption = label(t('Archivero'), { size: 10 });
     caption.position.set(sx, sy - 80);
     node.addChild(caption);
     makeClickable(node, handlers.openFiles);
@@ -651,7 +652,7 @@ export function buildOffice(world, { kind, title, agent, color, tasks, status, l
     easel(g, spot.x, spot.y);
     node.addChild(g);
     const { x: sx, y: sy } = tileToScreen(spot.x, spot.y);
-    const caption = label('Pizarra', { size: 9 });
+    const caption = label(t('Pizarra'), { size: 9 });
     caption.position.set(sx, sy - 84);
     node.addChild(caption);
     makeClickable(node, handlers.openWhiteboard);

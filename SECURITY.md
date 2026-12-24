@@ -1,35 +1,37 @@
-# Seguridad
+# Security
 
-Office corre agentes de IA que pueden leer y modificar archivos en tu computadora, siempre bajo los permisos de cada agente (Claude Code, Codex o Gemini CLI). Por eso nos tomamos en serio cualquier hueco que permita saltarse esos permisos.
+[Español](SECURITY.es.md)
 
-## Versiones con soporte
+Workburg runs AI agents that can read and change files on your computer, always under each agent's own permissions (Claude Code, Codex or Gemini CLI). That's why we take any hole that gets around those permissions seriously.
 
-Mientras Office esté en beta, solo la versión más reciente recibe arreglos de seguridad.
+## Supported versions
 
-| Versión | Soporte |
+While Workburg is in beta, only the latest version gets security fixes.
+
+| Version | Supported |
 |---|---|
-| La última publicada en [Releases](https://github.com/kaayro/office/releases) | ✅ |
-| Anteriores | ❌ |
+| The latest one in [Releases](https://github.com/igitweb/workburg/releases) | ✅ |
+| Older ones | ❌ |
 
-## Cómo reportar una vulnerabilidad
+## Reporting a vulnerability
 
-**No abras un issue público.** Usa el reporte privado de GitHub:
+**Don't open a public issue.** Use GitHub's private reporting:
 
-1. Entra a la pestaña [Security](https://github.com/kaayro/office/security) del repositorio.
-2. Da clic en **Report a vulnerability**.
-3. Describe el problema, cómo reproducirlo, qué versión y sistema usas, y qué impacto crees que tiene.
+1. Go to the repository's [Security](https://github.com/igitweb/workburg/security) tab.
+2. Click **Report a vulnerability**.
+3. Describe the problem, how to reproduce it, your version and system, and the impact you expect.
 
-Te contestaremos en un máximo de 7 días. Si el reporte se confirma, prepararemos el arreglo, publicaremos una versión nueva y te daremos crédito en las notas, si quieres.
+We'll answer within 7 days. If the report is confirmed, we'll prepare a fix, publish a new version and credit you in the notes if you like.
 
-## Qué nos interesa especialmente
+## What we care about most
 
-- Que un agente pueda hacer algo que sus permisos le niegan, o sin que aparezca la tarjeta de permiso.
-- Que una página, un archivo o el contenido de una pizarra hagan que Office ejecute código o acciones sin que tú lo apruebes.
-- Fugas de credenciales, tokens o archivos fuera de las carpetas que autorizaste.
-- Problemas en los instaladores o en la descarga de los agentes de otros proveedores (hashes, rutas).
+- An agent doing something its permissions deny, or without the permission card showing up.
+- A web page, a file or whiteboard content making Workburg run code or actions you didn't approve.
+- Leaks of credentials, tokens or files outside the folders you trusted.
+- Problems in the installers or in downloading other providers' agents (hashes, paths).
 
-## Qué no es una vulnerabilidad de Office
+## What is not an Workburg vulnerability
 
-- Fallas de Claude Code, Codex o Gemini CLI en sí: repórtalas a Anthropic, OpenAI o Google.
-- Acciones que tú aprobaste en una tarjeta de permiso o con reglas `allow` de tu configuración.
-- Los avisos de «aplicación sin firmar» en macOS y Windows: ya lo sabemos y está en la hoja de ruta.
+- Bugs in Claude Code, Codex or Gemini CLI themselves: report them to Anthropic, OpenAI or Google.
+- Actions you approved on a permission card or through `allow` rules in your settings.
+- The "unsigned app" warnings on macOS and Windows: we know, and signing is on the roadmap.

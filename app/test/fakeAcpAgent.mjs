@@ -2,7 +2,7 @@
 // (OFFICE_FAKE_PROVIDER points here). It behaves like Codex or Gemini CLI do
 // on the wire, with no account and no network: sign-in is a file in
 // OFFICE_FAKE_HOME, and every turn follows the same script:
-//   plan → text → an edit that asks for permission → a call to Office's own
+//   plan → text → an edit that asks for permission → a call to Workburg's own
 //   whiteboard tool over MCP → final text.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,7 +87,7 @@ async function prompt({ sessionId, prompt: blocks }) {
   if (allowed) fs.writeFileSync(file, 'hola desde otro proveedor');
   update(sessionId, { sessionUpdate: 'tool_call_update', toolCallId: edit.toolCallId, status: allowed ? 'completed' : 'failed' });
 
-  // Office's own tool: Office must let this one through without a card.
+  // Workburg's own tool: Workburg must let this one through without a card.
   let board = 'sin pizarra';
   const office = state.mcpServers.find((server) => server.name === 'office');
   if (office) {
@@ -128,7 +128,7 @@ const methods = {
     if (!fs.existsSync(authFile)) throw fail(-32000, 'Authentication required');
     if (!sessions[sessionId]) throw fail(-32002, 'Session not found');
     live.set(sessionId, { cwd, mcpServers: mcpServers ?? [], mode: 'ask' });
-    // Real agents replay the old conversation here; Office must ignore it.
+    // Real agents replay the old conversation here; Workburg must ignore it.
     update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'REPLAY (must not show up)' } });
     return { modes: { currentModeId: 'ask', availableModes: MODES } };
   },

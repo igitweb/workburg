@@ -1,14 +1,15 @@
-// "Connect your Claude account": for people who never used Claude Code. Office
+// "Connect your Claude account": for people who never used Claude Code. Workburg
 // runs the official `claude auth login`; the browser opens Anthropic's page and
-// Office waits until the session exists. Office never sees the password.
+// Workburg waits until the session exists. Workburg never sees the password.
 import { h, openModal, toast } from './dom.js';
+import { t } from '../i18n.js';
 
 let handler = null;
 window.office.onClaudeLoginEvent((event) => handler?.(event));
 
 // Claude Code speaks English here; the common messages, in Spanish.
 const translate = (text) =>
-  /full code/i.test(text) ? 'Ese código está incompleto. Cópialo completo, incluido el # de en medio.' : /invalid|expired/i.test(text) ? 'Ese código no funcionó o ya caducó. Intenta de nuevo.' : text;
+  /full code/i.test(text) ? t('Ese código está incompleto. Cópialo completo, incluido el # de en medio.') : /invalid|expired/i.test(text) ? t('Ese código no funcionó o ya caducó. Intenta de nuevo.') : text;
 
 const SIGNUP_URL = 'https://claude.ai/upgrade';
 const DOWNLOAD_URL = 'https://claude.ai/download';
@@ -28,7 +29,7 @@ function showConnect({ guided, resolve, onSkip }) {
   const finish = (status) => {
     clearInterval(poll);
     handler = null;
-    toast(status.email ? `Listo: conectado como ${status.email}.` : '¡Listo! Tu cuenta de Claude quedó conectada.');
+    toast(status.email ? t('Listo: conectado como {email}.', { email: status.email }) : t('¡Listo! Tu cuenta de Claude quedó conectada.'));
     resolve(status);
   };
   const check = async () => {
@@ -56,7 +57,7 @@ function showConnect({ guided, resolve, onSkip }) {
         if (event.ok) check();
         else if (state.phase === 'waiting') {
           state.phase = 'choose';
-          state.error = event.message || 'No se completó el inicio de sesión. Intenta de nuevo.';
+          state.error = event.message || t('No se completó el inicio de sesión. Intenta de nuevo.');
           draw();
         }
       }
@@ -79,41 +80,41 @@ function showConnect({ guided, resolve, onSkip }) {
   };
 
   const draw = () => {
-    const parts = [h('h2', {}, '🔌 Conecta tu cuenta de Claude')];
+    const parts = [h('h2', {}, t('🔌 Conecta tu cuenta de Claude'))];
     if (!guided) {
       parts.push(
-        h('p', {}, 'Office trabaja con tu propio Claude Code, y todavía no tiene una sesión iniciada en esta computadora.'),
-        h('p', {}, 'Abre Claude Code (la app de escritorio o la terminal) e inicia sesión. Después regresa aquí y dale «Ya inicié sesión».'),
+        h('p', {}, t('Workburg trabaja con tu propio Claude Code, y todavía no tiene una sesión iniciada en esta computadora.')),
+        h('p', {}, t('Abre Claude Code (la app de escritorio o la terminal) e inicia sesión. Después regresa aquí y dale «Ya inicié sesión».')),
         h(
           'div',
           { class: 'form-actions' },
-          h('button', { class: 'pixel-btn', onclick: () => window.office.openExternal({ url: DOWNLOAD_URL }) }, '📥 Descargar Claude'),
-          h('button', { class: 'pixel-btn primary', 'data-test': 'claude-recheck', onclick: async () => !(await check()).loggedIn && toast('Todavía no veo la sesión.', 'warn') }, 'Ya inicié sesión'),
+          h('button', { class: 'pixel-btn', onclick: () => window.office.openExternal({ url: DOWNLOAD_URL }) }, t('📥 Descargar Claude')),
+          h('button', { class: 'pixel-btn primary', 'data-test': 'claude-recheck', onclick: async () => !(await check()).loggedIn && toast(t('Todavía no veo la sesión.'), 'warn') }, t('Ya inicié sesión')),
         ),
       );
     } else if (state.phase === 'choose') {
       parts.push(
-        h('p', {}, 'Office usa tu cuenta de Claude para que los agentes trabajen. Inicias sesión en la página oficial de Anthropic: Office nunca ve tu contraseña.'),
-        h('p', { class: 'muted' }, 'Necesitas una suscripción de Claude (Pro o Max), o una cuenta de Anthropic Console con saldo para la API.'),
+        h('p', {}, t('Workburg usa tu cuenta de Claude para que los agentes trabajen. Inicias sesión en la página oficial de Anthropic: Workburg nunca ve tu contraseña.')),
+        h('p', { class: 'muted' }, t('Necesitas una suscripción de Claude (Pro o Max), o una cuenta de Anthropic Console con saldo para la API.')),
         state.error ? h('p', { class: 'form-error', 'data-test': 'claude-error' }, state.error) : null,
-        h('button', { class: 'pixel-btn primary big', 'data-test': 'claude-login', onclick: () => start('claudeai') }, 'Iniciar sesión con Claude'),
+        h('button', { class: 'pixel-btn primary big', 'data-test': 'claude-login', onclick: () => start('claudeai') }, t('Iniciar sesión con Claude')),
         h(
           'div',
           { class: 'connect-links' },
-          h('button', { class: 'link-btn', 'data-test': 'claude-login-console', onclick: () => start('console') }, 'Uso una cuenta de Anthropic Console (API)'),
-          h('button', { class: 'link-btn', onclick: () => window.office.openExternal({ url: SIGNUP_URL }) }, '¿No tienes cuenta? Crear una'),
-          onSkip ? h('button', { class: 'link-btn', 'data-test': 'claude-skip', onclick: () => (clearInterval(poll), (handler = null), onSkip()) }, 'Lo hago después') : null,
+          h('button', { class: 'link-btn', 'data-test': 'claude-login-console', onclick: () => start('console') }, t('Uso una cuenta de Anthropic Console (API)')),
+          h('button', { class: 'link-btn', onclick: () => window.office.openExternal({ url: SIGNUP_URL }) }, t('¿No tienes cuenta? Crear una')),
+          onSkip ? h('button', { class: 'link-btn', 'data-test': 'claude-skip', onclick: () => (clearInterval(poll), (handler = null), onSkip()) }, t('Lo hago después')) : null,
         ),
       );
     } else {
-      const codeInput = h('input', { class: 'text-input', placeholder: 'Pega aquí el código', 'data-test': 'claude-code', autocomplete: 'off', spellcheck: false });
+      const codeInput = h('input', { class: 'text-input', placeholder: t('Pega aquí el código'), 'data-test': 'claude-code', autocomplete: 'off', spellcheck: false });
       parts.push(
-        h('p', {}, '🌐 Se abrió tu navegador en la página de Anthropic. Inicia sesión y dale «Autorizar».'),
-        h('p', { class: 'muted waiting-dots', 'data-test': 'claude-waiting' }, 'Esperando a que termines'),
+        h('p', {}, t('🌐 Se abrió tu navegador en la página de Anthropic. Inicia sesión y dale «Autorizar».')),
+        h('p', { class: 'muted waiting-dots', 'data-test': 'claude-waiting' }, t('Esperando a que termines')),
         state.url
-          ? h('button', { class: 'pixel-btn', 'data-test': 'claude-reopen', onclick: () => window.office.openExternal({ url: state.url }) }, '¿No se abrió? Abrir la página')
+          ? h('button', { class: 'pixel-btn', 'data-test': 'claude-reopen', onclick: () => window.office.openExternal({ url: state.url }) }, t('¿No se abrió? Abrir la página'))
           : null,
-        h('div', { class: 'picker-title' }, '¿La página te mostró un código?'),
+        h('div', { class: 'picker-title' }, t('¿La página te mostró un código?')),
         state.message ? h('p', { class: 'form-error', 'data-test': 'claude-message' }, translate(state.message)) : null,
         h(
           'form',
@@ -124,13 +125,13 @@ function showConnect({ guided, resolve, onSkip }) {
               if (!codeInput.value.trim()) return;
               await window.office.sendClaudeLoginCode({ code: codeInput.value });
               codeInput.value = '';
-              toast('Código enviado. Revisando…');
+              toast(t('Código enviado. Revisando…'));
             },
           },
           codeInput,
-          h('button', { class: 'pixel-btn', type: 'submit', 'data-test': 'claude-code-send' }, 'Enviar'),
+          h('button', { class: 'pixel-btn', type: 'submit', 'data-test': 'claude-code-send' }, t('Enviar')),
         ),
-        h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', 'data-test': 'claude-cancel', onclick: cancel }, 'Cancelar')),
+        h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', 'data-test': 'claude-cancel', onclick: cancel }, t('Cancelar'))),
       );
     }
     root.replaceChildren(...parts.flat().filter(Boolean));

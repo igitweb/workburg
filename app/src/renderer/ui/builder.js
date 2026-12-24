@@ -3,24 +3,25 @@
 // lay a street); the right button pans the camera.
 import { canPlaceBuilding, occupant } from '../../main/cityMap.js';
 import { closeModal, h, openModal, toast } from './dom.js';
+import { t } from '../i18n.js';
 
 export const TOOLS = [
-  { id: 'road', icon: '🛣', label: 'Calle', hint: 'Arrastra para trazar calles.' },
-  { id: 'building', icon: '🏢', label: 'Edificio', hint: 'Elige un terreno junto a una calle.' },
-  { id: 'tree', icon: '🌳', label: 'Árbol', decor: true },
-  { id: 'pine', icon: '🌲', label: 'Pino', decor: true },
-  { id: 'bush', icon: '🌿', label: 'Arbusto', decor: true },
-  { id: 'park', icon: '🏞', label: 'Parque', decor: true },
-  { id: 'pond', icon: '💧', label: 'Lago', decor: true },
-  { id: 'flowers', icon: '🌷', label: 'Flores', decor: true },
-  { id: 'plaza', icon: '🟫', label: 'Plaza', decor: true },
-  { id: 'fountain', icon: '⛲', label: 'Fuente', decor: true },
-  { id: 'bench', icon: '🪑', label: 'Banca', decor: true },
-  { id: 'lamp', icon: '💡', label: 'Farola', decor: true },
-  { id: 'statue', icon: '🗿', label: 'Estatua', decor: true },
-  { id: 'parking', icon: '🅿', label: 'Estacionamiento', decor: true },
-  { id: 'move', icon: '✋', label: 'Mover', hint: 'Toca un edificio o la alcaldía y luego su nuevo lugar.' },
-  { id: 'clear', icon: '🧹', label: 'Demoler', hint: 'Quita calles y decoración. Los edificios se quitan de la ciudad sin tocar su carpeta.' },
+  { id: 'road', icon: '🛣', label: t('Calle'), hint: t('Arrastra para trazar calles.') },
+  { id: 'building', icon: '🏢', label: t('Edificio'), hint: t('Elige un terreno junto a una calle.') },
+  { id: 'tree', icon: '🌳', label: t('Árbol'), decor: true },
+  { id: 'pine', icon: '🌲', label: t('Pino'), decor: true },
+  { id: 'bush', icon: '🌿', label: t('Arbusto'), decor: true },
+  { id: 'park', icon: '🏞', label: t('Parque'), decor: true },
+  { id: 'pond', icon: '💧', label: t('Lago'), decor: true },
+  { id: 'flowers', icon: '🌷', label: t('Flores'), decor: true },
+  { id: 'plaza', icon: '🟫', label: t('Plaza'), decor: true },
+  { id: 'fountain', icon: '⛲', label: t('Fuente'), decor: true },
+  { id: 'bench', icon: '🪑', label: t('Banca'), decor: true },
+  { id: 'lamp', icon: '💡', label: t('Farola'), decor: true },
+  { id: 'statue', icon: '🗿', label: t('Estatua'), decor: true },
+  { id: 'parking', icon: '🅿', label: t('Estacionamiento'), decor: true },
+  { id: 'move', icon: '✋', label: t('Mover'), hint: t('Toca un edificio o la alcaldía y luego su nuevo lugar.') },
+  { id: 'clear', icon: '🧹', label: t('Demoler'), hint: t('Quita calles y decoración. Los edificios se quitan de la ciudad sin tocar su carpeta.') },
 ];
 
 export class Builder {
@@ -91,7 +92,7 @@ export class Builder {
   async edit(edit, { quiet } = {}) {
     const result = await window.office.editMap(edit);
     this.applySnapshot(result.snapshot);
-    if (!result.ok && !quiet) toast(result.reason, 'warn');
+    if (!result.ok && !quiet) toast(t(result.reason), 'warn');
     return result;
   }
 
@@ -106,25 +107,25 @@ export class Builder {
   async down(tile) {
     const city = this.getCity();
     const here = occupant(city, tile.x, tile.y);
-    const tool = TOOLS.find((t) => t.id === this.tool);
+    const tool = TOOLS.find((entry) => entry.id === this.tool);
     if (this.tool === 'road') return this.paint(tile);
     if (tool?.decor) return this.edit({ op: 'decor', type: this.tool, x: tile.x, y: tile.y });
     if (this.tool === 'building') {
       const check = canPlaceBuilding(city, tile.x, tile.y);
-      if (!check.ok) return toast(check.reason, 'warn');
+      if (!check.ok) return toast(t(check.reason), 'warn');
       return this.onPlaceBuilding(tile);
     }
     if (this.tool === 'move') {
       if (!this.moving) {
         if (here?.kind === 'building') this.moving = { kind: 'building', buildingId: here.building.id, name: here.building.name };
-        else if (here?.kind === 'hall') this.moving = { kind: 'hall', name: 'la alcaldía' };
-        else return this.say('Toca un edificio o la alcaldía para moverlo.');
-        return this.say(`¿A dónde llevamos ${this.moving.name}? Toca su nuevo terreno.`);
+        else if (here?.kind === 'hall') this.moving = { kind: 'hall', name: t('la alcaldía') };
+        else return this.say(t('Toca un edificio o la alcaldía para moverlo.'));
+        return this.say(t('¿A dónde llevamos {name}? Toca su nuevo terreno.', { name: this.moving.name }));
       }
       const moving = this.moving;
       this.moving = null;
       const result = await this.edit(moving.kind === 'hall' ? { op: 'moveHall', x: tile.x, y: tile.y } : { op: 'moveBuilding', buildingId: moving.buildingId, x: tile.x, y: tile.y });
-      if (result.ok) this.say(`Listo: ${moving.name} cambió de lugar.`);
+      if (result.ok) this.say(t('Listo: {name} cambió de lugar.', { name: moving.name }));
       return;
     }
     if (this.tool === 'clear') {
@@ -138,13 +139,13 @@ export class Builder {
       h(
         'div',
         { class: 'form' },
-        h('h2', {}, `¿Quitar ${building.name} de la ciudad?`),
-        h('p', {}, 'El edificio desaparece del mapa junto con sus oficinas.'),
-        h('p', { class: 'muted' }, `Su carpeta (${building.folder}) y sus archivos no se tocan. Office guarda sus datos por si lo quieres de vuelta.`),
+        h('h2', {}, t('¿Quitar {name} de la ciudad?', { name: building.name })),
+        h('p', {}, t('El edificio desaparece del mapa junto con sus oficinas.')),
+        h('p', { class: 'muted' }, t('Su carpeta ({folder}) y sus archivos no se tocan. Workburg guarda sus datos por si lo quieres de vuelta.', { folder: building.folder })),
         h(
           'div',
           { class: 'form-actions' },
-          h('button', { class: 'pixel-btn', onclick: closeModal }, 'Cancelar'),
+          h('button', { class: 'pixel-btn', onclick: closeModal }, t('Cancelar')),
           h(
             'button',
             {
@@ -153,10 +154,10 @@ export class Builder {
               onclick: async () => {
                 closeModal();
                 const result = await this.edit({ op: 'archiveBuilding', buildingId: building.id });
-                if (result.ok) toast(`${building.name} ya no está en la ciudad.`);
+                if (result.ok) toast(t('{name} ya no está en la ciudad.', { name: building.name }));
               },
             },
-            'Quitar de la ciudad',
+            t('Quitar de la ciudad'),
           ),
         ),
       ),
@@ -165,11 +166,11 @@ export class Builder {
 
   renderBar() {
     document.getElementById('buildbar')?.remove();
-    const info = TOOLS.find((t) => t.id === this.tool);
+    const info = TOOLS.find((entry) => entry.id === this.tool);
     const bar = h(
       'div',
       { id: 'buildbar', class: 'buildbar', 'data-test': 'buildbar' },
-      h('div', { class: 'build-hint' }, info?.hint ?? `Toca un terreno libre para poner: ${info?.label ?? ''}. Clic derecho y arrastrar mueve la cámara.`),
+      h('div', { class: 'build-hint' }, info?.hint ?? t('Toca un terreno libre para poner: {item}. Clic derecho y arrastrar mueve la cámara.', { item: info?.label ?? '' })),
       TOOLS.map((tool) =>
         h(
           'button',
@@ -183,7 +184,7 @@ export class Builder {
           h('span', {}, tool.label),
         ),
       ),
-      h('button', { class: 'pixel-btn primary small', 'data-test': 'build-done', onclick: () => this.exit() }, 'Listo'),
+      h('button', { class: 'pixel-btn primary small', 'data-test': 'build-done', onclick: () => this.exit() }, t('Listo')),
     );
     document.body.append(bar);
   }

@@ -1,5 +1,6 @@
-// Office main process: owns the city data, the agents and file access.
+// Workburg main process: owns the city data, the agents and file access.
 import { app, BrowserWindow, ipcMain, dialog, net, protocol, session, shell } from 'electron';
+import { currentLanguage, setLanguage, t } from './i18n.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,6 +9,9 @@ import { AgentManager } from './agents.js';
 import { addAsset, assetPath, loadBoard, saveBoard } from './boards.js';
 import { listPacks, packFile, writePack } from './packs.js';
 import { PRODUCT, feedbackUrl, systemInfo } from './product.js';
+import { applyKeepAwake, keepAwakeMode, setAgentsWorking, setKeepAwakeMode } from './keepAwake.js';
+import { readPreferences, savePreferences } from './preferences.js';
+import { checkForUpdates, downloadUpdate, installUpdate, startUpdateChecks, updateStatus } from './updates.js';
 import { authStatus, cancelLogin, sendLoginCode, startLogin } from './claudeCli.js';
 import { cancelProviderLogin, providerSignedIn, startProviderLogin } from './acpSession.js';
 import { PROVIDERS, installProvider, isProvider, listProviders, resolveLaunch } from './providers.js';
@@ -34,7 +38,7 @@ let city = loadCity();
 // office-asset://folder/<key>/<path> serves files of that room's folder (screen viewer, board images).
 protocol.registerSchemesAsPrivileged([{ scheme: 'office-asset', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
-const send = (channel, payload) => mainWindow?.webContents.send(channel, payload);
+const send = (channel, payload) => mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.send(channel, payload);
 
 // The folder behind a room key: an office, a building (its meeting room) or the town hall (home).
 function folderForKey(key) {
@@ -47,7 +51,25 @@ function folderForKey(key) {
   throw new Error('Unknown room');
 }
 
-const agents = new AgentManager({ getCity: () => city, send, folderForKey });
+const agents = new AgentManager({
+  getCity: () => city,
+  send,
+  folderForKey,
+  onWorkingChange: setAgentsWorking,
+  onRemoteChange: () => localSettings().then((settings) => send('preferences-changed', settings)),
+});
+
+// Remote Control needs a Claude account: Anthropic does not offer it with API keys.
+let remoteAvailable = null;
+async function canUseRemote({ refresh = false } = {}) {
+  if (remoteAvailable === null || refresh) remoteAvailable = (await authStatus()).claudeAccount === true;
+  return remoteAvailable;
+}
+
+// Settings of this computer (⚙️): they live in preferences.json, not in the city.
+async function localSettings(options) {
+  return { keepAwake: keepAwakeMode(), remoteAvailable: await canUseRemote(options), remoteControl: readPreferences().remoteControl === true, remoteAgents: agents.remoteStatus() };
+}
 
 function snapshot() {
   return { city, freePlots: freePlots(city), customTheme: readCustomTheme(), dataDir, homeDir: os.homedir(), platform: process.platform, providers: listProviders() };
@@ -87,10 +109,10 @@ const handlers = {
   'building:create': (_e, { name, folder, directorName, directorBody, tile, model, color, provider }) => {
     if (tile) {
       const check = canPlaceBuilding(city, tile.x, tile.y);
-      if (!check.ok) throw new Error(check.reason);
+      if (!check.ok) throw new Error(t(check.reason));
     }
     const plot = tile ?? freePlots(city)[0];
-    if (!plot) throw new Error('No hay terrenos libres junto a una calle.');
+    if (!plot) throw new Error(t('No hay terrenos libres junto a una calle.'));
     const building = createBuilding(city, { name, folder, tile: plot, directorName, directorBody, model, color, provider: isProvider(provider) ? provider : undefined });
     saveCity(city);
     return { snapshot: snapshot(), buildingId: building.id };
@@ -104,7 +126,8 @@ const handlers = {
   'map:edit': (_e, edit) => {
     const result = applyMapEdit(city, edit);
     if (result.ok) saveCity(city);
-    return { ...result, snapshot: snapshot() };
+    // cityMap.js is shared with the renderer, so its reasons are translated here.
+    return { ...result, ...(result.reason ? { reason: t(result.reason) } : {}), snapshot: snapshot() };
   },
   // A room's furniture layout and colors (decorate mode).
   'room:set': (_e, { key, layout }) => {
@@ -158,6 +181,27 @@ const handlers = {
   },
   'agent:send': (_e, { agentId, text }) => agents.sendMessage(agentId, text),
   'agent:mode': (_e, { agentId, mode }) => agents.setPermissionMode(agentId, mode),
+  'preferences:get': () => localSettings({ refresh: true }),
+  'preferences:set': async (_e, { keepAwake, remoteControl }) => {
+    if (keepAwake !== undefined) setKeepAwakeMode(keepAwake);
+    if (remoteControl !== undefined) {
+      if (remoteControl && !(await canUseRemote({ refresh: true }))) throw new Error(t('Remote Control necesita una cuenta de Claude; con una clave de API no funciona.'));
+      savePreferences({ remoteControl: Boolean(remoteControl) });
+      // Connecting every agent takes a while: the window follows it with preferences-changed.
+      agents.setRemoteControl(Boolean(remoteControl));
+    }
+    return localSettings();
+  },
+  'update:status': () => updateStatus(),
+  'update:check': () => checkForUpdates(),
+  'update:download': () => downloadUpdate(),
+  'update:install': () => installUpdate({ closeAgents: () => agents.closeAll() }),
+  'update:page': () => updateStatus().url && shell.openExternal(updateStatus().url),
+  'models:list': () => agents.models(),
+  'agent:model': async (_e, { agentId, model, all }) => {
+    await agents.setModel(agentId, model, all);
+    return snapshot();
+  },
   'agent:interrupt': (_e, { agentId }) => agents.interrupt(agentId),
   'agent:history': (_e, { agentId }) => agents.history(agentId),
   'agent:reset': (_e, { agentId }) => agents.resetConversation(agentId),
@@ -199,7 +243,7 @@ const handlers = {
   },
   'providers:login': async (_e, { id }) => {
     const launch = resolveLaunch(id);
-    if (!launch) return { ok: false, error: 'Primero instala el agente.' };
+    if (!launch) return { ok: false, error: t('Primero instala el agente.') };
     fs.mkdirSync(dataDir, { recursive: true });
     return startProviderLogin(launch, PROVIDERS[id].authMethod, dataDir);
   },
@@ -213,6 +257,12 @@ const handlers = {
 };
 
 for (const [channel, handler] of Object.entries(handlers)) ipcMain.handle(channel, handler);
+
+// The language is read synchronously by the preload, before the page builds any text.
+ipcMain.on('i18n:get', (event) => {
+  event.returnValue = currentLanguage();
+});
+ipcMain.handle('i18n:set', (_e, language) => setLanguage(language));
 
 app.whenReady().then(() => {
   const serveAsset = async (request) => {
@@ -239,7 +289,7 @@ app.whenReady().then(() => {
     minWidth: 960,
     minHeight: 640,
     backgroundColor: '#14162a',
-    title: 'Office by igitweb',
+    title: 'Workburg by igitweb',
     webPreferences: {
       preload: path.join(here, '..', 'preload.cjs'),
       contextIsolation: true,
@@ -252,6 +302,11 @@ app.whenReady().then(() => {
     },
   });
   mainWindow.loadFile(path.join(here, '..', '..', 'dist', 'index.html'));
+  applyKeepAwake();
+  mainWindow.webContents.once('did-finish-load', async () => {
+    if (readPreferences().remoteControl === true && (await canUseRemote())) agents.setRemoteControl(true);
+  });
+  startUpdateChecks((status) => mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.send('update:status-changed', status));
   if (process.env.OFFICE_SELFTEST) {
     mainWindow.webContents.once('did-finish-load', async () => {
       const { runSelfTest } = await import('./selftest.js');

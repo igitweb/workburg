@@ -1,15 +1,16 @@
 // One session with a non-Claude agent (Codex, Gemini CLI) over the Agent Client
 // Protocol: JSON-RPC, one message per line, on the agent's stdin and stdout.
 // It has the same interface as agentSession.js and turns what the agent says
-// into the message shapes the rest of Office already understands, so the chat,
+// into the message shapes the rest of Workburg already understands, so the chat,
 // the permission cards, the post-its and the meetings work the same.
 //
-// Permissions are the agent's own: Office only shows the card when the agent
+// Permissions are the agent's own: Workburg only shows the card when the agent
 // asks, and offers the modes the agent itself lists. No rules are invented here.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { t } from './i18n.js';
 
 // ---------- JSON-RPC over stdio ----------
 export function connectAcp(launch, { cwd, onNotification, onRequest, onExit }) {
@@ -88,9 +89,9 @@ export const methodNotFound = (method) => Object.assign(new Error(`Method not fo
 
 const CLIENT = {
   protocolVersion: 1,
-  // Office does not lend its file system or terminals: the agent uses its own, with its own rules.
+  // Workburg does not lend its file system or terminals: the agent uses its own, with its own rules.
   clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-  clientInfo: { name: 'office-by-igitweb', title: 'Office by igitweb', version: '1' },
+  clientInfo: { name: 'workburg', title: 'Workburg by igitweb', version: '1' },
 };
 
 // Agents answer -32000 when nobody is signed in.
@@ -141,7 +142,7 @@ export function providerSignedIn(launch, cwd) {
       connection.kill();
       resolve(result);
     };
-    const timer = setTimeout(() => done({ loggedIn: false, error: 'El agente tardó demasiado en contestar.' }), 45000);
+    const timer = setTimeout(() => done({ loggedIn: false, error: t('El agente tardó demasiado en contestar.') }), 45000);
     const connection = connectAcp(launch, { cwd, onRequest: (method) => Promise.reject(methodNotFound(method)), onExit: (error) => done({ loggedIn: false, error: error.message }) });
     (async () => {
       const init = await connection.request('initialize', CLIENT);
@@ -189,7 +190,7 @@ export function describeToolCall(toolCall) {
   const paths = (toolCall.locations ?? []).map((l) => l.path).filter(Boolean);
   const extra = contentText(toolCall.content).slice(0, 1500);
   const detail = [command ?? toolCall.title, ...(command && toolCall.title !== command ? [toolCall.title] : []), ...paths.filter((p) => !String(toolCall.title).includes(p) && !extra.includes(p)), extra].filter(Boolean).join('\n\n');
-  return { action: KIND_ACTIONS[kind], detail };
+  return { action: t(KIND_ACTIONS[kind]), detail };
 }
 
 function modesFrom(response) {
@@ -209,9 +210,9 @@ export function createAcpSession({
   cwd,
   prepare, // async () => ({ launch, mcpServers, close })
   resumeSessionId,
-  preamble, // Office's instructions, sent with the first message of a new conversation
+  preamble, // Workburg's instructions, sent with the first message of a new conversation
   transcriptFile,
-  autoAllow = () => false, // (toolCall) => true for Office's own harmless tools
+  autoAllow = () => false, // (toolCall) => true for Workburg's own harmless tools
   onPermissionRequest,
   onMessage,
 }) {
@@ -343,7 +344,7 @@ export function createAcpSession({
     const mcpServers = init.agentCapabilities?.mcpCapabilities?.http ? resources.mcpServers : [];
     let response = null;
     if (resumeSessionId && init.agentCapabilities?.loadSession) {
-      // Loading replays the old conversation as updates: Office keeps its own transcript, so skip them.
+      // Loading replays the old conversation as updates: Workburg keeps its own transcript, so skip them.
       loading = true;
       try {
         response = await connection.request('session/load', { sessionId: resumeSessionId, cwd, mcpServers });
@@ -401,7 +402,7 @@ export function createAcpSession({
     },
     async setPermissionMode(mode) {
       await ready;
-      if (!modeState?.modes.some((m) => m.id === mode)) throw new Error(`${provider.label} no tiene ese modo.`);
+      if (!modeState?.modes.some((m) => m.id === mode)) throw new Error(t('{provider} no tiene ese modo.', { provider: provider.label }));
       if (modeState.via === 'mode') await connection.request('session/set_mode', { sessionId, modeId: mode });
       else await connection.request('session/set_config_option', { sessionId, configId: modeState.configId, value: mode });
       modeState.current = mode;

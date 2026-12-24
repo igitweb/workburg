@@ -4,6 +4,8 @@ const invoke = (channel) => (payload) => ipcRenderer.invoke(channel, payload);
 const listen = (channel) => (callback) => ipcRenderer.on(channel, (_event, payload) => callback(payload));
 
 contextBridge.exposeInMainWorld('office', {
+  language: ipcRenderer.sendSync('i18n:get'),
+  setLanguage: invoke('i18n:set'),
   getCity: invoke('city:get'),
   createAssistant: invoke('assistant:create'),
   chooseFolder: invoke('folder:choose'),
@@ -33,6 +35,18 @@ contextBridge.exposeInMainWorld('office', {
   trustFolder: invoke('trust:accept'),
   sendMessage: invoke('agent:send'),
   setPermissionMode: invoke('agent:mode'),
+  getSettings: invoke('preferences:get'),
+  changeSettings: invoke('preferences:set'),
+  onSettingsChanged: listen('preferences-changed'),
+  onPermissionCancelled: listen('permission-cancelled'),
+  updateStatus: invoke('update:status'),
+  checkForUpdates: invoke('update:check'),
+  downloadUpdate: invoke('update:download'),
+  installUpdate: invoke('update:install'),
+  openUpdatePage: invoke('update:page'),
+  onUpdateStatus: listen('update:status-changed'),
+  listModels: invoke('models:list'),
+  setModel: invoke('agent:model'),
   interrupt: invoke('agent:interrupt'),
   resetConversation: invoke('agent:reset'),
   updateAgent: invoke('agent:update'),

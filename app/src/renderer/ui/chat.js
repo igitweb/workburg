@@ -3,79 +3,80 @@
 import { renderMarkdown } from './screen.js';
 import { h } from './dom.js';
 import { portraitCanvas } from './forms.js';
+import { t } from '../i18n.js';
 
 // Claude Code's modes. Other providers list their own when the conversation starts.
 const MODES = [
-  { id: 'default', label: 'Preguntar antes de actuar' },
-  { id: 'acceptEdits', label: 'Aceptar ediciones solo' },
-  { id: 'plan', label: 'Solo planear' },
-  { id: 'auto', label: 'Automático (clasificador)' },
+  { id: 'default', label: t('Preguntar antes de actuar') },
+  { id: 'acceptEdits', label: t('Aceptar ediciones solo') },
+  { id: 'plan', label: t('Solo planear') },
+  { id: 'auto', label: t('Automático (clasificador)') },
 ];
 
 const ACP_KINDS = {
-  read: 'leer un archivo',
-  edit: 'editar un archivo',
-  delete: 'borrar un archivo',
-  move: 'mover un archivo',
-  search: 'buscar en los archivos',
-  execute: 'correr un comando',
-  fetch: 'abrir una página web',
-  think: 'pensar un paso',
-  switch_mode: 'cambiar de modo',
-  other: 'usar una herramienta',
+  read: t('leer un archivo'),
+  edit: t('editar un archivo'),
+  delete: t('borrar un archivo'),
+  move: t('mover un archivo'),
+  search: t('buscar en los archivos'),
+  execute: t('correr un comando'),
+  fetch: t('abrir una página web'),
+  think: t('pensar un paso'),
+  switch_mode: t('cambiar de modo'),
+  other: t('usar una herramienta'),
 };
 
 export function describeTool(toolName, input = {}) {
   const file = input.file_path || input.notebook_path || input.path;
   switch (toolName) {
     case 'Write':
-      return { action: 'crear o reescribir un archivo', detail: `${file}\n\n${String(input.content ?? '').slice(0, 1500)}` };
+      return { action: t('crear o reescribir un archivo'), detail: `${file}\n\n${String(input.content ?? '').slice(0, 1500)}` };
     case 'Edit':
     case 'MultiEdit':
-      return { action: 'editar un archivo', detail: `${file}\n\n- ${String(input.old_string ?? '').slice(0, 600)}\n+ ${String(input.new_string ?? '').slice(0, 600)}` };
+      return { action: t('editar un archivo'), detail: `${file}\n\n- ${String(input.old_string ?? '').slice(0, 600)}\n+ ${String(input.new_string ?? '').slice(0, 600)}` };
     case 'NotebookEdit':
-      return { action: 'editar un notebook', detail: file };
+      return { action: t('editar un notebook'), detail: file };
     case 'Bash':
     case 'PowerShell':
-      return { action: 'correr un comando', detail: `${input.command ?? ''}${input.description ? `\n\n${input.description}` : ''}` };
+      return { action: t('correr un comando'), detail: `${input.command ?? ''}${input.description ? `\n\n${input.description}` : ''}` };
     case 'Read':
-      return { action: 'leer un archivo', detail: file };
+      return { action: t('leer un archivo'), detail: file };
     case 'WebFetch':
-      return { action: 'abrir una página web', detail: input.url };
+      return { action: t('abrir una página web'), detail: input.url };
     case 'WebSearch':
-      return { action: 'buscar en internet', detail: input.query };
+      return { action: t('buscar en internet'), detail: input.query };
     case 'TaskCreate':
-      return { action: `anotar la tarea «${input.subject ?? ''}»`, detail: input.description };
+      return { action: t('anotar la tarea «{task}»', { task: input.subject ?? '' }), detail: input.description };
     case 'TaskUpdate':
-      return { action: 'actualizar una tarea del tablero', detail: JSON.stringify(input) };
+      return { action: t('actualizar una tarea del tablero'), detail: JSON.stringify(input) };
     case 'TaskList':
     case 'TaskGet':
-      return { action: 'revisar sus tareas', detail: '' };
+      return { action: t('revisar sus tareas'), detail: '' };
     case 'ToolSearch':
-      return { action: 'buscar una herramienta', detail: input.query };
+      return { action: t('buscar una herramienta'), detail: input.query };
     case 'Glob':
     case 'Grep':
-      return { action: 'buscar en los archivos', detail: input.pattern };
+      return { action: t('buscar en los archivos'), detail: input.pattern };
     case 'Agent':
     case 'Task':
-      return { action: 'mandar a un ayudante', detail: input.description ?? input.prompt };
+      return { action: t('mandar a un ayudante'), detail: input.description ?? input.prompt };
     case 'mcp__office__assign_task':
-      return { action: `asignar la tarea «${input.task ?? ''}»`, detail: input.details };
+      return { action: t('asignar la tarea «{task}»', { task: input.task ?? '' }), detail: input.details };
     case 'mcp__office__list_team':
-      return { action: 'revisar quién trabaja en la ciudad', detail: '' };
+      return { action: t('revisar quién trabaja en la ciudad'), detail: '' };
     case 'mcp__office__read_whiteboard':
-      return { action: 'leer la pizarra', detail: '' };
+      return { action: t('leer la pizarra'), detail: '' };
     case 'mcp__office__add_to_whiteboard':
-      return { action: 'escribir en la pizarra', detail: [...(input.notes ?? []).map((n) => `🗒 ${n.text}`), ...(input.arrows ?? []).map((a) => `➡ ${a.from} → ${a.to}`)].join('\n') };
+      return { action: t('escribir en la pizarra'), detail: [...(input.notes ?? []).map((n) => `🗒 ${n.text}`), ...(input.arrows ?? []).map((a) => `➡ ${a.from} → ${a.to}`)].join('\n') };
     case 'mcp__office__show_on_screen':
-      return { action: 'mostrar algo en la pantalla', detail: input.url ?? input.path ?? '' };
+      return { action: t('mostrar algo en la pantalla'), detail: input.url ?? input.path ?? '' };
     case 'AcpTool':
       // A tool of a non-Claude agent: its kind and the title the agent gave it.
       return { action: `${ACP_KINDS[input.kind] ?? ACP_KINDS.other}${input.title ? `: ${String(input.title).slice(0, 160)}` : ''}`, detail: input.title };
     case 'Skill':
-      return { action: `usar la habilidad ${input.skill ?? ''}`, detail: input.args };
+      return { action: t('usar la habilidad {skill}', { skill: input.skill ?? '' }), detail: input.args };
     default:
-      return { action: `usar la herramienta ${toolName}`, detail: JSON.stringify(input, null, 2).slice(0, 1500) };
+      return { action: t('usar la herramienta {tool}', { tool: toolName }), detail: JSON.stringify(input, null, 2).slice(0, 1500) };
   }
 }
 
@@ -139,7 +140,7 @@ export class ChatStore {
         if (text.trim() && !text.startsWith('<')) this.push(agentId, { kind: text.startsWith('Encargo de') || text.startsWith('Reporte de') ? 'note' : 'user', text });
       }
     }
-    this.push(agentId, { kind: 'system', text: '— Conversación retomada —' });
+    this.push(agentId, { kind: 'system', text: t('— Conversación retomada —') });
   }
 
   handleMessage(agentId, message) {
@@ -152,6 +153,11 @@ export class ChatStore {
         this.push(agentId, { kind: 'note', text: message.text });
         if (message.busy) this.setBusy(agentId, true);
         break;
+      case 'office_remote_user':
+        // Written from claude.ai or the phone (Remote Control).
+        this.push(agentId, { kind: 'user', text: `📱 ${message.text}` });
+        this.setBusy(agentId, true);
+        break;
       case 'office_modes':
         // A non-Claude agent told us its own modes.
         chat.modes = message.modes;
@@ -163,13 +169,13 @@ export class ChatStore {
         this.setBusy(agentId, false);
         break;
       case 'result':
-        if (message.subtype === 'interrupted') this.push(agentId, { kind: 'system', text: 'Turno detenido.' });
-        else if (message.subtype !== 'success' && !message.quiet) this.push(agentId, { kind: 'error', text: `El turno terminó con error (${message.subtype}).` });
-        for (const denial of message.permission_denials ?? []) this.push(agentId, { kind: 'denied', text: `✕ No se permitió: ${describeTool(denial.tool_name, denial.tool_input).action}` });
+        if (message.subtype === 'interrupted') this.push(agentId, { kind: 'system', text: t('Turno detenido.') });
+        else if (message.subtype !== 'success' && !message.quiet) this.push(agentId, { kind: 'error', text: t('El turno terminó con error ({reason}).', { reason: message.subtype }) });
+        for (const denial of message.permission_denials ?? []) this.push(agentId, { kind: 'denied', text: t('✕ No se permitió: {action}', { action: describeTool(denial.tool_name, denial.tool_input).action }) });
         this.setBusy(agentId, false);
         break;
       case 'office_error':
-        this.push(agentId, { kind: 'error', text: `Error: ${message.error}` });
+        this.push(agentId, { kind: 'error', text: t('Error: {error}', { error: message.error }) });
         this.setBusy(agentId, false);
         break;
       case 'office_session_closed':
@@ -186,6 +192,18 @@ export class ChatStore {
     this.onStatusChange();
   }
 
+  // Answered from another device, or the turn stopped before anyone answered.
+  cancelPermission(agentId, id) {
+    const chat = this.get(agentId);
+    const request = chat.pending.get(id);
+    if (!request) return;
+    chat.pending.delete(id);
+    request.closed = true;
+    request.closeCard?.();
+    this.push(agentId, { kind: 'system', text: t('Esa tarjeta ya no espera respuesta: se contestó desde otro dispositivo o el turno se detuvo.') });
+    this.onStatusChange();
+  }
+
   async answer(request, result, summary) {
     const chat = this.get(request.agentId);
     if (!chat.pending.has(request.id)) return;
@@ -196,16 +214,16 @@ export class ChatStore {
   }
 }
 
-export function renderChat(container, { store, agent, subtitle, trusted, onTrust, onModeChange, onEdit, onConnect }) {
+export function renderChat(container, { store, agent, subtitle, trusted, onTrust, onModeChange, onEdit, onConnect, defaultModel, onModelChange }) {
   const chat = store.get(agent.id);
   const ownModes = (agent.provider ?? 'claude') !== 'claude';
   const log = h('div', { class: 'chat-log', 'data-test': 'chat-log' });
-  const textarea = h('textarea', { class: 'chat-input', rows: 2, placeholder: trusted ? `Escríbele a ${agent.name}…` : 'Primero confía en la carpeta', disabled: !trusted, 'data-test': 'chat-input' });
+  const textarea = h('textarea', { class: 'chat-input', rows: 2, placeholder: trusted ? t('Escríbele a {name}…', { name: agent.name }) : t('Primero confía en la carpeta'), disabled: !trusted, 'data-test': 'chat-input' });
   const modeSelect = h('select', { class: 'mode-select', 'data-test': 'mode-select' });
   const modeList = () => (ownModes ? chat.modes ?? [] : MODES);
   const fillModes = () => {
     const modes = modeList();
-    modeSelect.replaceChildren(...(modes.length ? modes.map((m) => h('option', { value: m.id, title: m.description ?? '' }, m.label)) : [h('option', { value: '' }, 'Modo: el del proveedor')]));
+    modeSelect.replaceChildren(...(modes.length ? modes.map((m) => h('option', { value: m.id, title: m.description ?? '' }, m.label)) : [h('option', { value: '' }, t('Modo: el del proveedor'))]));
     modeSelect.disabled = !modes.length;
     modeSelect.value = modes.length ? chat.mode : '';
   };
@@ -216,13 +234,15 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
     try {
       await window.office.setPermissionMode({ agentId: agent.id, mode: modeSelect.value });
       chat.mode = modeSelect.value;
-      store.push(agent.id, { kind: 'system', text: `Modo: ${modeList().find((m) => m.id === modeSelect.value)?.label ?? modeSelect.value}` });
+      store.push(agent.id, { kind: 'system', text: t('Modo: {mode}', { mode: modeList().find((m) => m.id === modeSelect.value)?.label ?? modeSelect.value }) });
       onModeChange?.();
     } catch (error) {
       modeSelect.value = chat.mode;
-      store.push(agent.id, { kind: 'error', text: `No se pudo cambiar el modo: ${error.message}` });
+      store.push(agent.id, { kind: 'error', text: t('No se pudo cambiar el modo: {error}', { error: error.message }) });
     }
   });
+
+  const modelTools = ownModes ? [] : modelPicker(store, agent, { trusted, defaultModel, onModelChange });
 
   const send = () => {
     const text = textarea.value.trim();
@@ -231,7 +251,7 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
     store.push(agent.id, { kind: 'user', text });
     store.setBusy(agent.id, true);
     window.office.sendMessage({ agentId: agent.id, text }).catch((error) => {
-      store.push(agent.id, { kind: 'error', text: `Error: ${error.message}` });
+      store.push(agent.id, { kind: 'error', text: t('Error: {error}', { error: error.message }) });
       store.setBusy(agent.id, false);
     });
   };
@@ -250,9 +270,9 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
         h(
           'div',
           { class: 'card permission', 'data-test': 'connect-card' },
-          h('div', { class: 'card-title' }, install ? `Falta instalar el agente de ${entry.label}` : `Falta conectar tu cuenta de ${entry.label}`),
-          h('div', { class: 'card-reason' }, `${agent.name} trabaja con ${entry.label}. ${install ? 'Instálalo' : 'Conecta tu cuenta'} y vuelve a mandar tu mensaje.`),
-          h('div', { class: 'card-actions' }, h('button', { class: 'pixel-btn ok', 'data-test': 'connect-open', onclick: () => onConnect?.(entry.provider) }, install ? 'Instalar…' : 'Conectar cuenta…')),
+          h('div', { class: 'card-title' }, install ? t('Falta instalar el agente de {provider}', { provider: entry.label }) : t('Falta conectar tu cuenta de {provider}', { provider: entry.label })),
+          h('div', { class: 'card-reason' }, install ? t('{name} trabaja con {provider}. Instálalo y vuelve a mandar tu mensaje.', { name: agent.name, provider: entry.label }) : t('{name} trabaja con {provider}. Conecta tu cuenta y vuelve a mandar tu mensaje.', { name: agent.name, provider: entry.label })),
+          h('div', { class: 'card-actions' }, h('button', { class: 'pixel-btn ok', 'data-test': 'connect-open', onclick: () => onConnect?.(entry.provider) }, install ? t('Instalar…') : t('Conectar cuenta…'))),
         ),
       );
     }
@@ -274,13 +294,14 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
         { class: 'chat-header' },
         portraitCanvas(agent.body, 3),
         h('div', { class: 'chat-title' }, h('strong', {}, agent.name), h('span', { class: 'muted' }, subtitle)),
-        onEdit ? h('button', { class: 'pixel-btn small chat-edit', title: 'Editar nombre y apariencia', 'data-test': 'edit-agent', onclick: onEdit }, '✏️') : null,
+        onEdit ? h('button', { class: 'pixel-btn small chat-edit', title: t('Editar nombre y apariencia'), 'data-test': 'edit-agent', onclick: onEdit }, '✏️') : null,
       ),
       h(
         'div',
         { class: 'chat-toolbar' },
         modeSelect,
-        h('button', { class: 'pixel-btn small', onclick: () => window.office.interrupt({ agentId: agent.id }) }, 'Detener'),
+        ...modelTools,
+        h('button', { class: 'pixel-btn small', onclick: () => window.office.interrupt({ agentId: agent.id }) }, t('Detener')),
         h(
           'button',
           {
@@ -293,12 +314,12 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
               store.setBusy(agent.id, false);
             },
           },
-          'Nueva conversación',
+          t('Nueva conversación'),
         ),
       ),
-      trusted ? null : h('div', { class: 'trust-banner' }, 'Esta carpeta no es de confianza.', h('button', { class: 'pixel-btn small primary', onclick: onTrust }, 'Confiar…')),
+      trusted ? null : h('div', { class: 'trust-banner' }, t('Esta carpeta no es de confianza.'), h('button', { class: 'pixel-btn small primary', onclick: onTrust }, t('Confiar…'))),
       log,
-      h('div', { class: 'chat-composer' }, textarea, h('button', { class: 'pixel-btn primary', disabled: !trusted, onclick: send, 'data-test': 'chat-send' }, 'Enviar')),
+      h('div', { class: 'chat-composer' }, textarea, h('button', { class: 'pixel-btn primary', disabled: !trusted, onclick: send, 'data-test': 'chat-send' }, t('Enviar'))),
     ),
   );
   log.scrollTop = log.scrollHeight;
@@ -306,10 +327,63 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
   return { modeSelect };
 }
 
+let modelsPromise = null;
+
+// Which Claude model the agent works with, plus a button to give it to every agent.
+function modelPicker(store, agent, { trusted, defaultModel, onModelChange }) {
+  let current = agent.model ?? '';
+  let models = [];
+  const select = h('select', { class: 'mode-select', title: t('Modelo de Claude'), 'data-test': 'model-select' });
+  const labelOf = (value) => models.find((m) => m.value === value)?.label ?? value;
+  const fill = () => {
+    const inherited = defaultModel ? t('Modelo: el de la ciudad ({model})', { model: labelOf(defaultModel) }) : t('Modelo: el de Claude Code');
+    // A saved model the account no longer lists still shows, so the choice is never hidden.
+    const extra = current && !models.some((m) => m.value === current) ? [{ value: current, label: current }] : [];
+    select.replaceChildren(h('option', { value: '' }, inherited), ...[...extra, ...models].map((m) => h('option', { value: m.value, title: m.description ?? '' }, m.label)));
+    select.value = current;
+  };
+  const apply = async (model, all) => {
+    select.disabled = everyone.disabled = true;
+    try {
+      const snapshot = await window.office.setModel({ agentId: agent.id, model, all });
+      const label = select.selectedOptions[0]?.textContent ?? model;
+      store.push(agent.id, { kind: 'system', text: all ? t('Todos los agentes de Claude: {model}', { model: label }) : t('Modelo: {model}', { model: label }) });
+      if (all) {
+        defaultModel = model || undefined;
+        current = '';
+      } else current = model;
+      onModelChange?.(snapshot);
+    } catch (error) {
+      store.push(agent.id, { kind: 'error', text: t('No se pudo cambiar el modelo: {error}', { error: error.message }) });
+    } finally {
+      select.disabled = everyone.disabled = false;
+      fill();
+    }
+  };
+  const everyone = h('button', { class: 'pixel-btn small', title: t('Usar este modelo en todos los agentes de Claude'), 'data-test': 'model-all', onclick: () => apply(select.value || defaultModel || '', true) }, t('Usar en todos'));
+  select.addEventListener('change', () => apply(select.value, false));
+  fill();
+  if (trusted) {
+    modelsPromise ??= window.office.listModels();
+    modelsPromise
+      .then((list) => {
+        models = list;
+        fill();
+      })
+      .catch((error) => {
+        modelsPromise = null;
+        select.title = t('No se pudo leer la lista de modelos: {error}', { error: error.message });
+      });
+  }
+  return [select, everyone];
+}
+
 function renderCard(store, agent, request) {
-  if (request.toolName === 'AskUserQuestion') return questionCard(store, agent, request);
-  if (request.toolName === 'ExitPlanMode') return planCard(store, agent, request);
-  return permissionCard(store, agent, request);
+  const cards = { AskUserQuestion: questionCard, ExitPlanMode: planCard };
+  const card = (cards[request.toolName] ?? permissionCard)(store, agent, request);
+  request.closeCard = () => resolvedCard(card);
+  if (request.closed) request.closeCard();
+  return card;
 }
 
 function resolvedCard(card) {
@@ -319,20 +393,20 @@ function resolvedCard(card) {
 
 function permissionCard(store, agent, request) {
   const { action, detail } = request.display ?? describeTool(request.toolName, request.input);
-  const feedback = h('textarea', { class: 'card-feedback hidden', rows: 2, placeholder: '¿Qué debería hacer distinto?' });
+  const feedback = h('textarea', { class: 'card-feedback hidden', rows: 2, placeholder: t('¿Qué debería hacer distinto?') });
   const card = h(
     'div',
     { class: 'card permission', 'data-test': 'permission-card' },
-    h('div', { class: 'card-title' }, `${agent.name} quiere ${action}`),
+    h('div', { class: 'card-title' }, t('{name} quiere {action}', { name: agent.name, action })),
     request.decisionReason ? h('div', { class: 'card-reason' }, request.decisionReason) : null,
     detail ? h('pre', { class: 'card-detail' }, detail) : null,
     feedback,
     h(
       'div',
       { class: 'card-actions' },
-      h('button', { class: 'pixel-btn ok', 'data-test': 'permission-allow', onclick: () => { resolvedCard(card); store.answer(request, { behavior: 'allow', updatedInput: request.input }, `✓ Permitido una vez: ${action}`); } }, 'Permitir'),
+      h('button', { class: 'pixel-btn ok', 'data-test': 'permission-allow', onclick: () => { resolvedCard(card); store.answer(request, { behavior: 'allow', updatedInput: request.input }, t('✓ Permitido una vez: {action}', { action })); } }, t('Permitir')),
       request.suggestions?.length
-        ? h('button', { class: 'pixel-btn ok', 'data-test': 'permission-always', onclick: () => { resolvedCard(card); store.answer(request, { behavior: 'allow', updatedInput: request.input, updatedPermissions: request.suggestions }, `✓ Permitido y recordado: ${action}`); } }, 'Permitir y no volver a preguntar')
+        ? h('button', { class: 'pixel-btn ok', 'data-test': 'permission-always', onclick: () => { resolvedCard(card); store.answer(request, { behavior: 'allow', updatedInput: request.input, updatedPermissions: request.suggestions }, t('✓ Permitido y recordado: {action}', { action })); } }, t('Permitir y no volver a preguntar'))
         : null,
       h(
         'button',
@@ -347,10 +421,10 @@ function permissionCard(store, agent, request) {
             }
             resolvedCard(card);
             const note = feedback.value.trim();
-            store.answer(request, { behavior: 'deny', message: note ? `The user denied this and said: ${note}` : 'The user denied this action.' }, `✕ Negado: ${action}`);
+            store.answer(request, { behavior: 'deny', message: note ? `The user denied this and said: ${note}` : 'The user denied this action.' }, t('✕ Negado: {action}', { action }));
           },
         },
-        'Negar',
+        t('Negar'),
       ),
     ),
   );
@@ -360,11 +434,11 @@ function permissionCard(store, agent, request) {
 function questionCard(store, agent, request) {
   const questions = request.input?.questions ?? [];
   const selections = questions.map(() => new Set());
-  const others = questions.map(() => h('input', { class: 'text-input small', placeholder: 'Otra respuesta…' }));
+  const others = questions.map(() => h('input', { class: 'text-input small', placeholder: t('Otra respuesta…') }));
   const card = h(
     'div',
     { class: 'card question', 'data-test': 'question-card' },
-    h('div', { class: 'card-title' }, `${agent.name} te pregunta`),
+    h('div', { class: 'card-title' }, t('{name} te pregunta', { name: agent.name })),
     questions.map((q, qi) =>
       h(
         'div',
@@ -421,19 +495,19 @@ function questionCard(store, agent, request) {
               answers[q.question] = picked.length ? picked.join(', ') : '[No preference]';
             });
             resolvedCard(card);
-            store.answer(request, { behavior: 'allow', updatedInput: { ...request.input, answers } }, `✓ Respondiste: ${Object.values(answers).join(' · ')}`);
+            store.answer(request, { behavior: 'allow', updatedInput: { ...request.input, answers } }, t('✓ Respondiste: {answers}', { answers: Object.values(answers).join(' · ') }));
           },
         },
-        'Responder',
+        t('Responder'),
       ),
-      h('button', { class: 'pixel-btn', onclick: () => { resolvedCard(card); store.answer(request, { behavior: 'deny', message: 'The user dismissed the questions.' }, '✕ Preguntas descartadas'); } }, 'Descartar'),
+      h('button', { class: 'pixel-btn', onclick: () => { resolvedCard(card); store.answer(request, { behavior: 'deny', message: 'The user dismissed the questions.' }, t('✕ Preguntas descartadas')); } }, t('Descartar')),
     ),
   );
   return card;
 }
 
 function planCard(store, agent, request) {
-  const feedback = h('textarea', { class: 'card-feedback hidden', rows: 2, placeholder: '¿Qué le cambio al plan?' });
+  const feedback = h('textarea', { class: 'card-feedback hidden', rows: 2, placeholder: t('¿Qué le cambio al plan?') });
   const approve = (mode, summary) => {
     resolvedCard(card);
     store.get(agent.id).mode = mode;
@@ -442,14 +516,14 @@ function planCard(store, agent, request) {
   const card = h(
     'div',
     { class: 'card plan', 'data-test': 'plan-card' },
-    h('div', { class: 'card-title' }, `${agent.name} terminó el plan. ¿Lo ejecuta?`),
+    h('div', { class: 'card-title' }, t('{name} terminó el plan. ¿Lo ejecuta?', { name: agent.name })),
     request.input?.plan ? h('pre', { class: 'card-detail' }, request.input.plan) : null,
     feedback,
     h(
       'div',
       { class: 'card-actions' },
-      h('button', { class: 'pixel-btn ok', onclick: () => approve('acceptEdits', '✓ Plan aprobado (acepta ediciones solo)') }, 'Sí, y acepta ediciones solo'),
-      h('button', { class: 'pixel-btn ok', onclick: () => approve('default', '✓ Plan aprobado (pregunta cada cambio)') }, 'Sí, pero pregúntame cada cambio'),
+      h('button', { class: 'pixel-btn ok', onclick: () => approve('acceptEdits', t('✓ Plan aprobado (acepta ediciones solo)')) }, t('Sí, y acepta ediciones solo')),
+      h('button', { class: 'pixel-btn ok', onclick: () => approve('default', t('✓ Plan aprobado (pregunta cada cambio)')) }, t('Sí, pero pregúntame cada cambio')),
       h(
         'button',
         {
@@ -462,10 +536,10 @@ function planCard(store, agent, request) {
             }
             resolvedCard(card);
             const note = feedback.value.trim();
-            store.answer(request, { behavior: 'deny', message: note ? `Keep planning. The user said: ${note}` : 'Keep planning.' }, '✕ Sigue planeando');
+            store.answer(request, { behavior: 'deny', message: note ? `Keep planning. The user said: ${note}` : 'Keep planning.' }, t('✕ Sigue planeando'));
           },
         },
-        'No, sigue planeando',
+        t('No, sigue planeando'),
       ),
     ),
   );

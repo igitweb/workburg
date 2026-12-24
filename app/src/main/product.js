@@ -2,10 +2,14 @@
 // Each value can be overridden with an environment variable for testing.
 import os from 'node:os';
 import { app } from 'electron';
+import { t } from './i18n.js';
 
 export const PRODUCT = {
   // The project's repository: suggestions arrive as GitHub issues.
-  feedbackRepo: process.env.OFFICE_FEEDBACK_REPO ?? 'kaayro/office',
+  feedbackRepo: process.env.OFFICE_FEEDBACK_REPO ?? 'igitweb/workburg',
+  // Public repository whose releases Workburg updates from. It must match
+  // build.publish in package.json.
+  releasesRepo: 'igitweb/workburg',
   // Guided sign-in: when Claude has no session, onboarding offers to run the
   // official `claude auth login`. ⚠️ Confirm with Anthropic that a third-party
   // app may start this login; turn it off with
@@ -28,11 +32,11 @@ export function feedbackUrl({ kind, title, body, includeSystem }) {
   const text = [
     String(body ?? '').trim().slice(0, 4000),
     '',
-    includeSystem ? `---\nOffice ${info.version} · ${info.platform} ${info.arch} (${info.osRelease})` : '',
-    '_Enviado desde el botón de sugerencias de Office._',
+    includeSystem ? `---\nWorkburg ${info.version} · ${info.platform} ${info.arch} (${info.osRelease})` : '',
+    t('_Enviado desde el botón de sugerencias de Workburg._'),
   ]
     .filter((line, i) => line !== '' || i === 1)
     .join('\n');
-  const params = new URLSearchParams({ title: `${KINDS[cleanKind]}: ${String(title ?? '').trim().slice(0, 120)}`, body: text, labels: LABELS[cleanKind] });
+  const params = new URLSearchParams({ title: `${t(KINDS[cleanKind])}: ${String(title ?? '').trim().slice(0, 120)}`, body: text, labels: LABELS[cleanKind] });
   return `https://github.com/${PRODUCT.feedbackRepo}/issues/new?${params}`;
 }

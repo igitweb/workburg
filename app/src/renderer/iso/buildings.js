@@ -2,14 +2,15 @@
 // skin and returns its height, so labels and bubbles sit on top.
 import { TILE_H, TILE_W, isoBox, outline, shade, windows } from './draw.js';
 import { skin, toNumber } from './skins.js';
+import { t } from '../i18n.js';
 
 export const BUILDING_MODELS = [
-  { id: 'tower', label: 'Torre', icon: '🏢', description: 'Crece un piso por cada oficina.' },
-  { id: 'lowrise', label: 'Oficinas bajas', icon: '🏬', description: 'Ancho, de dos pisos, con letrero.' },
-  { id: 'house', label: 'Casa', icon: '🏠', description: 'Para proyectos personales o pequeños.' },
-  { id: 'factory', label: 'Fábrica', icon: '🏭', description: 'Techo de sierra y chimenea.' },
-  { id: 'cafe', label: 'Cafetería', icon: '☕', description: 'Toldo de rayas y mesitas.' },
-  { id: 'studio', label: 'Estudio', icon: '🎨', description: 'Caja de vidrio con terraza.' },
+  { id: 'tower', label: t('Torre'), icon: '🏢', description: t('Crece un piso por cada oficina.') },
+  { id: 'lowrise', label: t('Oficinas bajas'), icon: '🏬', description: t('Ancho, de dos pisos, con letrero.') },
+  { id: 'house', label: t('Casa'), icon: '🏠', description: t('Para proyectos personales o pequeños.') },
+  { id: 'factory', label: t('Fábrica'), icon: '🏭', description: t('Techo de sierra y chimenea.') },
+  { id: 'cafe', label: t('Cafetería'), icon: '☕', description: t('Toldo de rayas y mesitas.') },
+  { id: 'studio', label: t('Estudio'), icon: '🎨', description: t('Caja de vidrio con terraza.') },
 ];
 
 export const BUILDING_COLORS = ['#e07a5f', '#3d85c6', '#81b29a', '#9b5de5', '#f2a541', '#2ec4b6', '#ef476f', '#6d597a', '#d8cfbf', '#264653'];

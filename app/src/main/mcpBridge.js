@@ -1,4 +1,4 @@
-// Lends Office's own tools (whiteboard, screen, meetings) to agents that are
+// Lends Workburg's own tools (whiteboard, screen, meetings) to agents that are
 // not Claude. With Claude they run in-process through the Agent SDK; other
 // agents can only reach an MCP server over the network, so the same tools are
 // served on a local port: 127.0.0.1 only, behind a random path nobody else knows.

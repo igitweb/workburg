@@ -2,6 +2,7 @@
 // remove it, and pick the floor and wall colors. Saved per room in city.json.
 import { FURNITURE_CATALOG, defaultLayout, furnitureId } from '../iso/rooms.js';
 import { h, toast } from './dom.js';
+import { t } from '../i18n.js';
 
 const MIN = 0.35;
 const MAX = 5.65;
@@ -136,7 +137,7 @@ export class Decorator {
     this.selectedId = null;
     this.save();
     this.renderBar();
-    toast('El cuarto volvió a como venía.');
+    toast(t('El cuarto volvió a como venía.'));
   }
 
   renderBar() {
@@ -147,13 +148,13 @@ export class Decorator {
         { class: 'deco-color' },
         label,
         h('input', { type: 'color', value: this.layout[key] ?? fallback, 'data-test': `deco-${key}`, oninput: (e) => this.setColor(key, e.target.value) }),
-        this.layout[key] ? h('button', { class: 'deco-clear', type: 'button', title: 'Color de la skin', onclick: () => (this.setColor(key, null), this.renderBar()) }, '×') : null,
+        this.layout[key] ? h('button', { class: 'deco-clear', type: 'button', title: t('Color de la skin'), onclick: () => (this.setColor(key, null), this.renderBar()) }, '×') : null,
       );
     const hint = this.placing
-      ? `Toca el piso para poner: ${FURNITURE_CATALOG.find((f) => f.id === this.placing).label}. Esc para dejar de poner.`
+      ? t('Toca el piso para poner: {item}. Esc para dejar de poner.', { item: FURNITURE_CATALOG.find((f) => f.id === this.placing).label })
       : this.selectedId
-        ? 'Arrastra el mueble para moverlo · Supr o 🗑 para quitarlo.'
-        : 'Elige un mueble para ponerlo, o toca uno del cuarto para moverlo.';
+        ? t('Arrastra el mueble para moverlo · Supr o 🗑 para quitarlo.')
+        : t('Elige un mueble para ponerlo, o toca uno del cuarto para moverlo.');
     const bar = h(
       'div',
       { id: 'decobar', class: 'buildbar', 'data-test': 'decobar' },
@@ -166,11 +167,11 @@ export class Decorator {
           h('span', {}, item.label),
         ),
       ),
-      h('button', { class: 'build-tool', disabled: !this.selectedId, 'data-test': 'deco-remove', onclick: () => this.removeSelected() }, h('span', { class: 'build-icon' }, '🗑'), h('span', {}, 'Quitar')),
-      colorField('floorColor', 'Piso', '#a47148'),
-      colorField('wallColor', 'Muros', '#e9c46a'),
-      h('button', { class: 'pixel-btn small', 'data-test': 'deco-reset', onclick: () => this.reset() }, '↺ Como venía'),
-      h('button', { class: 'pixel-btn primary small', 'data-test': 'deco-done', onclick: () => this.exit() }, 'Listo'),
+      h('button', { class: 'build-tool', disabled: !this.selectedId, 'data-test': 'deco-remove', onclick: () => this.removeSelected() }, h('span', { class: 'build-icon' }, '🗑'), h('span', {}, t('Quitar'))),
+      colorField('floorColor', t('Piso'), '#a47148'),
+      colorField('wallColor', t('Muros'), '#e9c46a'),
+      h('button', { class: 'pixel-btn small', 'data-test': 'deco-reset', onclick: () => this.reset() }, t('↺ Como venía')),
+      h('button', { class: 'pixel-btn primary small', 'data-test': 'deco-done', onclick: () => this.exit() }, t('Listo')),
     );
     document.body.append(bar);
   }

@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { customDir } from './store.js';
+import { t } from './i18n.js';
 
 export const packsDir = path.join(customDir, 'skins');
 const BASES = ['cozy', 'soft', 'retro', 'sticker'];
@@ -55,13 +56,13 @@ export function writePack({ name, base, sprites }) {
   fs.writeFileSync(
     path.join(dir, 'LEEME.txt'),
     [
-      `Paquete de sprites «${name}» para Office.`,
+      t('Paquete de sprites «{name}» para Workburg.', { name }),
       '',
-      'Cada PNG reemplaza una pieza dibujada por código. Píntalos encima, sin cambiar su nombre.',
-      '1 pixel del PNG = 1 pixel de arte. Puedes cambiar el tamaño del lienzo; si lo haces, ajusta "anchor" en skin.json:',
-      'es el pixel (x, y) que toca el piso (el centro del terreno, o la esquina de atrás en los tapetes).',
-      'Borra del skin.json las piezas que no quieras reemplazar: esas se siguen dibujando con la skin base.',
-      'Luego, en Office, elige este paquete en el selector de skins (🎨).',
+      t('Cada PNG reemplaza una pieza dibujada por código. Píntalos encima, sin cambiar su nombre.'),
+      t('1 pixel del PNG = 1 pixel de arte. Puedes cambiar el tamaño del lienzo; si lo haces, ajusta "anchor" en skin.json:'),
+      t('es el pixel (x, y) que toca el piso (el centro del terreno, o la esquina de atrás en los tapetes).'),
+      t('Borra del skin.json las piezas que no quieras reemplazar: esas se siguen dibujando con la skin base.'),
+      t('Luego, en Workburg, elige este paquete en el selector de skins (🎨).'),
     ].join('\n'),
   );
   return { id, dir };

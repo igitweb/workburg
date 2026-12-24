@@ -1,0 +1,111 @@
+# Checks that an installed Workburg really updates itself: builds two versions,
+# installs the old one, serves the new one from this machine and clicks "update".
+# Runs when a pull request touches the updater or the packaging, or by hand.
+name: Actualizaciones
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - app/src/main/updates.js
+      - app/src/renderer/ui/updates.js
+      - app/package.json
+      - app/package-lock.json
+      - .github/workflows/update-test.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win
+          - os: ubuntu-latest
+            target: --linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app
+        shell: bash
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      OFFICE_UPDATE_URL: http://127.0.0.1:8099
+      OFFICE_HOME: ${{ github.workspace }}/smoke/office-home
+      OFFICE_SELFTEST_SHOTS: ${{ github.workspace }}/smoke/shots
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Build an old and a new version
+        run: |
+          node build.mjs
+          for v in 0.0.1 0.0.2; do
+            npx electron-builder ${{ matrix.target }} --publish never -c.extraMetadata.version=$v -c.directories.output=release-$v -c.compression=store
+          done
+          ls release-0.0.2
+
+      - name: Update (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          OFFICE_SELFTEST: update
+        run: |
+          Start-Process python -ArgumentList '-m','http.server','8099','--bind','127.0.0.1','--directory','release-0.0.2' -WindowStyle Hidden
+          # Start from the last version published under the old name, "Office by igitweb".
+          Invoke-WebRequest "https://github.com/kaayro/office-feedback/releases/download/v0.6.2/Office.by.igitweb.Setup.0.6.2.exe" -OutFile old-name.exe
+          Start-Process ./old-name.exe -ArgumentList '/S' -Wait
+          if (-not (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Office by igitweb.exe")) { Write-Error "0.6.2 did not install"; exit 1 }
+          Start-Process "release-0.0.1/Workburg-Setup-0.0.1.exe" -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Workburg by igitweb.exe" | Select-Object -First 1 -ExpandProperty FullName
+          if (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Office by igitweb.exe") { Write-Error "The old Office by igitweb is still there"; exit 1 }
+          Write-Host "Installed: $exe $((Get-Item $exe).VersionInfo.ProductVersion)"
+          if ((Get-Item $exe).VersionInfo.ProductVersion -notlike '0.0.1*') { exit 1 }
+          Start-Process $exe
+          foreach ($i in 1..60) {
+            Start-Sleep 5
+            $version = (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion
+            if ($version -like '0.0.2*' -and ((Test-Path "$env:OFFICE_HOME/updated.txt") -or (Get-Process "Workburg by igitweb" -ErrorAction SilentlyContinue))) {
+              Write-Host "UPDATED to $version, and it opened again"
+              exit 0
+            }
+          }
+          Write-Error "Still on version $version after 5 minutes"
+          exit 1
+
+      - name: Update (Linux)
+        if: runner.os == 'Linux'
+        env:
+          OFFICE_SELFTEST: update
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          # The CI machine has no Chromium sandbox helper.
+          ELECTRON_DISABLE_SANDBOX: '1'
+        run: |
+          python3 -m http.server 8099 --bind 127.0.0.1 --directory release-0.0.2 &
+          mkdir -p installed && cp release-0.0.1/*.AppImage installed/ && chmod +x installed/*.AppImage
+          Xvfb :99 -screen 0 1280x900x24 & export DISPLAY=:99
+          installed/*.AppImage --no-sandbox || true
+          for i in $(seq 60); do
+            [ "$(cat "$OFFICE_HOME/updated.txt" 2>/dev/null)" = 0.0.2 ] && echo "UPDATED to 0.0.2, and it opened again" && exit 0
+            sleep 3
+          done
+          ls -la installed; echo "Not updated"; exit 1
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: update-${{ matrix.os }}
+          path: smoke/shots
+          if-no-files-found: ignore

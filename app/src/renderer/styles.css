@@ -1,4 +1,4 @@
-/* Office base theme. Users override it from ~/.office/custom/theme.css. */
+/* Workburg base theme. Users override it from ~/.office/custom/theme.css. */
 :root {
   --bg: #14162a;
   --panel: #23263f;
@@ -336,3 +336,15 @@ select { width: auto; }
 .providers .provider-row.focus { border-color: var(--accent); }
 .providers .provider-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
 .provider-field { display: flex; flex-direction: column; gap: 4px; }
+
+/* Language picker: top bar and welcome screen */
+.language-select { max-width: 9.5em; }
+.onboarding-language { display: flex; justify-content: flex-end; margin-bottom: -8px; }
+
+/* New version dialog */
+.update-notes { max-height: 240px; overflow: auto; white-space: pre-wrap; margin: 0; padding: 10px; background: rgba(0, 0, 0, 0.25); font: inherit; font-size: 12px; }
+.update-progress { width: 100%; height: 18px; accent-color: var(--accent, #e9a23b); }
+.update-error { color: #ff9a8b; }
+
+/* Settings */
+.remote-list { list-style: none; margin: 0; padding: 0; max-height: 160px; overflow: auto; font-size: 12px; display: grid; gap: 4px; }

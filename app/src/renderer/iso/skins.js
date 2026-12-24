@@ -3,11 +3,13 @@
 // skin redraws the whole city in another pixel-art style. The art is our own:
 // the styles were inspired by references, nothing is traced from them.
 
+import { t } from '../i18n.js';
+
 const SKINS = {
   cozy: {
     id: 'cozy',
-    label: 'Acogedor',
-    description: 'Madera cálida, acentos turquesa y contorno café.',
+    label: t('Acogedor'),
+    description: t('Madera cálida, acentos turquesa y contorno café.'),
     background: 0x78b6cf,
     outline: { color: 0x3b2418, width: 2 },
     shading: { left: 0.72, right: 0.88, top: 1.08 },
@@ -30,8 +32,8 @@ const SKINS = {
   },
   soft: {
     id: 'soft',
-    label: 'Moderno suave',
-    description: 'Tonos apagados, luz suave y casi sin contornos.',
+    label: t('Moderno suave'),
+    description: t('Tonos apagados, luz suave y casi sin contornos.'),
     background: 0xe9e7e4,
     outline: null,
     shading: { left: 0.82, right: 0.93, top: 1.04 },
@@ -55,8 +57,8 @@ const SKINS = {
   },
   retro: {
     id: 'retro',
-    label: 'Clásico retro',
-    description: 'Colores planos y claros, contorno fino, franja en la pared.',
+    label: t('Clásico retro'),
+    description: t('Colores planos y claros, contorno fino, franja en la pared.'),
     background: 0xf4f7f9,
     outline: { color: 0x51606d, width: 1 },
     shading: { left: 0.8, right: 0.9, top: 1.06 },
@@ -78,8 +80,8 @@ const SKINS = {
   },
   sticker: {
     id: 'sticker',
-    label: 'Sticker',
-    description: 'Cuartos recortados con borde blanco y tonos modernos.',
+    label: t('Sticker'),
+    description: t('Cuartos recortados con borde blanco y tonos modernos.'),
     background: 0x1f7a80,
     outline: { color: 0x17181d, width: 2 },
     shading: { left: 0.75, right: 0.9, top: 1.08 },

@@ -1,6 +1,7 @@
 // End-to-end self-test through the real window (OFFICE_SELFTEST=1):
 // onboarding → building → office → chat with a permission card → board →
 // file cabinet → meeting room → building meeting → history → floors → city. Screenshots go to OFFICE_SELFTEST_SHOTS when set.
+import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -169,6 +170,160 @@ export async function runSelfTest({ window, getCity, agents }) {
       console.log('PING FAILED:', error.stack ?? error);
     }
     return;
+  }
+
+  // OFFICE_SELFTEST=update: updates from the feed in OFFICE_UPDATE_URL by clicking
+  // the button. The new version inherits this mode where the system allows it,
+  // finds nothing newer and leaves its number in OFFICE_HOME/updated.txt.
+  // OFFICE_SELFTEST_UPDATE=look only opens the dialog (for the unsigned Mac app).
+  if (process.env.OFFICE_SELFTEST === 'update') {
+    try {
+      await waitFor('window.__officeReady === true', 60000);
+      const found = await js('window.office.checkForUpdates()');
+      if (found.phase === 'idle') {
+        fs.mkdirSync(process.env.OFFICE_HOME, { recursive: true });
+        fs.writeFileSync(path.join(process.env.OFFICE_HOME, 'updated.txt'), app.getVersion());
+        console.log('UPDATE: running', app.getVersion(), 'and nothing newer');
+        return true;
+      }
+      await waitFor(`!!document.querySelector('[data-test=update-button]')`);
+      await click('[data-test=update-button]');
+      await waitFor(`!!document.querySelector('[data-test=update-dialog]')`);
+      await shot('update-1');
+      console.log('UPDATE: found', JSON.stringify(found));
+      if (process.env.OFFICE_SELFTEST_UPDATE === 'look') return found.phase === 'available';
+      await click('[data-test=update-now]');
+      // With no agents working it installs and quits on its own.
+      const deadline = Date.now() + 180000;
+      while (Date.now() < deadline) {
+        const now = await js('window.office.updateStatus()');
+        if (now.error) throw new Error(now.error);
+        await sleep(500);
+      }
+      throw new Error('Workburg did not quit to install the update');
+    } catch (error) {
+      console.log('UPDATE FAILED:', error.stack ?? error);
+      return false;
+    }
+  }
+
+  // OFFICE_SELFTEST=settings: the three keep-awake options and, with a Claude
+  // account and OFFICE_SELFTEST_REMOTE=1, Remote Control for the city's agents
+  // (it opens and closes real conversations on that account). With an API key it
+  // checks that Remote Control is not offered.
+  if (process.env.OFFICE_SELFTEST === 'settings') {
+    try {
+      const { isKeepingAwake } = await import('./keepAwake.js');
+      await waitFor('window.__officeReady === true', 60000);
+      const result = {};
+      await click('[data-test=settings-button]');
+      await waitFor(`!!document.querySelector('[data-test=settings]')`);
+      const pick = async (mode) => {
+        await click(`[data-test=awake-${mode}]`);
+        await sleep(300);
+        return isKeepingAwake();
+      };
+      result.off = await pick('off');
+      result.always = await pick('always');
+      if (process.env.OFFICE_SELFTEST_HOLD) await sleep(Number(process.env.OFFICE_SELFTEST_HOLD));
+      result.workingIdle = await pick('working');
+      agents.setWorking('test', true);
+      result.workingBusy = isKeepingAwake();
+      agents.setWorking('test', false);
+      result.workingDone = isKeepingAwake();
+      result.offAgain = await pick('off');
+      const { remoteAvailable } = await js('window.office.getSettings()');
+      result.remoteAvailable = remoteAvailable;
+      result.remoteOffered = await js(`!!document.querySelector('[data-test=remote-control]')`);
+      await shot('s-1-settings');
+      if (JSON.stringify([result.off, result.always, result.workingIdle, result.workingBusy, result.workingDone, result.offAgain]) !== '[false,true,false,true,false,false]') throw new Error(`keep awake: ${JSON.stringify(result)}`);
+      if (result.remoteAvailable !== result.remoteOffered) throw new Error(`remote offered: ${JSON.stringify(result)}`);
+      if (process.env.OFFICE_SELFTEST_REMOTE) {
+        const states = () => js(`[...document.querySelectorAll('[data-test=remote-list] li')].map((li) => li.dataset.state)`);
+        await click('[data-test=remote-control]');
+        await waitFor(`(() => { const l = [...document.querySelectorAll('[data-test=remote-list] li')]; return l.length > 1 && l.every((li) => li.dataset.state !== 'connecting'); })()`, 50000);
+        await sleep(1000);
+        result.remote = await states();
+        await shot('s-2-remote');
+        await click('[data-test=remote-control]');
+        await sleep(1500);
+        result.remoteAfterOff = agents.remoteStatus().length;
+        if (!result.remote.includes('connected') || result.remoteAfterOff) throw new Error(`remote: ${JSON.stringify(result)}`);
+      }
+      // What arrives from another device: a message, and a card answered there.
+      await js(`document.querySelector('.modal-backdrop .form-actions .primary').click()`);
+      const agentId = getCity().buildings[0].offices[0].agent.id;
+      const chatStatus = () => js(`window.__officeTest.chats.status(${JSON.stringify(agentId)})`);
+      await js(`window.__officeTest.openChat(${JSON.stringify(agentId)}); true`);
+      await waitFor(`!!document.querySelector('[data-test=chat-log]')`);
+      agents.handleMessage(agentId, null, { type: 'office_remote_user', text: 'Hola desde el celular' });
+      agents.send('permission-request', { id: 'test-card', agentId, toolName: 'Bash', input: { command: 'ls' } });
+      await waitFor(`!!document.querySelector('[data-test=permission-card]')`);
+      result.waiting = await chatStatus();
+      agents.send('permission-cancelled', { id: 'test-card', agentId });
+      await waitFor(`!!document.querySelector('[data-test=permission-card].resolved')`);
+      result.afterCard = await chatStatus();
+      result.remoteText = await js(`[...document.querySelectorAll('.chat-entry.user')].some((e) => e.textContent.includes('Hola desde el celular'))`);
+      await shot('s-3-remote-chat');
+      agents.handleMessage(agentId, null, { type: 'result', subtype: 'success' });
+      await sleep(300);
+      result.finished = await chatStatus();
+      if (result.waiting !== 'permission' || result.afterCard !== 'working' || !result.remoteText || result.finished !== null) throw new Error(`from another device: ${JSON.stringify(result)}`);
+      console.log('SETTINGS OK', JSON.stringify(result));
+      return true;
+    } catch (error) {
+      console.log('SETTINGS TEST FAILED:', error.stack ?? error);
+      return false;
+    }
+  }
+
+  // OFFICE_SELFTEST=model: picks a model for the mayor, asks a real agent for one
+  // word to see which model answers, then gives another model to everyone.
+  if (process.env.OFFICE_SELFTEST === 'model') {
+    try {
+      await waitFor('window.__officeReady === true');
+      if (!getCity().assistant) {
+        // An empty OFFICE_HOME: a mayor and a building are enough.
+        const body = JSON.stringify({ skin: '#c68642', hair: '#111111', hairStyle: 'short', shirt: '#2a9d8f', pants: '#264653', shoes: '#222222' });
+        await js(`window.office.createAssistant({ name: 'Ada', body: ${body} })`);
+        await js(`window.office.createBuilding({ name: 'Prueba', folder: ${JSON.stringify(process.env.OFFICE_HOME)} })`);
+        await js('window.__officeReady = false; location.reload(); true');
+        await sleep(1000);
+        await waitFor('window.__officeReady === true');
+      }
+      const pick = (value) => js(`(() => { const s = document.querySelector('[data-test=model-select]'); s.value = '${value}'; s.dispatchEvent(new Event('change')); })()`);
+      const usedModels = [];
+      await js(`window.__models = []; window.office.onAgentMessage(({ message }) => message.type === 'assistant' && message.message?.model && window.__models.push(message.message.model)); true`);
+      const ask = async (count) => {
+        await fill('[data-test=chat-input]', 'Responde solo con la palabra: pong');
+        await click('[data-test=chat-send]');
+        await waitFor(`window.__models.length >= ${count}`, 120000);
+        usedModels.push(await js('window.__models.at(-1)'));
+        await waitFor(`window.__officeTest.chats.status('mayor') === null`, 60000);
+      };
+      await js(`window.__officeTest.openChat('mayor')`);
+      await waitFor(`document.querySelectorAll('[data-test=model-select] option').length > 2`, 60000);
+      getCity().buildings[0].director.model = 'opus'; // must be cleared by "use for all"
+      await pick('haiku');
+      await waitFor(`!document.querySelector('[data-test=model-select]').disabled`);
+      await ask(1);
+      await shot('model-1');
+      // Change it in the running conversation, for everyone.
+      await pick('sonnet');
+      await waitFor(`!document.querySelector('[data-test=model-select]').disabled`);
+      await click('[data-test=model-all]');
+      await waitFor(`!document.querySelector('[data-test=model-select]').disabled`);
+      await ask(2);
+      await shot('model-2');
+      const saved = getCity();
+      const result = { usedModels, defaultModel: saved.settings.defaultModel, mayor: saved.assistant.model ?? null, director: saved.buildings[0].director.model ?? null };
+      if (!/haiku/.test(usedModels[0]) || !/sonnet/.test(usedModels[1]) || result.defaultModel !== 'sonnet' || result.mayor || result.director) throw new Error(JSON.stringify(result));
+      console.log('MODEL OK', JSON.stringify(result));
+      return true;
+    } catch (error) {
+      console.log('MODEL FAILED:', error.stack ?? error);
+      return false;
+    }
   }
 
   // OFFICE_SELFTEST=providers: an agent that is not Claude, end to end, with no
@@ -347,6 +502,18 @@ export async function runSelfTest({ window, getCity, agents }) {
       const sent = await js(`window.office.sendFeedback({ kind: 'bug', title: 'El zoom salta en el trackpad', body: 'Cuando pellizco muy rápido, el zoom brinca dos niveles.', includeSystem: true })`);
       result.feedbackUrl = decodeURIComponent(sent.url).slice(0, 160);
       await js(`document.querySelector('.modal-backdrop .form-actions .pixel-btn:not(.primary)').click()`);
+      // Language: switch to English from the top bar (saves and reloads), then back.
+      const pickLanguage = async (id) => {
+        await js(`window.__officeReady = false; const s = document.querySelector('[data-test=language]'); s.value = '${id}'; s.dispatchEvent(new Event('change'));`);
+        await sleep(500);
+        await waitFor('window.__officeReady === true');
+        return js(`({ lang: document.documentElement.lang, build: document.querySelector('[data-test=build-mode]')?.textContent })`);
+      };
+      result.english = await pickLanguage('en');
+      await shot('p-4-english');
+      result.savedLanguage = JSON.parse(fs.readFileSync(path.join(process.env.OFFICE_HOME, 'preferences.json'), 'utf8')).language;
+      result.spanish = await pickLanguage('es');
+      if (result.english.lang !== 'en' || !/Build/.test(result.english.build) || result.savedLanguage !== 'en' || result.spanish.lang !== 'es') throw new Error(`language switch: ${JSON.stringify(result)}`);
       console.log(JSON.stringify(result));
     } catch (error) {
       console.log('PRODUCT TEST FAILED:', error.stack ?? error);
@@ -461,7 +628,7 @@ export async function runSelfTest({ window, getCity, agents }) {
     const t = 'window.__officeTest';
     const folder = office.folder;
     fs.writeFileSync(path.join(folder, 'slides.md'), '# Plan de lanzamiento\n\nUna presentación de **prueba** hecha en Markdown.\n\n---\n\n## Pasos\n\n1. Diseñar la landing\n2. Conectar pagos\n3. Lanzar la campaña\n\n> Las diapositivas se separan con ---\n\n---\n\n## Gracias\n\n![captura](captura.png)\n');
-    fs.writeFileSync(path.join(folder, 'demo.html'), '<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;background:#fef3c7;padding:40px"><h1>Sitio de prueba</h1><p>Servido dentro de la pantalla de Office.</p></body>');
+    fs.writeFileSync(path.join(folder, 'demo.html'), '<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;background:#fef3c7;padding:40px"><h1>Sitio de prueba</h1><p>Servido dentro de la pantalla de Workburg.</p></body>');
     fs.writeFileSync(path.join(folder, 'captura.png'), (await window.webContents.capturePage()).resize({ width: 480 }).toPNG());
     await js(`${t}.applySkin('cozy')`);
     await js(`${t}.navigate({ type: 'office', officeId: ${JSON.stringify(office.id)} })`);
@@ -606,6 +773,8 @@ export async function runSelfTest({ window, getCity, agents }) {
     await shot('01-welcome');
     await step('onboarding', async () => {
       await click('[data-test=onboarding-start]');
+      // Starting checks the Claude session first, which takes a moment.
+      await waitFor(`!!document.querySelector('[data-test=assistant-name]')`, 30000);
       await fill('[data-test=assistant-name]', 'Ada');
       await click('[data-test=onboarding-next]');
       await waitFor(`!!document.querySelector('[data-test=catalog-robin]')`);
@@ -639,7 +808,7 @@ export async function runSelfTest({ window, getCity, agents }) {
     await step('chat with permission card', async () => {
       await js(`window.__officeTest.tap('agent')`);
       await waitFor(`!!document.querySelector('[data-test=chat-input]') && !document.querySelector('[data-test=chat-input]').disabled`);
-      await fill('[data-test=chat-input]', 'First add two tasks to your task list: "Write notes" and "Report back". Then create a file named notes.txt in the current directory containing exactly: hola desde Office. Use the Write tool. Mark the tasks completed, then stop.');
+      await fill('[data-test=chat-input]', 'First add two tasks to your task list: "Write notes" and "Report back". Then create a file named notes.txt in the current directory containing exactly: hola desde Workburg. Use the Write tool. Mark the tasks completed, then stop.');
       await click('[data-test=chat-send]');
       await waitFor(`!!document.querySelector('[data-test=permission-card]:not(.resolved)')`, 180000);
       await shot('06-permission-card');
@@ -726,7 +895,7 @@ export async function runSelfTest({ window, getCity, agents }) {
     });
     await step('history after restart', async () => {
       const officeAgentId = await js(`window.__officeTest.state.snapshot.city.buildings[0].offices[0].agent.id`);
-      // Forget the in-memory chat, as if Office had been closed, and reopen it.
+      // Forget the in-memory chat, as if Workburg had been closed, and reopen it.
       await js(`window.__officeTest.chats.chats.delete(${JSON.stringify(officeAgentId)})`);
       await js(`window.__officeTest.openChat(${JSON.stringify(officeAgentId)})`);
       await waitFor(`[...document.querySelectorAll('.chat-entry')].some((e) => e.textContent.includes('Conversación retomada'))`, 15000);

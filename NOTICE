@@ -1,26 +1,26 @@
-Office by igitweb
+Workburg by igitweb
 Copyright 2026 IGITWEB
 
-El código de este repositorio se distribuye bajo la Licencia Apache 2.0 (ver LICENSE).
-El arte pixel (personajes, edificios, muebles y decoración dibujados por código,
-y el ícono en app/build/icon.png) se distribuye bajo Creative Commons Atribución 4.0
-Internacional (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/deed.es
+The code in this repository is licensed under the Apache License 2.0 (see LICENSE).
+The pixel art (characters, buildings, furniture and decorations drawn by code, and
+the icon in app/build/icon.png) is licensed under Creative Commons Attribution 4.0
+International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
 
 ------------------------------------------------------------------------------
-Software de terceros que se incluye en los instaladores
+Third-party software included in the installers
 ------------------------------------------------------------------------------
 
-Claude Code (Claude Agent SDK), de Anthropic PBC
-  Los instaladores llevan el ejecutable de Claude Code que trae el paquete
-  @anthropic-ai/claude-agent-sdk. NO es software libre ni forma parte de la
-  licencia de este proyecto: © Anthropic PBC, todos los derechos reservados; su
-  uso se rige por los acuerdos legales de Anthropic:
+Claude Code (Claude Agent SDK), by Anthropic PBC
+  The installers include the Claude Code executable shipped in the
+  @anthropic-ai/claude-agent-sdk package. It is NOT open source and is not
+  covered by this project's licenses: © Anthropic PBC, all rights reserved; its
+  use is governed by Anthropic's legal agreements:
   https://code.claude.com/docs/en/legal-and-compliance
 
-Electron (MIT), PixiJS (MIT), Zod (MIT) y las demás dependencias de npm conservan
-sus propias licencias, que viajan dentro de cada paquete en node_modules y en los
-instaladores.
+Electron (MIT), PixiJS (MIT), Zod (MIT) and the other npm dependencies keep their
+own licenses, which travel inside each package in node_modules and in the
+installers.
 
-Office by igitweb es un proyecto independiente. No es un producto oficial de
-Anthropic, OpenAI ni Google. Claude y Claude Code son marcas de Anthropic; ChatGPT
-y Codex, de OpenAI; Gemini, de Google.
+Workburg by igitweb is an independent project. It is not an official product of
+Anthropic, OpenAI or Google. Claude and Claude Code are trademarks of Anthropic;
+ChatGPT and Codex, of OpenAI; Gemini, of Google.

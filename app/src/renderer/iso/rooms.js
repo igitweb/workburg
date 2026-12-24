@@ -2,17 +2,18 @@
 // (decorate mode), plus its floor and wall colors. The desk with the agent,
 // the board, the file cabinet, the whiteboard and the screen stay in place.
 import { bookshelf, chair, lamp, plant, rug, sofa, tv, workDesk } from './furniture.js';
+import { t } from '../i18n.js';
 
 export const FURNITURE_CATALOG = [
-  { id: 'plant', icon: '🪴', label: 'Planta' },
-  { id: 'bigPlant', icon: '🌴', label: 'Planta grande' },
-  { id: 'chair', icon: '🪑', label: 'Silla' },
-  { id: 'sofa', icon: '🛋', label: 'Sofá' },
-  { id: 'bookshelf', icon: '📚', label: 'Librero' },
-  { id: 'lamp', icon: '💡', label: 'Lámpara' },
-  { id: 'rug', icon: '🟥', label: 'Tapete' },
-  { id: 'tv', icon: '📺', label: 'Tele' },
-  { id: 'desk', icon: '🖥', label: 'Escritorio' },
+  { id: 'plant', icon: '🪴', label: t('Planta') },
+  { id: 'bigPlant', icon: '🌴', label: t('Planta grande') },
+  { id: 'chair', icon: '🪑', label: t('Silla') },
+  { id: 'sofa', icon: '🛋', label: t('Sofá') },
+  { id: 'bookshelf', icon: '📚', label: t('Librero') },
+  { id: 'lamp', icon: '💡', label: t('Lámpara') },
+  { id: 'rug', icon: '🟥', label: t('Tapete') },
+  { id: 'tv', icon: '📺', label: t('Tele') },
+  { id: 'desk', icon: '🖥', label: t('Escritorio') },
 ];
 
 let counter = 0;
