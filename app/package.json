@@ -1,6 +1,6 @@
 {
   "name": "workburg",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Workburg by igitweb: a pixel-art city where your Claude Code, ChatGPT or Gemini agents go to work.",
   "main": "src/main/main.js",
   "scripts": {

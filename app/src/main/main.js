@@ -12,6 +12,7 @@ import { PRODUCT, feedbackUrl, systemInfo } from './product.js';
 import { applyKeepAwake, keepAwakeMode, setAgentsWorking, setKeepAwakeMode } from './keepAwake.js';
 import { readPreferences, savePreferences } from './preferences.js';
 import { checkForUpdates, downloadUpdate, installUpdate, startUpdateChecks, updateStatus } from './updates.js';
+import { claudeCodeStatus, startClaudeUpdates, updateClaudeCode } from './claudeUpdates.js';
 import { authStatus, cancelLogin, sendLoginCode, startLogin } from './claudeCli.js';
 import { cancelProviderLogin, providerSignedIn, startProviderLogin } from './acpSession.js';
 import { PROVIDERS, installProvider, isProvider, listProviders, resolveLaunch } from './providers.js';
@@ -68,7 +69,7 @@ async function canUseRemote({ refresh = false } = {}) {
 
 // Settings of this computer (⚙️): they live in preferences.json, not in the city.
 async function localSettings(options) {
-  return { keepAwake: keepAwakeMode(), remoteAvailable: await canUseRemote(options), remoteControl: readPreferences().remoteControl === true, remoteAgents: agents.remoteStatus() };
+  return { keepAwake: keepAwakeMode(), remoteAvailable: await canUseRemote(options), remoteControl: readPreferences().remoteControl === true, remoteAgents: agents.remoteStatus(), claudeCode: claudeCodeStatus() };
 }
 
 function snapshot() {
@@ -182,14 +183,24 @@ const handlers = {
   'agent:send': (_e, { agentId, text }) => agents.sendMessage(agentId, text),
   'agent:mode': (_e, { agentId, mode }) => agents.setPermissionMode(agentId, mode),
   'preferences:get': () => localSettings({ refresh: true }),
-  'preferences:set': async (_e, { keepAwake, remoteControl }) => {
+  'preferences:set': async (_e, { keepAwake, remoteControl, claudeUpdates }) => {
     if (keepAwake !== undefined) setKeepAwakeMode(keepAwake);
+    if (claudeUpdates !== undefined) {
+      savePreferences({ claudeUpdates: Boolean(claudeUpdates) });
+      agents.forgetModels();
+      if (claudeUpdates) updateClaudeCode();
+    }
     if (remoteControl !== undefined) {
       if (remoteControl && !(await canUseRemote({ refresh: true }))) throw new Error(t('Remote Control necesita una cuenta de Claude; con una clave de API no funciona.'));
       savePreferences({ remoteControl: Boolean(remoteControl) });
       // Connecting every agent takes a while: the window follows it with preferences-changed.
       agents.setRemoteControl(Boolean(remoteControl));
     }
+    return localSettings();
+  },
+  'claude-code:update': () => {
+    savePreferences({ claudeRejected: undefined }); // asked by hand: try again even one that failed
+    updateClaudeCode(); // it takes a while: the window follows it with preferences-changed
     return localSettings();
   },
   'update:status': () => updateStatus(),
@@ -307,6 +318,13 @@ app.whenReady().then(() => {
     if (readPreferences().remoteControl === true && (await canUseRemote())) agents.setRemoteControl(true);
   });
   startUpdateChecks((status) => mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.send('update:status-changed', status));
+  startClaudeUpdates({
+    pathsInUse: () => agents.claudePathsInUse(),
+    onChange: async () => {
+      if (claudeCodeStatus().updated) agents.forgetModels();
+      send('preferences-changed', await localSettings());
+    },
+  });
   if (process.env.OFFICE_SELFTEST) {
     mainWindow.webContents.once('did-finish-load', async () => {
       const { runSelfTest } = await import('./selftest.js');

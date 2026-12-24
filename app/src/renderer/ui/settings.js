@@ -1,4 +1,4 @@
-// ⚙️ Settings of this computer: keeping it awake and Remote Control.
+// ⚙️ Settings of this computer: keeping it awake, Claude Code's version and Remote Control.
 import { closeModal, h, openModal, toast } from './dom.js';
 import { t } from '../i18n.js';
 
@@ -39,6 +39,30 @@ export async function openSettings({ agentName }) {
     settings.remoteControl && settings.remoteAgents.length ? h('ul', { class: 'remote-list', 'data-test': 'remote-list' }, ...settings.remoteAgents.map(remoteRow)) : null,
   ];
 
+  const claudeState = ({ phase, percent, updated, checked, error }) => {
+    if (phase === 'checking') return t('Buscando una versión nueva…');
+    if (phase === 'downloading') return t('Descargando la versión nueva: {percent}%', { percent });
+    if (phase === 'testing') return t('Probando la versión nueva…');
+    if (error) return t('No se pudo actualizar: {error}', { error });
+    if (updated) return t('Recién actualizado. Se usa en las conversaciones que se abran desde ahora; para usarlo en todas, cierra y abre Workburg.');
+    return checked ? t('Está al día.') : '';
+  };
+
+  const claudeSection = () => {
+    const { enabled, version, phase } = settings.claudeCode;
+    const lookNow = async () => {
+      settings = await window.office.updateClaudeCode();
+      render();
+    };
+    return [
+      h('div', { class: 'picker-title' }, 'Claude Code'),
+      h('label', { class: 'check-row' }, h('input', { type: 'checkbox', checked: enabled, 'data-test': 'claude-updates', onchange: (event) => change({ claudeUpdates: event.target.checked }) }), t('Actualizarlo automáticamente')),
+      h('p', { 'data-test': 'claude-version' }, t('Versión {version}.', { version: version ?? '?' }), ' ', enabled ? claudeState(settings.claudeCode) : t('Se usa la que trae Workburg.')),
+      enabled ? h('button', { class: 'pixel-btn small', type: 'button', disabled: phase !== 'idle', 'data-test': 'claude-check', onclick: lookNow }, t('Buscar ahora')) : null,
+      h('p', { class: 'muted' }, t('Workburg descarga la versión oficial de Anthropic, la prueba y la usa sin que instales nada. Cada una pesa entre 100 y 200 MB.')),
+    ];
+  };
+
   function render() {
     view.replaceChildren(
       h('h2', {}, t('⚙️ Ajustes')),
@@ -47,8 +71,9 @@ export async function openSettings({ agentName }) {
       awakeOption('working', t('Solo mientras trabajan los agentes')),
       awakeOption('always', t('Siempre que Workburg esté abierto')),
       h('p', { class: 'muted' }, t('La pantalla se queda prendida, como al ver un video. Si cierras la tapa de una laptop, se duerme de todos modos.')),
+      ...claudeSection().filter(Boolean),
       // Hidden with an API key: Anthropic only offers it to Claude accounts.
-      ...(settings.remoteAvailable ? remoteSection() : []),
+      ...(settings.remoteAvailable ? remoteSection().filter(Boolean) : []),
       h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn primary', type: 'button', onclick: closeModal }, t('Listo'))),
     );
   }

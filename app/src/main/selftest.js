@@ -277,6 +277,50 @@ export async function runSelfTest({ window, getCity, agents }) {
     }
   }
 
+  // OFFICE_SELFTEST=claude-update: updates Claude Code from OFFICE_CLAUDE_REGISTRY
+  // (the real npm registry, or a local one that serves a bad package). With
+  // OFFICE_SELFTEST_EXPECT=keep the update must fail and the bundled one stay.
+  if (process.env.OFFICE_SELFTEST === 'claude-update') {
+    try {
+      const { activeClaude, bundledClaude } = await import('./claudeBinary.js');
+      const { claudeCodeStatus, updateClaudeCode } = await import('./claudeUpdates.js');
+      await waitFor('window.__officeReady === true', 60000);
+      await click('[data-test=settings-button]');
+      await waitFor(`!!document.querySelector('[data-test=claude-version]')`);
+      const phases = new Set();
+      const watch = setInterval(() => phases.add(claudeCodeStatus().phase), 20);
+      await updateClaudeCode();
+      clearInterval(watch);
+      const active = activeClaude();
+      const updated = active.path !== bundledClaude().path;
+      const result = { phases: [...phases], bundled: bundledClaude().cliVersion, active: active.cliVersion, path: active.path, status: claudeCodeStatus() };
+      await sleep(500);
+      await shot('claude-update');
+      const expectKeep = process.env.OFFICE_SELFTEST_EXPECT === 'keep';
+      // Right after updating the SDK there may be nothing newer: not a failure.
+      const upToDate = !updated && result.status.checked && !result.status.error;
+      if (expectKeep ? updated : !updated && !upToDate) throw new Error(JSON.stringify(result));
+      // Whatever it ended up with must run.
+      const auth = await js('window.office.claudeAuthStatus()');
+      if (auth.error) throw new Error(auth.error);
+      if (updated) {
+        result.models = (await js('window.office.listModels()')).length;
+        // Turned off: back to the one Workburg ships. On again: the downloaded one, with no new download.
+        await js('window.office.changeSettings({ claudeUpdates: false })');
+        result.off = activeClaude().cliVersion;
+        await js('window.office.changeSettings({ claudeUpdates: true })');
+        await updateClaudeCode();
+        result.on = activeClaude().cliVersion;
+        if (result.off !== result.bundled || result.on !== result.active) throw new Error(JSON.stringify(result));
+      }
+      console.log('CLAUDE UPDATE OK', JSON.stringify(result));
+      return true;
+    } catch (error) {
+      console.log('CLAUDE UPDATE FAILED:', error.stack ?? error);
+      return false;
+    }
+  }
+
   // OFFICE_SELFTEST=model: picks a model for the mayor, asks a real agent for one
   // word to see which model answers, then gives another model to everyone.
   if (process.env.OFFICE_SELFTEST === 'model') {

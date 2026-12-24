@@ -341,7 +341,7 @@ function renderHud() {
       view.type === 'city' && !builder.active ? h('button', { class: 'pixel-btn small', 'data-test': 'build-button', onclick: () => enterBuildMode('building') }, `+ ${t('Edificio')}`) : null,
       assistant ? h('button', { class: 'pixel-btn small', 'data-test': 'talk-mayor', onclick: () => openChat('mayor') }, `💬 ${assistant.name}`) : null,
       h('button', { class: 'pixel-btn small icon-btn', title: t('Proveedores de IA: Claude, ChatGPT y Gemini'), 'data-test': 'providers-button', onclick: () => showProviders() }, '🧠'),
-      h('button', { class: 'pixel-btn small icon-btn', title: t('Ajustes: que no se duerma la computadora y Remote Control'), 'data-test': 'settings-button', onclick: () => openSettings({ agentName: (id) => agentContext(id)?.agent.name ?? id }) }, '⚙️'),
+      h('button', { class: 'pixel-btn small icon-btn', title: t('Ajustes: no dormir la computadora, Claude Code y Remote Control'), 'data-test': 'settings-button', onclick: () => openSettings({ agentName: (id) => agentContext(id)?.agent.name ?? id }) }, '⚙️'),
       h('button', { class: 'pixel-btn small icon-btn', title: t('Mandar una sugerencia'), 'data-test': 'feedback', onclick: openFeedback }, '💡'),
     ),
   );
