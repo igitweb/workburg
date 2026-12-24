@@ -1,5 +1,6 @@
 # Checks that an installed Workburg really updates itself: builds two versions,
 # installs the old one, serves the new one from this machine and clicks "update".
+# Also checks that the packaged app updates its Claude Code from npm.
 # Runs when a pull request touches the updater or the packaging, or by hand.
 name: Actualizaciones
 
@@ -8,6 +9,7 @@ on:
   pull_request:
     paths:
       - app/src/main/updates.js
+      - app/src/main/claude*.js
       - app/src/renderer/ui/updates.js
       - app/package.json
       - app/package-lock.json
@@ -102,6 +104,34 @@ jobs:
             sleep 3
           done
           ls -la installed; echo "Not updated"; exit 1
+
+      - name: Claude Code updates by itself (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 6
+        shell: pwsh
+        env:
+          OFFICE_SELFTEST: claude-update
+          OFFICE_UPDATE_URL: ''
+          OFFICE_CLAUDE_REGISTRY: https://registry.npmjs.org
+          OFFICE_HOME: ${{ github.workspace }}/smoke/claude-home
+        run: |
+          $process = Start-Process -FilePath "release-0.0.2/win-unpacked/Workburg by igitweb.exe" -Wait -PassThru -RedirectStandardOutput claude-update.log
+          Get-Content claude-update.log
+          Get-Content "$env:OFFICE_HOME/claude-code/current.json"
+          if ($process.ExitCode -ne 0) { exit 1 }
+
+      - name: Claude Code updates by itself (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 6
+        env:
+          OFFICE_SELFTEST: claude-update
+          OFFICE_UPDATE_URL: ''
+          OFFICE_CLAUDE_REGISTRY: https://registry.npmjs.org
+          OFFICE_HOME: ${{ github.workspace }}/smoke/claude-home
+          ELECTRON_DISABLE_SANDBOX: '1'
+        run: |
+          xvfb-run -a release-0.0.2/linux-unpacked/workburg --no-sandbox
+          cat "$OFFICE_HOME/claude-code/current.json"
 
       - uses: actions/upload-artifact@v7
         if: always()

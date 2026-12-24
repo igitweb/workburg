@@ -4,6 +4,14 @@ All notable changes to Workburg by igitweb (Office by igitweb until 0.6.2). The 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-23
+
+### Added
+- **Claude Code updates by itself:** Workburg downloads the newest Claude Code that Anthropic publishes, tests it and uses it in new conversations, without waiting for a new Workburg or needing admin rights. If anything fails, it keeps the one it was using. Turn it off in ⚙️ Settings to use the one that ships with Workburg.
+
+### Fixed
+- Settings showed a stray "null" under Remote Control when it was off.
+
 ## [0.8.0] - 2026-12-23
 
 ### Changed
@@ -44,7 +52,8 @@ First beta with installers.
 - City builder, four skins, meetings with messengers and multi-floor buildings.
 - Permission, question and plan cards with the same rules as Claude Code.
 
-[Unreleased]: https://github.com/igitweb/workburg/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/igitweb/workburg/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/igitweb/workburg/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/igitweb/workburg/releases/tag/v0.8.0
 [0.6.2]: https://github.com/kaayro/office-feedback/releases/tag/v0.6.2
 [0.6.0]: https://github.com/kaayro/office-feedback/releases/tag/v0.6.0

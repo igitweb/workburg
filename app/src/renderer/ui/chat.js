@@ -328,6 +328,8 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
 }
 
 let modelsPromise = null;
+// A newer Claude Code may know new models; the main process keeps the list.
+window.office.onSettingsChanged(() => (modelsPromise = null));
 
 // Which Claude model the agent works with, plus a button to give it to every agent.
 function modelPicker(store, agent, { trusted, defaultModel, onModelChange }) {

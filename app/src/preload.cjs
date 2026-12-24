@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('office', {
   setPermissionMode: invoke('agent:mode'),
   getSettings: invoke('preferences:get'),
   changeSettings: invoke('preferences:set'),
+  updateClaudeCode: invoke('claude-code:update'),
   onSettingsChanged: listen('preferences-changed'),
   onPermissionCancelled: listen('permission-cancelled'),
   updateStatus: invoke('update:status'),

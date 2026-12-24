@@ -148,6 +148,13 @@ Se guardan en `~/.office/preferences.json` (`preferences.js`), no en la ciudad.
 - **Remote Control:** usa `enableRemoteControl` del Agent SDK, que existe pero no está documentado: revísalo al actualizar el SDK. Abre la conversación de cada agente de Claude, una por una, y salta las carpetas que no son de confianza. Solo aparece con cuenta de Claude (`authStatus().claudeAccount`).
 - `OFFICE_SELFTEST=settings` lo prueba; con `OFFICE_SELFTEST_REMOTE=1` conecta de verdad con la cuenta de esta computadora.
 
+## Claude Code al día
+`claudeUpdates.js` revisa npm 20 segundos después de abrir y luego cada 6 horas (solo empaquetada). Baja `@anthropic-ai/claude-agent-sdk-<sistema>-<arquitectura>`, el mismo paquete que trae Workburg, a `~/.office/claude-code/<versión>`.
+- Antes de usarla compara su SHA-512, corre `--version` y abre con el SDK una sesión sin mensajes. `current.json` se escribe solo si todo pasa; si no, se queda la que estaba. Una versión que falla la prueba se anota en `claudeRejected` y no se vuelve a bajar, salvo con «Buscar ahora».
+- `claudeBinary.js` decide cuál se usa: la descargada, si es más nueva que la incluida, está completa y es de la misma serie del SDK (0.3.x). **Si Anthropic pasa a otra serie, hace falta subir el SDK y publicar otro Workburg.** Lo mismo para funciones nuevas del SDK: esto solo actualiza el programa.
+- Las conversaciones abiertas siguen con la suya. Las versiones que nadie usa se borran.
+- `OFFICE_SELFTEST=claude-update` con `OFFICE_CLAUDE_REGISTRY=https://registry.npmjs.org` lo prueba de verdad; con `OFFICE_SELFTEST_EXPECT=keep` y un registro local que sirva un paquete malo, comprueba que no se use.
+
 ## Actualizaciones y cómo publicar una versión
 `src/main/updates.js` (electron-updater) revisa las Releases 8 segundos después de abrir y luego cada 4 horas. Nada se descarga sin que el usuario dé clic, y si hay agentes trabajando pregunta antes de reiniciar. En Mac solo abre la página de descarga, porque la app no está firmada.
 

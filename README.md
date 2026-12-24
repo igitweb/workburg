@@ -54,11 +54,11 @@ Grab the installer for your system from [Releases](https://github.com/igitweb/wo
 
 > Several agents working at once use up your Claude limits faster. Workburg itself is free; usage comes from your own account.
 
-**Updates:** from 0.8.0 on, Workburg shows an ⬆ button when there is a new version. On Windows and Linux one click downloads and installs it; on macOS it opens the download page (Apple only lets signed apps update themselves). Every version also stays in Releases with its notes and installers.
+**Updates:** from 0.8.0 on, Workburg shows an ⬆ button when there is a new version. On Windows and Linux one click downloads and installs it; on macOS it opens the download page (Apple only lets signed apps update themselves). Every version also stays in Releases with its notes and installers. Claude Code updates by itself, without waiting for a new Workburg; you can turn that off in ⚙️ Settings.
 
 ## Privacy and security
 
-- Everything runs on your computer. Workburg has no server and collects no data. It only asks GitHub whether there is a new version.
+- Everything runs on your computer. Workburg has no server and collects no data. It only asks GitHub whether there is a new Workburg, and npm (where Anthropic publishes it) whether there is a new Claude Code.
 - Agents only do what your Claude Code permissions allow; anything else, they ask.
 - The first time an agent enters a folder, Workburg asks you to trust it, just like the terminal.
 - The 💡 button only opens GitHub with an issue that you review and post from your own account.

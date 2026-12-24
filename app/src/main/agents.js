@@ -11,7 +11,7 @@ import { createAcpSession, readTranscript } from './acpSession.js';
 import { startMcpBridge } from './mcpBridge.js';
 import { isFolderTrusted } from './trust.js';
 import { PROVIDERS, providerOf, resolveLaunch } from './providers.js';
-import { packagedClaudePath } from './claudeCli.js';
+import { claudePath } from './claudeBinary.js';
 import { addFromAgent, describeBoard, loadBoard, saveBoard } from './boards.js';
 import { absolutePath } from './files.js';
 import { allAgents, dataDir, findAgent, findTarget, saveCity } from './store.js';
@@ -35,8 +35,6 @@ export function roomKeyOf(found) {
   if (found.role === 'director') return found.building.id;
   return found.office.id;
 }
-
-const sessionClaudePath = () => process.env.OFFICE_CLAUDE_PATH ?? packagedClaudePath() ?? undefined;
 
 export class AgentManager {
   constructor({ getCity, send, folderForKey, onWorkingChange = () => {}, onRemoteChange = () => {} }) {
@@ -293,18 +291,20 @@ export class AgentManager {
       return session;
     }
 
+    const binary = claudePath();
     session = this.trackWorking(agentId, createAgentSession({
       cwd: found.cwd,
       permissionMode,
       model: this.modelFor(found.agent),
       resumeSessionId: city.sessions[agentId],
       appendSystemPrompt: this.systemPromptFor(found),
-      claudePath: sessionClaudePath(),
+      claudePath: binary,
       mcpServers: { office: this.officeServer(agentId, found) },
       allowedTools: leads ? [TEAM_TOOL, ...ROOM_TOOLS] : ROOM_TOOLS,
       onPermissionRequest,
       onMessage,
     }));
+    session.claudePath = binary;
     this.sessions.set(agentId, session);
     if (this.remoteEnabled) this.connectRemote(agentId);
     return session;
@@ -523,9 +523,18 @@ export class AgentManager {
     return agent.model || this.getCity().settings?.defaultModel || undefined;
   }
 
+  // Claude Code was updated: it may know new models.
+  forgetModels() {
+    this.modelList = null;
+  }
+
+  claudePathsInUse() {
+    return [...this.sessions.values()].map((session) => session.claudePath).filter(Boolean);
+  }
+
   models() {
     // Kept for the whole run; a failure (no session yet, offline) is not remembered.
-    this.modelList ??= listModels({ claudePath: sessionClaudePath() }).catch((error) => {
+    this.modelList ??= listModels({ claudePath: claudePath() }).catch((error) => {
       this.modelList = null;
       throw error;
     });
