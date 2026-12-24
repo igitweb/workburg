@@ -127,6 +127,16 @@ export function findAgent(city, agentId) {
   return null;
 }
 
+// Every agent in the city with the id its session uses (the mayor's is fixed).
+export function allAgents(city) {
+  const agents = city.assistant ? [{ id: 'mayor', agent: city.assistant }] : [];
+  for (const building of city.buildings) {
+    if (building.director) agents.push({ id: building.director.id, agent: building.director });
+    for (const office of building.offices) agents.push({ id: office.agent.id, agent: office.agent });
+  }
+  return agents;
+}
+
 // Resolves an assignment target: an office id, or a building id (its director).
 export function findTarget(city, id) {
   for (const building of city.buildings) {

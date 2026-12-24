@@ -397,6 +397,8 @@ async function openChat(agentId) {
     subtitle: `${context.subtitle} · ${providerLabel(context.agent.provider)}`,
     trusted,
     onConnect: (provider) => showProviders(provider),
+    defaultModel: state.snapshot.city.settings?.defaultModel,
+    onModelChange: (snapshot) => (state.snapshot = snapshot),
     onTrust: async () => {
       if (await askTrust(folder)) openChat(agentId);
     },

@@ -171,6 +171,55 @@ export async function runSelfTest({ window, getCity, agents }) {
     return;
   }
 
+  // OFFICE_SELFTEST=model: picks a model for the mayor, asks a real agent for one
+  // word to see which model answers, then gives another model to everyone.
+  if (process.env.OFFICE_SELFTEST === 'model') {
+    try {
+      await waitFor('window.__officeReady === true');
+      if (!getCity().assistant) {
+        // An empty OFFICE_HOME: a mayor and a building are enough.
+        const body = JSON.stringify({ skin: '#c68642', hair: '#111111', hairStyle: 'short', shirt: '#2a9d8f', pants: '#264653', shoes: '#222222' });
+        await js(`window.office.createAssistant({ name: 'Ada', body: ${body} })`);
+        await js(`window.office.createBuilding({ name: 'Prueba', folder: ${JSON.stringify(process.env.OFFICE_HOME)} })`);
+        await js('window.__officeReady = false; location.reload(); true');
+        await sleep(1000);
+        await waitFor('window.__officeReady === true');
+      }
+      const pick = (value) => js(`(() => { const s = document.querySelector('[data-test=model-select]'); s.value = '${value}'; s.dispatchEvent(new Event('change')); })()`);
+      const usedModels = [];
+      await js(`window.__models = []; window.office.onAgentMessage(({ message }) => message.type === 'assistant' && message.message?.model && window.__models.push(message.message.model)); true`);
+      const ask = async (count) => {
+        await fill('[data-test=chat-input]', 'Responde solo con la palabra: pong');
+        await click('[data-test=chat-send]');
+        await waitFor(`window.__models.length >= ${count}`, 120000);
+        usedModels.push(await js('window.__models.at(-1)'));
+        await waitFor(`window.__officeTest.chats.status('mayor') === null`, 60000);
+      };
+      await js(`window.__officeTest.openChat('mayor')`);
+      await waitFor(`document.querySelectorAll('[data-test=model-select] option').length > 2`, 60000);
+      getCity().buildings[0].director.model = 'opus'; // must be cleared by "use for all"
+      await pick('haiku');
+      await waitFor(`!document.querySelector('[data-test=model-select]').disabled`);
+      await ask(1);
+      await shot('model-1');
+      // Change it in the running conversation, for everyone.
+      await pick('sonnet');
+      await waitFor(`!document.querySelector('[data-test=model-select]').disabled`);
+      await click('[data-test=model-all]');
+      await waitFor(`!document.querySelector('[data-test=model-select]').disabled`);
+      await ask(2);
+      await shot('model-2');
+      const saved = getCity();
+      const result = { usedModels, defaultModel: saved.settings.defaultModel, mayor: saved.assistant.model ?? null, director: saved.buildings[0].director.model ?? null };
+      if (!/haiku/.test(usedModels[0]) || !/sonnet/.test(usedModels[1]) || result.defaultModel !== 'sonnet' || result.mayor || result.director) throw new Error(JSON.stringify(result));
+      console.log('MODEL OK', JSON.stringify(result));
+      return true;
+    } catch (error) {
+      console.log('MODEL FAILED:', error.stack ?? error);
+      return false;
+    }
+  }
+
   // OFFICE_SELFTEST=providers: an agent that is not Claude, end to end, with no
   // account and no network. Run with OFFICE_FAKE_PROVIDER=test/fakeAcpAgent.mjs,
   // an empty OFFICE_HOME, OFFICE_FAKE_HOME, OFFICE_SELFTEST_FOLDER and an empty

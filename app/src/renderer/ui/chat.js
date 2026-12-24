@@ -197,7 +197,7 @@ export class ChatStore {
   }
 }
 
-export function renderChat(container, { store, agent, subtitle, trusted, onTrust, onModeChange, onEdit, onConnect }) {
+export function renderChat(container, { store, agent, subtitle, trusted, onTrust, onModeChange, onEdit, onConnect, defaultModel, onModelChange }) {
   const chat = store.get(agent.id);
   const ownModes = (agent.provider ?? 'claude') !== 'claude';
   const log = h('div', { class: 'chat-log', 'data-test': 'chat-log' });
@@ -224,6 +224,8 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
       store.push(agent.id, { kind: 'error', text: t('No se pudo cambiar el modo: {error}', { error: error.message }) });
     }
   });
+
+  const modelTools = ownModes ? [] : modelPicker(store, agent, { trusted, defaultModel, onModelChange });
 
   const send = () => {
     const text = textarea.value.trim();
@@ -281,6 +283,7 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
         'div',
         { class: 'chat-toolbar' },
         modeSelect,
+        ...modelTools,
         h('button', { class: 'pixel-btn small', onclick: () => window.office.interrupt({ agentId: agent.id }) }, t('Detener')),
         h(
           'button',
@@ -305,6 +308,57 @@ export function renderChat(container, { store, agent, subtitle, trusted, onTrust
   log.scrollTop = log.scrollHeight;
   if (trusted) textarea.focus();
   return { modeSelect };
+}
+
+let modelsPromise = null;
+
+// Which Claude model the agent works with, plus a button to give it to every agent.
+function modelPicker(store, agent, { trusted, defaultModel, onModelChange }) {
+  let current = agent.model ?? '';
+  let models = [];
+  const select = h('select', { class: 'mode-select', title: t('Modelo de Claude'), 'data-test': 'model-select' });
+  const labelOf = (value) => models.find((m) => m.value === value)?.label ?? value;
+  const fill = () => {
+    const inherited = defaultModel ? t('Modelo: el de la ciudad ({model})', { model: labelOf(defaultModel) }) : t('Modelo: el de Claude Code');
+    // A saved model the account no longer lists still shows, so the choice is never hidden.
+    const extra = current && !models.some((m) => m.value === current) ? [{ value: current, label: current }] : [];
+    select.replaceChildren(h('option', { value: '' }, inherited), ...[...extra, ...models].map((m) => h('option', { value: m.value, title: m.description ?? '' }, m.label)));
+    select.value = current;
+  };
+  const apply = async (model, all) => {
+    select.disabled = everyone.disabled = true;
+    try {
+      const snapshot = await window.office.setModel({ agentId: agent.id, model, all });
+      const label = select.selectedOptions[0]?.textContent ?? model;
+      store.push(agent.id, { kind: 'system', text: all ? t('Todos los agentes de Claude: {model}', { model: label }) : t('Modelo: {model}', { model: label }) });
+      if (all) {
+        defaultModel = model || undefined;
+        current = '';
+      } else current = model;
+      onModelChange?.(snapshot);
+    } catch (error) {
+      store.push(agent.id, { kind: 'error', text: t('No se pudo cambiar el modelo: {error}', { error: error.message }) });
+    } finally {
+      select.disabled = everyone.disabled = false;
+      fill();
+    }
+  };
+  const everyone = h('button', { class: 'pixel-btn small', title: t('Usar este modelo en todos los agentes de Claude'), 'data-test': 'model-all', onclick: () => apply(select.value || defaultModel || '', true) }, t('Usar en todos'));
+  select.addEventListener('change', () => apply(select.value, false));
+  fill();
+  if (trusted) {
+    modelsPromise ??= window.office.listModels();
+    modelsPromise
+      .then((list) => {
+        models = list;
+        fill();
+      })
+      .catch((error) => {
+        modelsPromise = null;
+        select.title = t('No se pudo leer la lista de modelos: {error}', { error: error.message });
+      });
+  }
+  return [select, everyone];
 }
 
 function renderCard(store, agent, request) {

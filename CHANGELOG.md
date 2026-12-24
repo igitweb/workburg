@@ -10,6 +10,7 @@ All notable changes to Office by igitweb. The format follows [Keep a Changelog](
 - The 💡 suggestions button files issues in this repository.
 
 ### Added
+- **Model picker:** choose the Claude model in each agent's chat, or use one for every agent.
 - **English interface.** Office follows the system language (Spanish or English) and can be switched from the top bar. Translations live in `app/src/locales/`.
 - **Other AI providers:** each agent can work with Claude, ChatGPT (Codex agent) or Gemini (Gemini CLI), using the user's own subscription, over the Agent Client Protocol (ACP). Not yet tested with real accounts.
 - Community files: contributing guide, code of conduct, security policy, issue and PR templates.

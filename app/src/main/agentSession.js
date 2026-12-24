@@ -1,5 +1,6 @@
 // One Claude Agent SDK session with streaming input. Permissions, settings,
 // hooks and CLAUDE.md behave like the Claude Code CLI (validated in phase 0).
+import os from 'node:os';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 
 class MessageQueue {
@@ -56,6 +57,7 @@ export function cleanEnvironment() {
 export function createAgentSession({
   cwd,
   permissionMode = 'default',
+  model,
   resumeSessionId,
   appendSystemPrompt,
   claudePath,
@@ -70,6 +72,8 @@ export function createAgentSession({
     options: {
       cwd,
       permissionMode,
+      // Without a model, Claude Code picks the one in the user's settings.
+      ...(model ? { model } : {}),
       settingSources: ['user', 'project', 'local'],
       tools: CLI_TOOLS,
       env: cleanEnvironment(),
@@ -106,10 +110,33 @@ export function createAgentSession({
       inputQueue.push({ type: 'user', message: { role: 'user', content: text }, parent_tool_use_id: null });
     },
     setPermissionMode: (mode) => agentQuery.setPermissionMode(mode),
+    setModel: (next) => agentQuery.setModel(next),
     interrupt: () => agentQuery.interrupt(),
     close() {
       closed = true;
       inputQueue.close();
     },
   };
+}
+
+// The models this account can use, as Claude Code lists them. Opens a session
+// that never sends a message, so it uses none of the user's limits.
+export async function listModels({ claudePath } = {}) {
+  const inputQueue = new MessageQueue();
+  const probe = query({
+    prompt: inputQueue,
+    options: {
+      cwd: os.homedir(),
+      settingSources: ['user'],
+      env: cleanEnvironment(),
+      ...(claudePath ? { pathToClaudeCodeExecutable: claudePath } : {}),
+    },
+  });
+  try {
+    const models = await probe.supportedModels();
+    return models.map(({ value, displayName, description }) => ({ value, label: displayName, description }));
+  } finally {
+    inputQueue.close();
+    probe.close();
+  }
 }

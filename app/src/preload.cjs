@@ -35,6 +35,8 @@ contextBridge.exposeInMainWorld('office', {
   trustFolder: invoke('trust:accept'),
   sendMessage: invoke('agent:send'),
   setPermissionMode: invoke('agent:mode'),
+  listModels: invoke('models:list'),
+  setModel: invoke('agent:model'),
   interrupt: invoke('agent:interrupt'),
   resetConversation: invoke('agent:reset'),
   updateAgent: invoke('agent:update'),

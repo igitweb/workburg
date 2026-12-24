@@ -6,14 +6,14 @@ import { randomUUID } from 'node:crypto';
 import { createSdkMcpServer, getSessionMessages, tool } from '@anthropic-ai/claude-agent-sdk';
 
 import { z } from 'zod';
-import { createAgentSession } from './agentSession.js';
+import { createAgentSession, listModels } from './agentSession.js';
 import { createAcpSession, readTranscript } from './acpSession.js';
 import { startMcpBridge } from './mcpBridge.js';
 import { PROVIDERS, providerOf, resolveLaunch } from './providers.js';
 import { packagedClaudePath } from './claudeCli.js';
 import { addFromAgent, describeBoard, loadBoard, saveBoard } from './boards.js';
 import { absolutePath } from './files.js';
-import { dataDir, findAgent, findTarget, saveCity } from './store.js';
+import { allAgents, dataDir, findAgent, findTarget, saveCity } from './store.js';
 import { t } from './i18n.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,6 +34,8 @@ export function roomKeyOf(found) {
   if (found.role === 'director') return found.building.id;
   return found.office.id;
 }
+
+const sessionClaudePath = () => process.env.OFFICE_CLAUDE_PATH ?? packagedClaudePath() ?? undefined;
 
 export class AgentManager {
   constructor({ getCity, send, folderForKey }) {
@@ -277,9 +279,10 @@ export class AgentManager {
     const session = createAgentSession({
       cwd: found.cwd,
       permissionMode,
+      model: this.modelFor(found.agent),
       resumeSessionId: city.sessions[agentId],
       appendSystemPrompt: this.systemPromptFor(found),
-      claudePath: process.env.OFFICE_CLAUDE_PATH ?? packagedClaudePath() ?? undefined,
+      claudePath: sessionClaudePath(),
       mcpServers: { office: this.officeServer(agentId, found) },
       allowedTools: leads ? [TEAM_TOOL, ...ROOM_TOOLS] : ROOM_TOOLS,
       onPermissionRequest,
@@ -421,6 +424,41 @@ export class AgentManager {
     // Other agents have their own modes: the session starts in the agent's default one.
     if (found && providerOf(found.agent) !== 'claude') return this.ensureSession(agentId).setPermissionMode(mode);
     return this.ensureSession(agentId, mode).setPermissionMode(mode);
+  }
+
+  // ---------- Models (Claude agents) ----------
+  // The agent's own choice, else the city's, else undefined: whatever Claude Code uses.
+  modelFor(agent) {
+    return agent.model || this.getCity().settings?.defaultModel || undefined;
+  }
+
+  models() {
+    // Kept for the whole run; a failure (no session yet, offline) is not remembered.
+    this.modelList ??= listModels({ claudePath: sessionClaudePath() }).catch((error) => {
+      this.modelList = null;
+      throw error;
+    });
+    return this.modelList;
+  }
+
+  // With `all`, the model becomes the city's and every agent follows it. An empty
+  // model goes back a step: the agent to the city's, the city to Claude Code's own.
+  async setModel(agentId, model, all = false) {
+    const city = this.getCity();
+    const found = findAgent(city, agentId);
+    if (!found) throw new Error('Unknown agent');
+    const next = model ? String(model) : undefined;
+    const affected = (all ? allAgents(city) : [{ id: agentId, agent: found.agent }]).filter(({ agent }) => providerOf(agent) === 'claude');
+    const effective = next ?? (all ? undefined : city.settings?.defaultModel);
+    // Running conversations first: if Claude Code refuses the model, nothing is saved.
+    for (const { id } of affected) await this.sessions.get(id)?.setModel(effective);
+    if (all) {
+      city.settings = { ...city.settings, defaultModel: next };
+      for (const { agent } of affected) delete agent.model;
+    } else {
+      found.agent.model = next;
+    }
+    saveCity(city);
   }
 
   async interrupt(agentId) {

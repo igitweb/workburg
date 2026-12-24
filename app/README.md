@@ -139,6 +139,9 @@ La interfaz habla español e inglés (2026-12-17). Usa el idioma del sistema; se
 - `src/renderer/i18n.js` (`t`, `languageSelect`) y `src/main/i18n.js` (`t`, `currentLanguage`, `setLanguage`). El preload lee el idioma de forma síncrona antes de que la página arme sus textos; cambiarlo recarga la ventana. En main, `t()` se llama donde nace el texto, nunca al nivel superior del módulo.
 - No se traducen los textos para el modelo (prompts, herramientas MCP, encargos de junta) ni los valores guardados que sirven de identificador. Las autopruebas corren en español salvo que se ponga `OFFICE_LANG`; `product` cambia a inglés y regresa.
 
+## Modelo de Claude
+El chat de cada agente de Claude trae un selector de modelo (2026-12-23). La lista la da Claude Code según la cuenta (`supportedModels()`), sin mandar mensajes ni gastar uso. El cambio aplica en la conversación abierta y se guarda en el agente (`agent.model`). «Usar en todos» lo guarda en `settings.defaultModel` y borra la elección de cada agente. Sin elegir nada, manda la configuración de Claude Code. `OFFICE_SELFTEST=model` lo prueba con un agente real (gasta un poco de uso).
+
 ## Arquitectura
 ```
 src/main/        proceso principal (Node)

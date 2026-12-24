@@ -160,6 +160,11 @@ const handlers = {
   },
   'agent:send': (_e, { agentId, text }) => agents.sendMessage(agentId, text),
   'agent:mode': (_e, { agentId, mode }) => agents.setPermissionMode(agentId, mode),
+  'models:list': () => agents.models(),
+  'agent:model': async (_e, { agentId, model, all }) => {
+    await agents.setModel(agentId, model, all);
+    return snapshot();
+  },
   'agent:interrupt': (_e, { agentId }) => agents.interrupt(agentId),
   'agent:history': (_e, { agentId }) => agents.history(agentId),
   'agent:reset': (_e, { agentId }) => agents.resetConversation(agentId),

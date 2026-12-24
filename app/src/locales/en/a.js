@@ -133,4 +133,15 @@ export default {
   'Muros': 'Walls',
   '↺ Como venía': '↺ As it came',
   'Listo': 'Done',
+
+  // src/renderer/ui/chat.js (model picker)
+  'Modelo de Claude': 'Claude model',
+  'Modelo: el de la ciudad ({model})': "Model: the city's ({model})",
+  'Modelo: el de Claude Code': "Model: Claude Code's own",
+  'Modelo: {model}': 'Model: {model}',
+  'Todos los agentes de Claude: {model}': 'All Claude agents: {model}',
+  'No se pudo cambiar el modelo: {error}': "Couldn't change the model: {error}",
+  'No se pudo leer la lista de modelos: {error}': "Couldn't read the list of models: {error}",
+  'Usar este modelo en todos los agentes de Claude': 'Use this model for every Claude agent',
+  'Usar en todos': 'Use for all',
 };
