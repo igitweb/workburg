@@ -12,6 +12,7 @@ All notable changes to Office by igitweb. The format follows [Keep a Changelog](
 
 ### Added
 - **Updates from the app:** Workburg tells you when there is a new version. On Windows and Linux one click downloads and installs it; on macOS it opens the download page until the app is signed.
+- **Settings (⚙️):** keep the computer awake (off, only while agents work, or always) and turn on Claude's Remote Control for every Claude agent, to follow them from claude.ai or your phone. Remote Control needs a Claude account, so it is hidden with an API key.
 - **Model picker:** choose the Claude model in each agent's chat, or use one for every agent.
 - **English interface.** Workburg follows the system language (Spanish or English) and can be switched from the top bar. Translations live in `app/src/locales/`.
 - **Other AI providers:** each agent can work with Claude, ChatGPT (Codex agent) or Gemini (Gemini CLI), using the user's own subscription, over the Agent Client Protocol (ACP). Not yet tested with real accounts.
@@ -41,6 +42,6 @@ First beta with installers.
 - City builder, four skins, meetings with messengers and multi-floor buildings.
 - Permission, question and plan cards with the same rules as Claude Code.
 
-[Unreleased]: https://github.com/kaayro/office/compare/v0.6.2...HEAD
-[0.6.2]: https://github.com/kaayro/office/compare/v0.6.0...v0.6.2
-[0.6.0]: https://github.com/kaayro/office/releases/tag/v0.6.0
+[Unreleased]: https://github.com/igitweb/workburg/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/igitweb/workburg/compare/v0.6.0...v0.6.2
+[0.6.0]: https://github.com/igitweb/workburg/releases/tag/v0.6.0

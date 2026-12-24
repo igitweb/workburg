@@ -345,3 +345,6 @@ select { width: auto; }
 .update-notes { max-height: 240px; overflow: auto; white-space: pre-wrap; margin: 0; padding: 10px; background: rgba(0, 0, 0, 0.25); font: inherit; font-size: 12px; }
 .update-progress { width: 100%; height: 18px; accent-color: var(--accent, #e9a23b); }
 .update-error { color: #ff9a8b; }
+
+/* Settings */
+.remote-list { list-style: none; margin: 0; padding: 0; max-height: 160px; overflow: auto; font-size: 12px; display: grid; gap: 4px; }

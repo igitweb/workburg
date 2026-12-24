@@ -4,7 +4,7 @@
 
 Workburg es una app de escritorio, gratis y de código abierto, para usar [Claude Code](https://code.claude.com) sin pelearte con la terminal. Cada carpeta de tu computadora se vuelve una oficina con su propio agente; las empresas son edificios con director y sala de juntas, y el asistente general despacha desde la alcaldía.
 
-[English version](README.md) · [Descargas](https://github.com/kaayro/office/releases) · [Sugerencias y errores](https://github.com/kaayro/office/issues) · [Cómo contribuir](CONTRIBUTING.es.md)
+[English version](README.md) · [Descargas](https://github.com/igitweb/workburg/releases) · [Sugerencias y errores](https://github.com/igitweb/workburg/issues) · [Cómo contribuir](CONTRIBUTING.es.md)
 
 ![La ciudad de Workburg](docs/img/ciudad.png)
 
@@ -25,6 +25,7 @@ Workburg es una app de escritorio, gratis y de código abierto, para usar [Claud
   | Junta general | El asistente reparte trabajo entre edificios |
   | Post-its | Las tareas de cada agente |
 
+- **Síguelos desde el celular.** En ⚙️ puedes activar Remote Control para todos los agentes de Claude (pide una cuenta de Claude, no una clave de API) y evitar que la computadora se duerma: nunca, solo mientras trabajan los agentes o siempre.
 - **Los mismos permisos que la terminal.** Workburg no inventa reglas: usa tus `settings.json`, hooks, modos de permiso y `CLAUDE.md` tal cual. Cuando un agente quiere escribir un archivo o correr un comando, te aparece una tarjeta para **Permitir** o **Negar**.
 - **Pizarra.** Un lienzo infinito con notas, flechas, marcos, bocetos, imágenes y links. El agente la lee, te repite lo que entendió y espera tu visto bueno antes de trabajar.
 - **Pantalla.** Navegador, visor de PDF, video, imágenes y presentaciones en Markdown, más la terminal del agente en solo lectura.
@@ -41,7 +42,7 @@ Workburg es una app de escritorio, gratis y de código abierto, para usar [Claud
 
 ## Instalar
 
-Descarga el instalador de tu sistema en [Releases](https://github.com/kaayro/office/releases):
+Descarga el instalador de tu sistema en [Releases](https://github.com/igitweb/workburg/releases):
 
 | Sistema | Archivo | Nota |
 |---|---|---|
@@ -66,8 +67,8 @@ Descarga el instalador de tu sistema en [Releases](https://github.com/kaayro/off
 ## Correrlo desde el código
 
 ```bash
-git clone https://github.com/kaayro/office.git
-cd office/app
+git clone https://github.com/igitweb/workburg.git
+cd workburg/app
 npm install
 npm start
 ```
@@ -83,7 +84,7 @@ Necesitas Node.js 22 o más reciente. La guía de desarrollo, la arquitectura y 
 - Notas de voz en la pizarra, terminal interactiva y simuladores en la pantalla.
 - Juntas sin tener que aprobar cada encargo.
 
-¿Quieres ayudar con alguno? Busca los issues con la etiqueta [`good first issue`](https://github.com/kaayro/office/labels/good%20first%20issue) o [`help wanted`](https://github.com/kaayro/office/labels/help%20wanted), o propón tu idea en [Discussions](https://github.com/kaayro/office/discussions).
+¿Quieres ayudar con alguno? Busca los issues con la etiqueta [`good first issue`](https://github.com/igitweb/workburg/labels/good%20first%20issue) o [`help wanted`](https://github.com/igitweb/workburg/labels/help%20wanted), o propón tu idea en [Discussions](https://github.com/igitweb/workburg/discussions).
 
 ## Comunidad
 
@@ -98,4 +99,4 @@ Necesitas Node.js 22 o más reciente. La guía de desarrollo, la arquitectura y 
 - El arte pixel (personajes, edificios, muebles, decoración e ícono) es [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
 - Los instaladores incluyen el ejecutable de **Claude Code**, que es de Anthropic y **no** es software libre; se rige por los [términos de Anthropic](https://code.claude.com/docs/en/legal-and-compliance). Detalles en [NOTICE](NOTICE).
 
-Workburg by igitweb es un proyecto independiente de [IGITWEB](https://github.com/kaayro). No es un producto oficial de Anthropic, OpenAI ni Google. Claude y Claude Code son marcas de Anthropic.
+Workburg by igitweb es un proyecto independiente de [IGITWEB](https://github.com/igitweb). No es un producto oficial de Anthropic, OpenAI ni Google. Claude y Claude Code son marcas de Anthropic.

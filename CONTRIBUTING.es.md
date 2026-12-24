@@ -8,9 +8,9 @@ Al participar aceptas el [código de conducta](CODE_OF_CONDUCT.md).
 
 ## Formas de ayudar
 
-- **Reportar un error o proponer una idea:** abre un [issue](https://github.com/kaayro/office/issues/new/choose) o usa el botón 💡 de la app.
-- **Preguntar o mostrar tu ciudad:** usa [Discussions](https://github.com/kaayro/office/discussions).
-- **Código:** busca issues con [`good first issue`](https://github.com/kaayro/office/labels/good%20first%20issue) o [`help wanted`](https://github.com/kaayro/office/labels/help%20wanted). Si quieres trabajar algo grande, coméntalo antes en un issue para ponernos de acuerdo.
+- **Reportar un error o proponer una idea:** abre un [issue](https://github.com/igitweb/workburg/issues/new/choose) o usa el botón 💡 de la app.
+- **Preguntar o mostrar tu ciudad:** usa [Discussions](https://github.com/igitweb/workburg/discussions).
+- **Código:** busca issues con [`good first issue`](https://github.com/igitweb/workburg/labels/good%20first%20issue) o [`help wanted`](https://github.com/igitweb/workburg/labels/help%20wanted). Si quieres trabajar algo grande, coméntalo antes en un issue para ponernos de acuerdo.
 - **Arte:** paquetes de sprites para la ciudad (ver «Paquetes de sprites» abajo).
 - **Traducciones:** la interfaz está en español e inglés. Ver «Traducciones» abajo.
 - **Probar en Windows y Linux:** es donde menos se ha probado. Cuéntanos qué tal funciona en tu máquina.
@@ -18,8 +18,8 @@ Al participar aceptas el [código de conducta](CODE_OF_CONDUCT.md).
 ## Preparar el proyecto
 
 ```bash
-git clone https://github.com/kaayro/office.git
-cd office/app
+git clone https://github.com/igitweb/workburg.git
+cd workburg/app
 npm install
 npm start          # compila la interfaz y abre Workburg
 ```

@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { createAgentSession, listModels } from './agentSession.js';
 import { createAcpSession, readTranscript } from './acpSession.js';
 import { startMcpBridge } from './mcpBridge.js';
+import { isFolderTrusted } from './trust.js';
 import { PROVIDERS, providerOf, resolveLaunch } from './providers.js';
 import { packagedClaudePath } from './claudeCli.js';
 import { addFromAgent, describeBoard, loadBoard, saveBoard } from './boards.js';
@@ -38,10 +39,15 @@ export function roomKeyOf(found) {
 const sessionClaudePath = () => process.env.OFFICE_CLAUDE_PATH ?? packagedClaudePath() ?? undefined;
 
 export class AgentManager {
-  constructor({ getCity, send, folderForKey }) {
+  constructor({ getCity, send, folderForKey, onWorkingChange = () => {}, onRemoteChange = () => {} }) {
     this.getCity = getCity;
     this.send = send;
     this.folderForKey = folderForKey;
+    this.onWorkingChange = onWorkingChange;
+    this.onRemoteChange = onRemoteChange;
+    this.working = new Set(); // agents in the middle of a turn
+    this.remoteEnabled = false;
+    this.remote = new Map(); // agentId -> { state, url, error }
     this.sessions = new Map();
     this.pendingPermissions = new Map();
     this.pendingTaskCreates = new Map();
@@ -243,20 +249,31 @@ export class AgentManager {
     const found = findAgent(city, agentId);
     if (!found) throw new Error(`Unknown agent ${agentId}`);
     const leads = found.role !== 'office';
-    const onPermissionRequest = (request) =>
+    let session = null;
+    const onPermissionRequest = ({ signal, ...request }) =>
       new Promise((resolve) => {
         const id = randomUUID();
         this.pendingPermissions.set(id, { agentId, resolve });
+        // Answered from another device, or the turn stopped: this card is over.
+        signal?.addEventListener('abort', () => {
+          if (!this.pendingPermissions.delete(id)) return;
+          resolve({ behavior: 'deny', message: 'No longer needed.' });
+          this.send('permission-cancelled', { id, agentId });
+        }, { once: true });
         this.send('permission-request', { id, agentId, ...request, display: request.display ?? this.describeOfficeTool(request) });
       });
-    const onMessage = (message) => this.handleMessage(agentId, found.taskKey, message);
+    const onMessage = (message) => {
+      // A closed conversation says goodbye late: it must not take down the new one.
+      if (this.sessions.has(agentId) && this.sessions.get(agentId) !== session) return;
+      this.handleMessage(agentId, found.taskKey, message);
+    };
 
     const providerId = providerOf(found.agent);
     if (providerId !== 'claude') {
       const provider = PROVIDERS[providerId];
       // Same as allowedTools below: Workburg's own room tools never need a card.
       const free = (leads ? [TEAM_TOOL, ...ROOM_TOOLS] : ROOM_TOOLS).map(shortName);
-      const session = createAcpSession({
+      session = this.trackWorking(agentId, createAcpSession({
         provider,
         cwd: found.cwd,
         resumeSessionId: city.sessions[agentId],
@@ -271,12 +288,12 @@ export class AgentManager {
         },
         onPermissionRequest,
         onMessage,
-      });
+      }));
       this.sessions.set(agentId, session);
       return session;
     }
 
-    const session = createAgentSession({
+    session = this.trackWorking(agentId, createAgentSession({
       cwd: found.cwd,
       permissionMode,
       model: this.modelFor(found.agent),
@@ -287,9 +304,80 @@ export class AgentManager {
       allowedTools: leads ? [TEAM_TOOL, ...ROOM_TOOLS] : ROOM_TOOLS,
       onPermissionRequest,
       onMessage,
-    });
+    }));
     this.sessions.set(agentId, session);
+    if (this.remoteEnabled) this.connectRemote(agentId);
     return session;
+  }
+
+  // ---------- Who is working (to keep the computer awake) ----------
+  trackWorking(agentId, session) {
+    const send = session.send;
+    session.send = (text) => {
+      this.setWorking(agentId, true);
+      return send(text);
+    };
+    return session;
+  }
+
+  setWorking(agentId, isWorking) {
+    const before = this.working.size;
+    if (isWorking) this.working.add(agentId);
+    else this.working.delete(agentId);
+    if (Boolean(before) !== Boolean(this.working.size)) this.onWorkingChange(this.working.size > 0);
+  }
+
+  // ---------- Remote Control (Claude agents) ----------
+  // Every Claude agent gets its conversation opened, one by one, so all of them
+  // can be reached from claude.ai. Folders the user has not trusted are skipped.
+  async setRemoteControl(enabled) {
+    this.remoteEnabled = enabled;
+    if (!enabled) {
+      const connected = [...this.remote.keys()];
+      this.remote.clear();
+      this.onRemoteChange();
+      for (const agentId of connected) await this.sessions.get(agentId)?.setRemoteControl?.(false).catch(() => {});
+      return;
+    }
+    for (const { id, agent } of allAgents(this.getCity())) {
+      if (!this.remoteEnabled) return;
+      if (providerOf(agent) !== 'claude') continue;
+      if (!isFolderTrusted(findAgent(this.getCity(), id).cwd)) this.setRemote(id, { state: 'untrusted' });
+      else if (this.sessions.has(id)) await this.connectRemote(id);
+      else {
+        this.ensureSession(id);
+        await this.connectRemote(id);
+      }
+    }
+  }
+
+  setRemote(agentId, status) {
+    if (status) this.remote.set(agentId, status);
+    else this.remote.delete(agentId);
+    this.onRemoteChange();
+  }
+
+  async connectRemote(agentId) {
+    if (['connecting', 'connected'].includes(this.remote.get(agentId)?.state)) return this.remoteAttempts?.get(agentId);
+    const session = this.sessions.get(agentId);
+    const { agent, office, building } = findAgent(this.getCity(), agentId);
+    const place = office?.name ?? building?.name;
+    this.setRemote(agentId, { state: 'connecting' });
+    const attempt = session
+      .setRemoteControl(true, place ? `${agent.name} · ${place}` : agent.name)
+      .then((url) => ({ state: 'connected', url }), (error) => ({ state: 'error', error: String(error?.message ?? error) }))
+      .then((status) => {
+        if (this.sessions.get(agentId) !== session) return;
+        // Turned off while it was connecting: undo it.
+        if (!this.remoteEnabled) return session.setRemoteControl(false).catch(() => {});
+        this.setRemote(agentId, status);
+      });
+    (this.remoteAttempts ??= new Map()).set(agentId, attempt);
+    return attempt;
+  }
+
+  remoteStatus() {
+    return [...this.remote].map(([agentId, status]) => ({ agentId, ...status }));
   }
 
   // Human wording for Workburg's own tools on permission cards.
@@ -308,8 +396,11 @@ export class AgentManager {
       city.sessions[agentId] = message.session_id;
       saveCity(city);
     }
+    if (message.type === 'office_remote_user') this.setWorking(agentId, true);
+    if (['result', 'office_error', 'office_auth_required', 'office_session_closed'].includes(message.type)) this.setWorking(agentId, false);
     if (message.type === 'office_session_closed') {
       this.sessions.delete(agentId);
+      if (this.remote.has(agentId)) this.setRemote(agentId, null);
       this.denyPendingFor(agentId, 'Session closed.');
     }
     if (taskKey) this.trackTasks(taskKey, message);
@@ -468,12 +559,16 @@ export class AgentManager {
   resetConversation(agentId) {
     this.sessions.get(agentId)?.close();
     this.sessions.delete(agentId);
+    this.setWorking(agentId, false);
+    if (this.remote.has(agentId)) this.setRemote(agentId, null);
     this.openAssignments.delete(agentId);
     this.denyPendingFor(agentId, 'Conversation reset.');
     const city = this.getCity();
     delete city.sessions[agentId];
     saveCity(city);
     fs.rmSync(transcriptFile(agentId), { force: true });
+    // Keep it reachable from claude.ai, now with the new conversation.
+    if (this.remoteEnabled) setTimeout(() => this.setRemoteControl(this.remoteEnabled), 0);
   }
 
   closeAll() {

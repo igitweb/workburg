@@ -4,7 +4,7 @@
 
 Workburg is a free, open-source desktop app that lets you use [Claude Code](https://code.claude.com) without fighting the terminal. Every folder on your computer becomes an office with its own agent; companies are buildings with a director and a meeting room, and the general assistant works from the town hall.
 
-[Versión en español](README.es.md) · [Downloads](https://github.com/kaayro/office/releases) · [Ideas and bugs](https://github.com/kaayro/office/issues) · [Contributing](CONTRIBUTING.md)
+[Versión en español](README.es.md) · [Downloads](https://github.com/igitweb/workburg/releases) · [Ideas and bugs](https://github.com/igitweb/workburg/issues) · [Contributing](CONTRIBUTING.md)
 
 ![The Workburg city](docs/img/en/city.png)
 
@@ -25,6 +25,7 @@ Workburg is a free, open-source desktop app that lets you use [Claude Code](http
   | General meeting | The assistant hands out work across buildings |
   | Post-its | Each agent's tasks |
 
+- **Keep an eye on them from your phone.** In ⚙️ you can turn on Remote Control for every Claude agent (it needs a Claude account, not an API key) and keep the computer from sleeping: never, only while agents work, or always.
 - **The same permissions as the terminal.** Workburg does not invent rules: it uses your `settings.json`, hooks, permission modes and `CLAUDE.md` as they are. When an agent wants to write a file or run a command, a card asks you to **Allow** or **Deny**.
 - **Whiteboard.** An infinite canvas with notes, arrows, frames, sketches, images and links. The agent reads it, tells you what it understood and waits for your go-ahead.
 - **Screen.** A browser, a viewer for PDFs, video, images and Markdown slides, and a read-only view of the agent's terminal.
@@ -41,7 +42,7 @@ Workburg is a free, open-source desktop app that lets you use [Claude Code](http
 
 ## Install
 
-Grab the installer for your system from [Releases](https://github.com/kaayro/office/releases):
+Grab the installer for your system from [Releases](https://github.com/igitweb/workburg/releases):
 
 | System | File | Note |
 |---|---|---|
@@ -66,8 +67,8 @@ Grab the installer for your system from [Releases](https://github.com/kaayro/off
 ## Run from source
 
 ```bash
-git clone https://github.com/kaayro/office.git
-cd office/app
+git clone https://github.com/igitweb/workburg.git
+cd workburg/app
 npm install
 npm start
 ```
@@ -83,7 +84,7 @@ You need Node.js 22 or newer. The developer guide, architecture and self-tests a
 - Voice notes on the whiteboard, an interactive terminal and simulators on the screen.
 - Meetings without approving every assignment.
 
-Want to help with one? Look for [`good first issue`](https://github.com/kaayro/office/labels/good%20first%20issue) or [`help wanted`](https://github.com/kaayro/office/labels/help%20wanted), or pitch your idea in [Discussions](https://github.com/kaayro/office/discussions).
+Want to help with one? Look for [`good first issue`](https://github.com/igitweb/workburg/labels/good%20first%20issue) or [`help wanted`](https://github.com/igitweb/workburg/labels/help%20wanted), or pitch your idea in [Discussions](https://github.com/igitweb/workburg/discussions).
 
 ## Community
 
@@ -98,4 +99,4 @@ Want to help with one? Look for [`good first issue`](https://github.com/kaayro/o
 - The pixel art (characters, buildings, furniture, decorations and icon) is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - The installers include the **Claude Code** executable, which belongs to Anthropic and is **not** open source; it is governed by [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance). See [NOTICE](NOTICE).
 
-Workburg by igitweb is an independent project by [IGITWEB](https://github.com/kaayro). It is not an official product of Anthropic, OpenAI or Google. Claude and Claude Code are trademarks of Anthropic.
+Workburg by igitweb is an independent project by [IGITWEB](https://github.com/igitweb). It is not an official product of Anthropic, OpenAI or Google. Claude and Claude Code are trademarks of Anthropic.

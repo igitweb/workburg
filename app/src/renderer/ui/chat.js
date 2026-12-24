@@ -153,6 +153,11 @@ export class ChatStore {
         this.push(agentId, { kind: 'note', text: message.text });
         if (message.busy) this.setBusy(agentId, true);
         break;
+      case 'office_remote_user':
+        // Written from claude.ai or the phone (Remote Control).
+        this.push(agentId, { kind: 'user', text: `📱 ${message.text}` });
+        this.setBusy(agentId, true);
+        break;
       case 'office_modes':
         // A non-Claude agent told us its own modes.
         chat.modes = message.modes;
@@ -184,6 +189,18 @@ export class ChatStore {
     const chat = this.get(request.agentId);
     chat.pending.set(request.id, request);
     this.push(request.agentId, { kind: 'card', request });
+    this.onStatusChange();
+  }
+
+  // Answered from another device, or the turn stopped before anyone answered.
+  cancelPermission(agentId, id) {
+    const chat = this.get(agentId);
+    const request = chat.pending.get(id);
+    if (!request) return;
+    chat.pending.delete(id);
+    request.closed = true;
+    request.closeCard?.();
+    this.push(agentId, { kind: 'system', text: t('Esa tarjeta ya no espera respuesta: se contestó desde otro dispositivo o el turno se detuvo.') });
     this.onStatusChange();
   }
 
@@ -362,9 +379,11 @@ function modelPicker(store, agent, { trusted, defaultModel, onModelChange }) {
 }
 
 function renderCard(store, agent, request) {
-  if (request.toolName === 'AskUserQuestion') return questionCard(store, agent, request);
-  if (request.toolName === 'ExitPlanMode') return planCard(store, agent, request);
-  return permissionCard(store, agent, request);
+  const cards = { AskUserQuestion: questionCard, ExitPlanMode: planCard };
+  const card = (cards[request.toolName] ?? permissionCard)(store, agent, request);
+  request.closeCard = () => resolvedCard(card);
+  if (request.closed) request.closeCard();
+  return card;
 }
 
 function resolvedCard(card) {

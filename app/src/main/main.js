@@ -9,6 +9,8 @@ import { AgentManager } from './agents.js';
 import { addAsset, assetPath, loadBoard, saveBoard } from './boards.js';
 import { listPacks, packFile, writePack } from './packs.js';
 import { PRODUCT, feedbackUrl, systemInfo } from './product.js';
+import { applyKeepAwake, keepAwakeMode, setAgentsWorking, setKeepAwakeMode } from './keepAwake.js';
+import { readPreferences, savePreferences } from './preferences.js';
 import { checkForUpdates, downloadUpdate, installUpdate, startUpdateChecks, updateStatus } from './updates.js';
 import { authStatus, cancelLogin, sendLoginCode, startLogin } from './claudeCli.js';
 import { cancelProviderLogin, providerSignedIn, startProviderLogin } from './acpSession.js';
@@ -36,7 +38,7 @@ let city = loadCity();
 // office-asset://folder/<key>/<path> serves files of that room's folder (screen viewer, board images).
 protocol.registerSchemesAsPrivileged([{ scheme: 'office-asset', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
-const send = (channel, payload) => mainWindow?.webContents.send(channel, payload);
+const send = (channel, payload) => mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.send(channel, payload);
 
 // The folder behind a room key: an office, a building (its meeting room) or the town hall (home).
 function folderForKey(key) {
@@ -49,7 +51,25 @@ function folderForKey(key) {
   throw new Error('Unknown room');
 }
 
-const agents = new AgentManager({ getCity: () => city, send, folderForKey });
+const agents = new AgentManager({
+  getCity: () => city,
+  send,
+  folderForKey,
+  onWorkingChange: setAgentsWorking,
+  onRemoteChange: () => localSettings().then((settings) => send('preferences-changed', settings)),
+});
+
+// Remote Control needs a Claude account: Anthropic does not offer it with API keys.
+let remoteAvailable = null;
+async function canUseRemote({ refresh = false } = {}) {
+  if (remoteAvailable === null || refresh) remoteAvailable = (await authStatus()).claudeAccount === true;
+  return remoteAvailable;
+}
+
+// Settings of this computer (⚙️): they live in preferences.json, not in the city.
+async function localSettings(options) {
+  return { keepAwake: keepAwakeMode(), remoteAvailable: await canUseRemote(options), remoteControl: readPreferences().remoteControl === true, remoteAgents: agents.remoteStatus() };
+}
 
 function snapshot() {
   return { city, freePlots: freePlots(city), customTheme: readCustomTheme(), dataDir, homeDir: os.homedir(), platform: process.platform, providers: listProviders() };
@@ -161,6 +181,17 @@ const handlers = {
   },
   'agent:send': (_e, { agentId, text }) => agents.sendMessage(agentId, text),
   'agent:mode': (_e, { agentId, mode }) => agents.setPermissionMode(agentId, mode),
+  'preferences:get': () => localSettings({ refresh: true }),
+  'preferences:set': async (_e, { keepAwake, remoteControl }) => {
+    if (keepAwake !== undefined) setKeepAwakeMode(keepAwake);
+    if (remoteControl !== undefined) {
+      if (remoteControl && !(await canUseRemote({ refresh: true }))) throw new Error(t('Remote Control necesita una cuenta de Claude; con una clave de API no funciona.'));
+      savePreferences({ remoteControl: Boolean(remoteControl) });
+      // Connecting every agent takes a while: the window follows it with preferences-changed.
+      agents.setRemoteControl(Boolean(remoteControl));
+    }
+    return localSettings();
+  },
   'update:status': () => updateStatus(),
   'update:check': () => checkForUpdates(),
   'update:download': () => downloadUpdate(),
@@ -271,6 +302,10 @@ app.whenReady().then(() => {
     },
   });
   mainWindow.loadFile(path.join(here, '..', '..', 'dist', 'index.html'));
+  applyKeepAwake();
+  mainWindow.webContents.once('did-finish-load', async () => {
+    if (readPreferences().remoteControl === true && (await canUseRemote())) agents.setRemoteControl(true);
+  });
   startUpdateChecks((status) => mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.send('update:status-changed', status));
   if (process.env.OFFICE_SELFTEST) {
     mainWindow.webContents.once('did-finish-load', async () => {

@@ -35,7 +35,7 @@ export function authStatus() {
     execFile(bin, ['auth', 'status', '--json'], { env: cleanEnvironment(), timeout: 20000 }, (error, stdout) => {
       try {
         const data = JSON.parse(stdout);
-        resolve({ loggedIn: Boolean(data.loggedIn), method: data.authMethod, plan: data.subscriptionType ?? null, email: data.email ?? null });
+        resolve({ loggedIn: Boolean(data.loggedIn), claudeAccount: data.authMethod === 'claude.ai' && Boolean(data.subscriptionType), method: data.authMethod, plan: data.subscriptionType ?? null, email: data.email ?? null });
       } catch {
         resolve({ loggedIn: false, error: error?.message ?? t('No se pudo revisar la sesión.') });
       }

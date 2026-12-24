@@ -19,6 +19,7 @@ import { agentEditor, buildingEditor, buildingForm, meetingForm, officeForm, run
 import { closeScreen, currentScreen, openScreen, showOnScreen, trackTerminal } from './ui/screen.js';
 import { boardChanged, boardIsOpen, closeWhiteboard, currentWhiteboard, openWhiteboard } from './ui/whiteboard.js';
 import { languageSelect, t } from './i18n.js';
+import { openSettings } from './ui/settings.js';
 import { UpdatesUi } from './ui/updates.js';
 
 const state = {
@@ -340,6 +341,7 @@ function renderHud() {
       view.type === 'city' && !builder.active ? h('button', { class: 'pixel-btn small', 'data-test': 'build-button', onclick: () => enterBuildMode('building') }, `+ ${t('Edificio')}`) : null,
       assistant ? h('button', { class: 'pixel-btn small', 'data-test': 'talk-mayor', onclick: () => openChat('mayor') }, `💬 ${assistant.name}`) : null,
       h('button', { class: 'pixel-btn small icon-btn', title: t('Proveedores de IA: Claude, ChatGPT y Gemini'), 'data-test': 'providers-button', onclick: () => showProviders() }, '🧠'),
+      h('button', { class: 'pixel-btn small icon-btn', title: t('Ajustes: que no se duerma la computadora y Remote Control'), 'data-test': 'settings-button', onclick: () => openSettings({ agentName: (id) => agentContext(id)?.agent.name ?? id }) }, '⚙️'),
       h('button', { class: 'pixel-btn small icon-btn', title: t('Mandar una sugerencia'), 'data-test': 'feedback', onclick: openFeedback }, '💡'),
     ),
   );
@@ -611,6 +613,7 @@ window.office.onPermissionRequest((request) => {
     toast(t('{name} te pide permiso. Abre su chat para responder.', { name: context?.agent.name ?? t('Un agente') }), 'warn');
   }
 });
+window.office.onPermissionCancelled(({ agentId, id }) => chats.cancelPermission(agentId, id));
 window.office.onTasksChanged(({ officeId, tasks }) => {
   city().tasks[officeId] = tasks;
   const board = state.panel?.type === 'board' ? state.panel : null;

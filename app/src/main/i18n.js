@@ -2,25 +2,13 @@
 // from ~/.office/preferences.json (or OFFICE_LANG, or the system locale);
 // changing it saves the preference and reloads the window. Call t() where a
 // string is produced, never at module top level, so it uses the current language.
-import fs from 'node:fs';
-import path from 'node:path';
 import { app } from 'electron';
 import { isLanguage, matchLanguage, translate } from '../locales/index.js';
-import { dataDir } from './paths.js';
-
-const prefsFile = path.join(dataDir, 'preferences.json');
-
-function readPrefs() {
-  try {
-    return JSON.parse(fs.readFileSync(prefsFile, 'utf8'));
-  } catch {
-    return {};
-  }
-}
+import { readPreferences, savePreferences } from './preferences.js';
 
 function initialLanguage() {
   if (isLanguage(process.env.OFFICE_LANG)) return process.env.OFFICE_LANG;
-  const saved = readPrefs().language;
+  const saved = readPreferences().language;
   if (isLanguage(saved)) return saved;
   // Self-tests check Spanish texts unless OFFICE_LANG says otherwise.
   if (process.env.OFFICE_SELFTEST) return 'es';
@@ -37,8 +25,7 @@ export function currentLanguage() {
 export function setLanguage(next) {
   if (!isLanguage(next)) throw new Error(`Unknown language: ${next}`);
   language = next;
-  fs.mkdirSync(dataDir, { recursive: true });
-  fs.writeFileSync(prefsFile, JSON.stringify({ ...readPrefs(), language: next }, null, 2));
+  savePreferences({ language: next });
   return language;
 }
 

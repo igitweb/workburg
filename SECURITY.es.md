@@ -10,14 +10,14 @@ Mientras Workburg esté en beta, solo la versión más reciente recibe arreglos 
 
 | Versión | Soporte |
 |---|---|
-| La última publicada en [Releases](https://github.com/kaayro/office/releases) | ✅ |
+| La última publicada en [Releases](https://github.com/igitweb/workburg/releases) | ✅ |
 | Anteriores | ❌ |
 
 ## Cómo reportar una vulnerabilidad
 
 **No abras un issue público.** Usa el reporte privado de GitHub:
 
-1. Entra a la pestaña [Security](https://github.com/kaayro/office/security) del repositorio.
+1. Entra a la pestaña [Security](https://github.com/igitweb/workburg/security) del repositorio.
 2. Da clic en **Report a vulnerability**.
 3. Describe el problema, cómo reproducirlo, qué versión y sistema usas, y qué impacto crees que tiene.
 

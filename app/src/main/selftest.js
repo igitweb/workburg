@@ -207,6 +207,76 @@ export async function runSelfTest({ window, getCity, agents }) {
     }
   }
 
+  // OFFICE_SELFTEST=settings: the three keep-awake options and, with a Claude
+  // account and OFFICE_SELFTEST_REMOTE=1, Remote Control for the city's agents
+  // (it opens and closes real conversations on that account). With an API key it
+  // checks that Remote Control is not offered.
+  if (process.env.OFFICE_SELFTEST === 'settings') {
+    try {
+      const { isKeepingAwake } = await import('./keepAwake.js');
+      await waitFor('window.__officeReady === true', 60000);
+      const result = {};
+      await click('[data-test=settings-button]');
+      await waitFor(`!!document.querySelector('[data-test=settings]')`);
+      const pick = async (mode) => {
+        await click(`[data-test=awake-${mode}]`);
+        await sleep(300);
+        return isKeepingAwake();
+      };
+      result.off = await pick('off');
+      result.always = await pick('always');
+      if (process.env.OFFICE_SELFTEST_HOLD) await sleep(Number(process.env.OFFICE_SELFTEST_HOLD));
+      result.workingIdle = await pick('working');
+      agents.setWorking('test', true);
+      result.workingBusy = isKeepingAwake();
+      agents.setWorking('test', false);
+      result.workingDone = isKeepingAwake();
+      result.offAgain = await pick('off');
+      const { remoteAvailable } = await js('window.office.getSettings()');
+      result.remoteAvailable = remoteAvailable;
+      result.remoteOffered = await js(`!!document.querySelector('[data-test=remote-control]')`);
+      await shot('s-1-settings');
+      if (JSON.stringify([result.off, result.always, result.workingIdle, result.workingBusy, result.workingDone, result.offAgain]) !== '[false,true,false,true,false,false]') throw new Error(`keep awake: ${JSON.stringify(result)}`);
+      if (result.remoteAvailable !== result.remoteOffered) throw new Error(`remote offered: ${JSON.stringify(result)}`);
+      if (process.env.OFFICE_SELFTEST_REMOTE) {
+        const states = () => js(`[...document.querySelectorAll('[data-test=remote-list] li')].map((li) => li.dataset.state)`);
+        await click('[data-test=remote-control]');
+        await waitFor(`(() => { const l = [...document.querySelectorAll('[data-test=remote-list] li')]; return l.length > 1 && l.every((li) => li.dataset.state !== 'connecting'); })()`, 50000);
+        await sleep(1000);
+        result.remote = await states();
+        await shot('s-2-remote');
+        await click('[data-test=remote-control]');
+        await sleep(1500);
+        result.remoteAfterOff = agents.remoteStatus().length;
+        if (!result.remote.includes('connected') || result.remoteAfterOff) throw new Error(`remote: ${JSON.stringify(result)}`);
+      }
+      // What arrives from another device: a message, and a card answered there.
+      await js(`document.querySelector('.modal-backdrop .form-actions .primary').click()`);
+      const agentId = getCity().buildings[0].offices[0].agent.id;
+      const chatStatus = () => js(`window.__officeTest.chats.status(${JSON.stringify(agentId)})`);
+      await js(`window.__officeTest.openChat(${JSON.stringify(agentId)}); true`);
+      await waitFor(`!!document.querySelector('[data-test=chat-log]')`);
+      agents.handleMessage(agentId, null, { type: 'office_remote_user', text: 'Hola desde el celular' });
+      agents.send('permission-request', { id: 'test-card', agentId, toolName: 'Bash', input: { command: 'ls' } });
+      await waitFor(`!!document.querySelector('[data-test=permission-card]')`);
+      result.waiting = await chatStatus();
+      agents.send('permission-cancelled', { id: 'test-card', agentId });
+      await waitFor(`!!document.querySelector('[data-test=permission-card].resolved')`);
+      result.afterCard = await chatStatus();
+      result.remoteText = await js(`[...document.querySelectorAll('.chat-entry.user')].some((e) => e.textContent.includes('Hola desde el celular'))`);
+      await shot('s-3-remote-chat');
+      agents.handleMessage(agentId, null, { type: 'result', subtype: 'success' });
+      await sleep(300);
+      result.finished = await chatStatus();
+      if (result.waiting !== 'permission' || result.afterCard !== 'working' || !result.remoteText || result.finished !== null) throw new Error(`from another device: ${JSON.stringify(result)}`);
+      console.log('SETTINGS OK', JSON.stringify(result));
+      return true;
+    } catch (error) {
+      console.log('SETTINGS TEST FAILED:', error.stack ?? error);
+      return false;
+    }
+  }
+
   // OFFICE_SELFTEST=model: picks a model for the mayor, asks a real agent for one
   // word to see which model answers, then gives another model to everyone.
   if (process.env.OFFICE_SELFTEST === 'model') {
@@ -703,6 +773,8 @@ export async function runSelfTest({ window, getCity, agents }) {
     await shot('01-welcome');
     await step('onboarding', async () => {
       await click('[data-test=onboarding-start]');
+      // Starting checks the Claude session first, which takes a moment.
+      await waitFor(`!!document.querySelector('[data-test=assistant-name]')`, 30000);
       await fill('[data-test=assistant-name]', 'Ada');
       await click('[data-test=onboarding-next]');
       await waitFor(`!!document.querySelector('[data-test=catalog-robin]')`);

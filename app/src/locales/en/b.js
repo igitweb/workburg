@@ -213,4 +213,22 @@ export default {
   "La descarga está lista. Hay agentes trabajando ({n}); puedes esperar a que terminen.": "The download is ready. Some agents are working ({n}); you can wait for them to finish.",
   "Instalando… Workburg se abre solo en un momento.": "Installing… Workburg will open by itself in a moment.",
   "No se pudo descargar: {error}": "Couldn't download: {error}",
+
+  // src/renderer/ui/settings.js
+  "⚙️ Ajustes": "⚙️ Settings",
+  "Ajustes: que no se duerma la computadora y Remote Control": "Settings: keep the computer awake and Remote Control",
+  "Que la computadora no se duerma": "Keep the computer awake",
+  "Desactivado": "Off",
+  "Solo mientras trabajan los agentes": "Only while agents are working",
+  "Siempre que Workburg esté abierto": "As long as Workburg is open",
+  "La pantalla se queda prendida, como al ver un video. Si cierras la tapa de una laptop, se duerme de todos modos.": "The screen stays on, like when you watch a video. If you close a laptop's lid, it still goes to sleep.",
+  "Remote Control": "Remote Control",
+  "Activarlo para todos los agentes de Claude": "Turn it on for every Claude agent",
+  "Sigue sus conversaciones desde claude.ai/code o la app de Claude en tu celular. Quien entre a tu cuenta de Claude podrá darles órdenes y aprobar permisos en esta computadora. Workburg debe seguir abierto, y cada agente conectado usa memoria.": "Follow their conversations from claude.ai/code or the Claude app on your phone. Anyone who gets into your Claude account will be able to give them orders and approve permissions on this computer. Workburg must stay open, and each connected agent uses memory.",
+  "conectando…": "connecting…",
+  "conectado": "connected",
+  "primero abre su chat y confía en su carpeta": "open their chat and trust their folder first",
+  "Abrir": "Open",
+  "Remote Control necesita una cuenta de Claude; con una clave de API no funciona.": "Remote Control needs a Claude account; it doesn't work with an API key.",
+  "Esa tarjeta ya no espera respuesta: se contestó desde otro dispositivo o el turno se detuvo.": "That card no longer needs an answer: it was answered from another device or the turn stopped.",
 };

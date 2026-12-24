@@ -8,9 +8,9 @@ By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Ways to help
 
-- **Report a bug or suggest an idea:** open an [issue](https://github.com/kaayro/office/issues/new/choose) or use the 💡 button in the app.
-- **Ask a question or show off your city:** use [Discussions](https://github.com/kaayro/office/discussions).
-- **Code:** look for [`good first issue`](https://github.com/kaayro/office/labels/good%20first%20issue) or [`help wanted`](https://github.com/kaayro/office/labels/help%20wanted). For anything big, comment on an issue first so we can agree on the approach.
+- **Report a bug or suggest an idea:** open an [issue](https://github.com/igitweb/workburg/issues/new/choose) or use the 💡 button in the app.
+- **Ask a question or show off your city:** use [Discussions](https://github.com/igitweb/workburg/discussions).
+- **Code:** look for [`good first issue`](https://github.com/igitweb/workburg/labels/good%20first%20issue) or [`help wanted`](https://github.com/igitweb/workburg/labels/help%20wanted). For anything big, comment on an issue first so we can agree on the approach.
 - **Art:** sprite packs for the city (see "Sprite packs" below).
 - **Translations:** the interface speaks Spanish and English. See "Translations" below.
 - **Testing on Windows and Linux:** that is where Workburg has been tested the least. Tell us how it runs on your machine.
@@ -20,8 +20,8 @@ Issues, pull requests and discussions are welcome in English or Spanish.
 ## Getting set up
 
 ```bash
-git clone https://github.com/kaayro/office.git
-cd office/app
+git clone https://github.com/igitweb/workburg.git
+cd workburg/app
 npm install
 npm start          # builds the interface and opens Workburg
 ```

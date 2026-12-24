@@ -1,5 +1,6 @@
 // One Claude Agent SDK session with streaming input. Permissions, settings,
 // hooks and CLAUDE.md behave like the Claude Code CLI (validated in phase 0).
+import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 
@@ -67,6 +68,7 @@ export function createAgentSession({
   onMessage,
 }) {
   const inputQueue = new MessageQueue();
+  const sentHere = new Set();
   const agentQuery = query({
     prompt: inputQueue,
     options: {
@@ -83,6 +85,9 @@ export function createAgentSession({
       // Workburg's own tools (the meeting tools). The user's MCP servers still load from their settings.
       ...(mcpServers ? { mcpServers } : {}),
       ...(allowedTools ? { allowedTools } : {}),
+      // User messages come back in the stream: how those written from another
+      // device (Remote Control) reach this window.
+      extraArgs: { 'replay-user-messages': null },
       canUseTool: (toolName, input, options) =>
         onPermissionRequest({
           toolName,
@@ -90,6 +95,7 @@ export function createAgentSession({
           suggestions: options.suggestions ?? [],
           blockedPath: options.blockedPath,
           decisionReason: options.decisionReason,
+          signal: options.signal,
         }),
     },
   });
@@ -97,7 +103,15 @@ export function createAgentSession({
   let closed = false;
   (async () => {
     try {
-      for await (const message of agentQuery) onMessage(message);
+      for await (const message of agentQuery) {
+        if (!message.isReplay) onMessage(message);
+        else if (!sentHere.delete(message.uuid)) {
+          const content = message.message?.content;
+          const text = typeof content === 'string' ? content : (content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
+          // Texts that start with a tag are Claude Code's own notes, not the user's words.
+          if (text.trim() && !text.startsWith('<')) onMessage({ type: 'office_remote_user', text });
+        }
+      }
     } catch (error) {
       if (!closed) onMessage({ type: 'office_error', error: String(error?.message ?? error) });
     } finally {
@@ -107,10 +121,18 @@ export function createAgentSession({
 
   return {
     send(text) {
-      inputQueue.push({ type: 'user', message: { role: 'user', content: text }, parent_tool_use_id: null });
+      const uuid = randomUUID();
+      sentHere.add(uuid);
+      inputQueue.push({ type: 'user', uuid, message: { role: 'user', content: text }, parent_tool_use_id: null });
     },
     setPermissionMode: (mode) => agentQuery.setPermissionMode(mode),
     setModel: (next) => agentQuery.setModel(next),
+    // Remote Control: the conversation also shows on claude.ai and the Claude app.
+    // The SDK has this call but does not document it yet, so check it is there.
+    async setRemoteControl(enabled, name) {
+      if (typeof agentQuery.enableRemoteControl !== 'function') throw new Error('Remote Control is not available in this version');
+      return (await agentQuery.enableRemoteControl(enabled, name))?.session_url ?? null;
+    },
     interrupt: () => agentQuery.interrupt(),
     close() {
       closed = true;

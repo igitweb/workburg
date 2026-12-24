@@ -113,7 +113,7 @@ Variables opcionales:
   - El usuario escribe una idea, un error u otra cosa y ve exactamente lo que se enviará.
   - Workburg abre GitHub con el issue ya llenado y el usuario lo publica con su cuenta.
   - Solo va lo que escribió, más la versión y el sistema operativo si deja la casilla marcada.
-  - El repo de destino se configura en `src/main/product.js` (`kaayro/office`).
+  - El repo de destino se configura en `src/main/product.js` (`igitweb/workburg`).
 - **Licencia:** desde la versión open source no hay periodo de prueba ni claves; Workburg es gratis y su código es Apache 2.0.
 - **🔌 Conecta tu cuenta de Claude** (`src/main/claudeCli.js`, `ui/claudeLogin.js`):
   - Al empezar el onboarding, Workburg revisa si hay sesión con `claude auth status`. Si ya la hay, el paso ni aparece.
@@ -142,10 +142,16 @@ La interfaz habla español e inglés (2026-12-17). Usa el idioma del sistema; se
 ## Modelo de Claude
 El chat de cada agente de Claude trae un selector de modelo (2026-12-23). La lista la da Claude Code según la cuenta (`supportedModels()`), sin mandar mensajes ni gastar uso. El cambio aplica en la conversación abierta y se guarda en el agente (`agent.model`). «Usar en todos» lo guarda en `settings.defaultModel` y borra la elección de cada agente. Sin elegir nada, manda la configuración de Claude Code. `OFFICE_SELFTEST=model` lo prueba con un agente real (gasta un poco de uso).
 
+## Ajustes de la computadora (⚙️)
+Se guardan en `~/.office/preferences.json` (`preferences.js`), no en la ciudad.
+- **No dormir:** `keepAwake.js` usa `powerSaveBlocker` de Electron. «Trabajando» va desde que se manda un mensaje hasta que llega el resultado (`AgentManager.setWorking`).
+- **Remote Control:** usa `enableRemoteControl` del Agent SDK, que existe pero no está documentado: revísalo al actualizar el SDK. Abre la conversación de cada agente de Claude, una por una, y salta las carpetas que no son de confianza. Solo aparece con cuenta de Claude (`authStatus().claudeAccount`).
+- `OFFICE_SELFTEST=settings` lo prueba; con `OFFICE_SELFTEST_REMOTE=1` conecta de verdad con la cuenta de esta computadora.
+
 ## Actualizaciones y cómo publicar una versión
 `src/main/updates.js` (electron-updater) revisa las Releases 8 segundos después de abrir y luego cada 4 horas. Nada se descarga sin que el usuario dé clic, y si hay agentes trabajando pregunta antes de reiniciar. En Mac solo abre la página de descarga, porque la app no está firmada.
 
-Mientras el repo principal sea privado, las versiones se publican en `kaayro/office-feedback`. ⚠️ No archivar ni renombrar ese repo mientras haya copias instaladas que se actualicen de ahí. Para mudarlo: `build.publish` en `package.json` y `releasesRepo` en `product.js`, publicando una última versión en el repo anterior.
+Las versiones se publican en las Releases de `igitweb/workburg`. ⚠️ No archivar ni renombrar ese repo mientras haya copias instaladas que se actualicen de ahí. Para mudarlo: `build.publish` en `package.json` y `releasesRepo` en `product.js`, publicando una última versión en el repo anterior. Las versiones 0.6.x quedaron en `kaayro/office-feedback`, y `update-test.yml` usa una de ellas: tampoco lo borres.
 
 1. Sube `version` en `package.json` y pasa lo de «Unreleased» de `CHANGELOG.md` a su sección `## [x.y.z] - fecha`. Esas notas son las que Workburg muestra.
 2. Sube el tag `vx.y.z`: Actions arma los instaladores y una Release en borrador.

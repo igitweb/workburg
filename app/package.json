@@ -92,8 +92,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "kaayro",
-        "repo": "office-feedback",
+        "owner": "igitweb",
+        "repo": "workburg",
         "releaseType": "prerelease"
       }
     ],
@@ -101,10 +101,10 @@
       "artifactName": "Workburg-${version}.${ext}"
     }
   },
-  "homepage": "https://github.com/kaayro/office",
+  "homepage": "https://github.com/igitweb/workburg",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kaayro/office.git"
+    "url": "https://github.com/igitweb/workburg.git"
   },
-  "bugs": "https://github.com/kaayro/office/issues"
+  "bugs": "https://github.com/igitweb/workburg/issues"
 }
