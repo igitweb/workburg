@@ -1,11 +1,11 @@
-# Office by igitweb · Guía de desarrollo
+# Workburg by igitweb · Guía de desarrollo
 
 App de escritorio (Electron + PixiJS + Claude Agent SDK). Es la ciudad isométrica en pixel art que maneja el Claude Code del usuario.
 
 ## Cómo correrla
 ```bash
 npm install
-npm start            # compila la interfaz y abre Office
+npm start            # compila la interfaz y abre Workburg
 npm run selftest     # autoprueba de punta a punta (ver abajo)
 ```
 Variables opcionales:
@@ -37,11 +37,11 @@ Variables opcionales:
 - **Juntas:**
   - En la alcaldía, «Convocar junta general»: el asistente reparte el objetivo entre los edificios y sus oficinas.
   - En la sala de juntas, «Convocar junta»: el director lo reparte entre las oficinas de su edificio.
-  - Cómo funciona: el asistente y los directores tienen dos herramientas propias de Office, `list_team` y `assign_task`. Cada asignación pide permiso con su tarjeta, igual que cualquier herramienta. Al aprobarla, aparece un post-it «junta · de X» en la oficina y su agente arranca.
+  - Cómo funciona: el asistente y los directores tienen dos herramientas propias de Workburg, `list_team` y `assign_task`. Cada asignación pide permiso con su tarjeta, igual que cualquier herramienta. Al aprobarla, aparece un post-it «junta · de X» en la oficina y su agente arranca.
   - Al terminar, su reporte regresa solo a quien le encargó la tarea. Un director reporta a la alcaldía solo cuando ya le reportaron todas sus oficinas.
 - **Mensajeros:** un personaje camina con cada encargo y cada reporte. En la ciudad va de la alcaldía al edificio; dentro de un edificio, de la sala de juntas a la oficina.
 - **Pisos:** 5 oficinas por piso. El edificio crece y se navega con ▲▼.
-- **Historial:** al reabrir Office, el chat de cada agente vuelve a mostrar la conversación guardada (`getSessionMessages` del SDK).
+- **Historial:** al reabrir Workburg, el chat de cada agente vuelve a mostrar la conversación guardada (`getSessionMessages` del SDK).
 
 ## Qué agrega la fase 3
 - **Modo construcción, estilo SimCity** (botón «🏗 Construir» en la ciudad):
@@ -76,7 +76,7 @@ Variables opcionales:
   - **Cámara:** igual que la ciudad. Rueda o pellizco para zoom; dos dedos o arrastrar el fondo para moverse.
   - **Abrir:** doble clic en un link o archivo lo abre en la pantalla.
   - **Dónde se guarda:** `~/.office/boards/<cuarto>.json`. Las imágenes pegadas se copian a `~/.office/boards/<cuarto>/`; las de la carpeta solo se referencian.
-- **Los agentes y la pizarra** (herramientas propias de Office; no piden permiso porque solo tocan Office):
+- **Los agentes y la pizarra** (herramientas propias de Workburg; no piden permiso porque solo tocan Workburg):
   - `read_whiteboard`: el agente recibe qué hay, qué contiene cada marco y qué conecta cada flecha, más las imágenes.
   - `add_to_whiteboard`: el agente agrega notas y flechas, que salen marcadas con su nombre.
   - **«📨 Enviar a…»:** le mandas la pizarra con tu pedido. El agente repite lo que entendió y espera tu visto bueno antes de trabajar.
@@ -104,24 +104,24 @@ Variables opcionales:
   - Los paquetes instalados aparecen en el selector 🎨.
 
 ## Qué agrega la fase 6
-- **Nombre:** «Office by igitweb» en el logo, la ventana y el instalador.
+- **Nombre:** «Workburg by igitweb» en el logo, la ventana y el instalador. Antes se llamaba «Office by igitweb». Por compatibilidad conservan el nombre viejo la carpeta de datos `~/.office`, el `appId` (`com.igitweb.office`), las variables `OFFICE_*` y el servidor MCP `office`: no los cambies, o las ciudades y los permisos ya guardados se pierden.
 - **Parques con vida:**
   - Los agentes sin trabajo salen por las calles al parque, la plaza, la fuente, el lago, la banca, la estatua o las flores más cercanos.
   - Pasean un rato y regresan. Si les llega trabajo o un permiso por contestar, regresan corriendo (❗).
   - Máximo 5 agentes fuera a la vez, repartidos entre los parques cercanos.
 - **💡 Sugerencias:**
   - El usuario escribe una idea, un error u otra cosa y ve exactamente lo que se enviará.
-  - Office abre GitHub con el issue ya llenado y el usuario lo publica con su cuenta.
+  - Workburg abre GitHub con el issue ya llenado y el usuario lo publica con su cuenta.
   - Solo va lo que escribió, más la versión y el sistema operativo si deja la casilla marcada.
   - El repo de destino se configura en `src/main/product.js` (`kaayro/office`).
-- **Licencia:** desde la versión open source no hay periodo de prueba ni claves; Office es gratis y su código es Apache 2.0.
+- **Licencia:** desde la versión open source no hay periodo de prueba ni claves; Workburg es gratis y su código es Apache 2.0.
 - **🔌 Conecta tu cuenta de Claude** (`src/main/claudeCli.js`, `ui/claudeLogin.js`):
-  - Al empezar el onboarding, Office revisa si hay sesión con `claude auth status`. Si ya la hay, el paso ni aparece.
-  - Si no, un botón corre `claude auth login`: se abre la página de Anthropic y Office espera solo hasta que se inicia sesión.
+  - Al empezar el onboarding, Workburg revisa si hay sesión con `claude auth status`. Si ya la hay, el paso ni aparece.
+  - Si no, un botón corre `claude auth login`: se abre la página de Anthropic y Workburg espera solo hasta que se inicia sesión.
   - Hay una caja por si la página da un código; los avisos de Claude Code salen en español.
   - También sirve una cuenta de Anthropic Console (API), y hay un enlace para crear cuenta.
   - Si una ciudad existente pierde la sesión, aparece la misma pantalla al abrir, con «Lo hago después».
-  - Usa el Claude Code que Office trae adentro: no hay que instalar nada más.
+  - Usa el Claude Code que Workburg trae adentro: no hay que instalar nada más.
   - ⚠️ Interruptor `guidedLogin` en `product.js` (`OFFICE_GUIDED_LOGIN=0`): falta confirmar con Anthropic que una app de terceros puede lanzar este login.
 - **Instaladores** (electron-builder):
   - `npm run dist:mac`, `dist:win` y `dist:linux` generan `.dmg`, instalador `.exe` (NSIS) y AppImage en `app/release/`. El `.deb` está apagado hasta tener un correo de mantenedor.
@@ -147,7 +147,7 @@ El chat de cada agente de Claude trae un selector de modelo (2026-12-23). La lis
 
 Mientras el repo principal sea privado, las versiones se publican en `kaayro/office-feedback`. ⚠️ No archivar ni renombrar ese repo mientras haya copias instaladas que se actualicen de ahí. Para mudarlo: `build.publish` en `package.json` y `releasesRepo` en `product.js`, publicando una última versión en el repo anterior.
 
-1. Sube `version` en `package.json` y pasa lo de «Unreleased» de `CHANGELOG.md` a su sección `## [x.y.z] - fecha`. Esas notas son las que Office muestra.
+1. Sube `version` en `package.json` y pasa lo de «Unreleased» de `CHANGELOG.md` a su sección `## [x.y.z] - fecha`. Esas notas son las que Workburg muestra.
 2. Sube el tag `vx.y.z`: Actions arma los instaladores y una Release en borrador.
 3. Publica la Release con **todos** los archivos, incluidos `latest.yml`, `latest-linux.yml`, `latest-mac.yml` y los `.blockmap`, con sus nombres intactos. Sin los `latest*.yml` nadie recibe el aviso.
 
@@ -175,7 +175,7 @@ src/renderer/    interfaz (se compila con esbuild a dist/)
 
 ## Hallazgos técnicos (2026-12-15)
 1. **El SDK trae menos herramientas que la CLI interactiva.** Por defecto no incluye la lista de tareas, `AskUserQuestion` ni las herramientas del plan mode. Con `tools` explícito (más `ToolSearch`, porque varias se cargan diferidas) quedan igual que en la CLI. Está comprobado: las tres llegan por `canUseTool`.
-2. **Variables de entorno heredadas:** si Office se abre desde una sesión de Claude Code, como la terminal de la app de escritorio, hereda variables que cambian las herramientas y hasta a dónde van las peticiones (`ANTHROPIC_BASE_URL`). `agentSession.js` las limpia.
+2. **Variables de entorno heredadas:** si Workburg se abre desde una sesión de Claude Code, como la terminal de la app de escritorio, hereda variables que cambian las herramientas y hasta a dónde van las peticiones (`ANTHROPIC_BASE_URL`). `agentSession.js` las limpia.
 3. **Sin login, comprobado con entorno limpio:** `apiKeySource: none`. Usa la sesión de Claude Code del llavero.
 
 ## Autoprueba
@@ -193,9 +193,9 @@ Desde la fase 4, la autoprueba también llena una pizarra y se la manda a un age
 
 `OFFICE_SELFTEST=login` prueba el inicio de sesión con una carpeta de configuración vacía (`CLAUDE_CONFIG_DIR`) y `BROWSER=/usr/bin/true`, así que nunca toca la sesión ni el navegador reales. Resultado (2026-12-15): aparece la pantalla, sale el enlace de Anthropic, un código incompleto muestra el aviso en español y «Cancelar» regresa. Con `OFFICE_SELFTEST_SIGNED_IN=1` y la sesión real, el paso no aparece.
 
-`OFFICE_SELFTEST=providers` (fase 7) prueba un agente que no es Claude, de punta a punta, sin cuentas ni red. Usa un agente ACP simulado (`test/fakeAcpAgent.mjs`) que se comporta en el cable como Codex o Gemini CLI. Se corre con `OFFICE_FAKE_PROVIDER=$PWD/test/fakeAcpAgent.mjs` y carpetas vacías en `OFFICE_HOME`, `OFFICE_FAKE_HOME`, `OFFICE_SELFTEST_FOLDER` y `CLAUDE_CONFIG_DIR`. Resultado (2026-12-15), 9 de 9 pasos: conectar la cuenta desde «Proveedores de IA», onboarding sin Claude, tarjeta de permiso (permitir y negar), la pizarra de Office usada sin tarjeta, el plan convertido en post-its, los modos propios del agente, conversación retomada tras cerrar, tarjeta «Falta conectar tu cuenta» y cambio de un agente a Claude. Aparte se comprobó con los agentes reales (Codex ACP 0.16.0 y Gemini CLI 0.74.0) la descarga con hash verificado, el arranque y que contestan «sin sesión»; **no** se probó el inicio de sesión ni una conversación real, porque requieren cuentas reales de cada proveedor. `OFFICE_SELFTEST=ping` con un agente de Claude siguió contestando «pong».
+`OFFICE_SELFTEST=providers` (fase 7) prueba un agente que no es Claude, de punta a punta, sin cuentas ni red. Usa un agente ACP simulado (`test/fakeAcpAgent.mjs`) que se comporta en el cable como Codex o Gemini CLI. Se corre con `OFFICE_FAKE_PROVIDER=$PWD/test/fakeAcpAgent.mjs` y carpetas vacías en `OFFICE_HOME`, `OFFICE_FAKE_HOME`, `OFFICE_SELFTEST_FOLDER` y `CLAUDE_CONFIG_DIR`. Resultado (2026-12-15), 9 de 9 pasos: conectar la cuenta desde «Proveedores de IA», onboarding sin Claude, tarjeta de permiso (permitir y negar), la pizarra de Workburg usada sin tarjeta, el plan convertido en post-its, los modos propios del agente, conversación retomada tras cerrar, tarjeta «Falta conectar tu cuenta» y cambio de un agente a Claude. Aparte se comprobó con los agentes reales (Codex ACP 0.16.0 y Gemini CLI 0.74.0) la descarga con hash verificado, el arranque y que contestan «sin sesión»; **no** se probó el inicio de sesión ni una conversación real, porque requieren cuentas reales de cada proveedor. `OFFICE_SELFTEST=ping` con un agente de Claude siguió contestando «pong».
 
-Los proveedores viven en `src/main/providers.js` (registro, instalación), `acpSession.js` (sesión ACP con la misma interfaz que `agentSession.js`) y `mcpBridge.js` (las herramientas de Office por HTTP local). Variables: `OFFICE_CODEX_ACP_PATH` y `OFFICE_GEMINI_PATH` apuntan a un agente ya instalado.
+Los proveedores viven en `src/main/providers.js` (registro, instalación), `acpSession.js` (sesión ACP con la misma interfaz que `agentSession.js`) y `mcpBridge.js` (las herramientas de Workburg por HTTP local). Variables: `OFFICE_CODEX_ACP_PATH` y `OFFICE_GEMINI_PATH` apuntan a un agente ya instalado.
 
 `OFFICE_SELFTEST=general` corre una junta general desde la alcaldía con dos edificios (IGITWEB y Taller). Cada oficina tiene que crear su archivo. Resultado (2026-12-15): `general-a.txt` = «uno» y `general-b.txt` = «dos», con los mensajeros en la ciudad y el resumen de la alcaldesa con los dos reportes.
 

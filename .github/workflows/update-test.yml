@@ -1,4 +1,4 @@
-# Checks that an installed Office really updates itself: builds two versions,
+# Checks that an installed Workburg really updates itself: builds two versions,
 # installs the old one, serves the new one from this machine and clicks "update".
 # Runs when a pull request touches the updater or the packaging, or by hand.
 name: Actualizaciones
@@ -64,15 +64,20 @@ jobs:
           OFFICE_SELFTEST: update
         run: |
           Start-Process python -ArgumentList '-m','http.server','8099','--bind','127.0.0.1','--directory','release-0.0.2' -WindowStyle Hidden
-          Start-Process "release-0.0.1/Office-by-igitweb-Setup-0.0.1.exe" -ArgumentList '/S' -Wait
-          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Office by igitweb.exe" | Select-Object -First 1 -ExpandProperty FullName
+          # Start from the last version published under the old name, "Office by igitweb".
+          Invoke-WebRequest "https://github.com/kaayro/office-feedback/releases/download/v0.6.2/Office.by.igitweb.Setup.0.6.2.exe" -OutFile old-name.exe
+          Start-Process ./old-name.exe -ArgumentList '/S' -Wait
+          if (-not (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Office by igitweb.exe")) { Write-Error "0.6.2 did not install"; exit 1 }
+          Start-Process "release-0.0.1/Workburg-Setup-0.0.1.exe" -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Workburg by igitweb.exe" | Select-Object -First 1 -ExpandProperty FullName
+          if (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Office by igitweb.exe") { Write-Error "The old Office by igitweb is still there"; exit 1 }
           Write-Host "Installed: $exe $((Get-Item $exe).VersionInfo.ProductVersion)"
           if ((Get-Item $exe).VersionInfo.ProductVersion -notlike '0.0.1*') { exit 1 }
           Start-Process $exe
           foreach ($i in 1..60) {
             Start-Sleep 5
             $version = (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion
-            if ($version -like '0.0.2*' -and ((Test-Path "$env:OFFICE_HOME/updated.txt") -or (Get-Process "Office by igitweb" -ErrorAction SilentlyContinue))) {
+            if ($version -like '0.0.2*' -and ((Test-Path "$env:OFFICE_HOME/updated.txt") -or (Get-Process "Workburg by igitweb" -ErrorAction SilentlyContinue))) {
               Write-Host "UPDATED to $version, and it opened again"
               exit 0
             }

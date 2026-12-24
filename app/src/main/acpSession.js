@@ -1,10 +1,10 @@
 // One session with a non-Claude agent (Codex, Gemini CLI) over the Agent Client
 // Protocol: JSON-RPC, one message per line, on the agent's stdin and stdout.
 // It has the same interface as agentSession.js and turns what the agent says
-// into the message shapes the rest of Office already understands, so the chat,
+// into the message shapes the rest of Workburg already understands, so the chat,
 // the permission cards, the post-its and the meetings work the same.
 //
-// Permissions are the agent's own: Office only shows the card when the agent
+// Permissions are the agent's own: Workburg only shows the card when the agent
 // asks, and offers the modes the agent itself lists. No rules are invented here.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -89,9 +89,9 @@ export const methodNotFound = (method) => Object.assign(new Error(`Method not fo
 
 const CLIENT = {
   protocolVersion: 1,
-  // Office does not lend its file system or terminals: the agent uses its own, with its own rules.
+  // Workburg does not lend its file system or terminals: the agent uses its own, with its own rules.
   clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-  clientInfo: { name: 'office-by-igitweb', title: 'Office by igitweb', version: '1' },
+  clientInfo: { name: 'workburg', title: 'Workburg by igitweb', version: '1' },
 };
 
 // Agents answer -32000 when nobody is signed in.
@@ -210,9 +210,9 @@ export function createAcpSession({
   cwd,
   prepare, // async () => ({ launch, mcpServers, close })
   resumeSessionId,
-  preamble, // Office's instructions, sent with the first message of a new conversation
+  preamble, // Workburg's instructions, sent with the first message of a new conversation
   transcriptFile,
-  autoAllow = () => false, // (toolCall) => true for Office's own harmless tools
+  autoAllow = () => false, // (toolCall) => true for Workburg's own harmless tools
   onPermissionRequest,
   onMessage,
 }) {
@@ -344,7 +344,7 @@ export function createAcpSession({
     const mcpServers = init.agentCapabilities?.mcpCapabilities?.http ? resources.mcpServers : [];
     let response = null;
     if (resumeSessionId && init.agentCapabilities?.loadSession) {
-      // Loading replays the old conversation as updates: Office keeps its own transcript, so skip them.
+      // Loading replays the old conversation as updates: Workburg keeps its own transcript, so skip them.
       loading = true;
       try {
         response = await connection.request('session/load', { sessionId: resumeSessionId, cwd, mcpServers });

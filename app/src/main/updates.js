@@ -1,7 +1,7 @@
-// New versions: Office looks for a newer release on GitHub, tells the window,
+// New versions: Workburg looks for a newer release on GitHub, tells the window,
 // and installs it when the user says so. Nothing downloads by itself.
 // Windows and the Linux AppImage install in place; an unsigned Mac app cannot
-// (Apple requires a signature), so there Office only opens the download page.
+// (Apple requires a signature), so there Workburg only opens the download page.
 import { app } from 'electron';
 import { PRODUCT } from './product.js';
 
@@ -30,7 +30,7 @@ async function loadUpdater() {
   updater = electronUpdater.autoUpdater;
   updater.autoDownload = false;
   updater.autoInstallOnAppQuit = false;
-  // Office is in beta: its releases are marked as prereleases on GitHub.
+  // Workburg is in beta: its releases are marked as prereleases on GitHub.
   updater.allowPrerelease = true;
   updater.logger = null;
   if (testFeed) {

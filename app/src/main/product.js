@@ -7,7 +7,7 @@ import { t } from './i18n.js';
 export const PRODUCT = {
   // The project's repository: suggestions arrive as GitHub issues.
   feedbackRepo: process.env.OFFICE_FEEDBACK_REPO ?? 'kaayro/office',
-  // Public repository whose releases Office updates from. It must match
+  // Public repository whose releases Workburg updates from. It must match
   // build.publish in package.json. Move both when the main repository opens.
   releasesRepo: 'kaayro/office-feedback',
   // Guided sign-in: when Claude has no session, onboarding offers to run the
@@ -32,8 +32,8 @@ export function feedbackUrl({ kind, title, body, includeSystem }) {
   const text = [
     String(body ?? '').trim().slice(0, 4000),
     '',
-    includeSystem ? `---\nOffice ${info.version} · ${info.platform} ${info.arch} (${info.osRelease})` : '',
-    t('_Enviado desde el botón de sugerencias de Office._'),
+    includeSystem ? `---\nWorkburg ${info.version} · ${info.platform} ${info.arch} (${info.osRelease})` : '',
+    t('_Enviado desde el botón de sugerencias de Workburg._'),
   ]
     .filter((line, i) => line !== '' || i === 1)
     .join('\n');

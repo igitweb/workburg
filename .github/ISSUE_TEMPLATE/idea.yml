@@ -1,5 +1,5 @@
 name: 💡 Idea
-description: Something new or an improvement for Office. (English or Spanish)
+description: Something new or an improvement for Workburg. (English or Spanish)
 labels: [idea]
 body:
   - type: textarea

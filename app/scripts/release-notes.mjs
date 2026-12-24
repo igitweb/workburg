@@ -1,5 +1,5 @@
 // Prints one version's section of CHANGELOG.md, used as the GitHub Release
-// notes and, from there, as what Office shows before updating.
+// notes and, from there, as what Workburg shows before updating.
 //   node scripts/release-notes.mjs 0.8.0
 import fs from 'node:fs';
 

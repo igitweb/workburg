@@ -39,7 +39,7 @@ const CLI_TOOLS = [
   'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'WebFetch', 'WebSearch', 'Write',
 ];
 
-// When Office is started from inside a Claude Code session (a terminal in the
+// When Workburg is started from inside a Claude Code session (a terminal in the
 // desktop app, for instance), that session's variables would leak into the
 // agents and change their tools or even where requests go. Drop them.
 export function cleanEnvironment() {
@@ -80,7 +80,7 @@ export function createAgentSession({
       systemPrompt: { type: 'preset', preset: 'claude_code', ...(appendSystemPrompt ? { append: appendSystemPrompt } : {}) },
       ...(resumeSessionId ? { resume: resumeSessionId } : {}),
       ...(claudePath ? { pathToClaudeCodeExecutable: claudePath } : {}),
-      // Office's own tools (the meeting tools). The user's MCP servers still load from their settings.
+      // Workburg's own tools (the meeting tools). The user's MCP servers still load from their settings.
       ...(mcpServers ? { mcpServers } : {}),
       ...(allowedTools ? { allowedTools } : {}),
       canUseTool: (toolName, input, options) =>
@@ -115,7 +115,7 @@ export function createAgentSession({
     close() {
       closed = true;
       inputQueue.close();
-      // End its process too: on Windows a running one blocks updating Office.
+      // End its process too: on Windows a running one blocks updating Workburg.
       agentQuery.close();
     },
   };

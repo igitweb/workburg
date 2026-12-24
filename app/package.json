@@ -1,7 +1,7 @@
 {
-  "name": "office",
+  "name": "workburg",
   "version": "0.7.0",
-  "description": "Office by igitweb: a pixel-art city where your Claude Code, ChatGPT or Gemini agents go to work.",
+  "description": "Workburg by igitweb: a pixel-art city where your Claude Code, ChatGPT or Gemini agents go to work.",
   "main": "src/main/main.js",
   "scripts": {
     "build": "node build.mjs",
@@ -32,10 +32,10 @@
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2"
   },
-  "productName": "Office by igitweb",
+  "productName": "Workburg by igitweb",
   "build": {
     "appId": "com.igitweb.office",
-    "productName": "Office by igitweb",
+    "productName": "Workburg by igitweb",
     "copyright": "Copyright © 2026 IGITWEB",
     "directories": {
       "output": "release",
@@ -62,8 +62,8 @@
       "identity": null
     },
     "dmg": {
-      "title": "Office by igitweb",
-      "artifactName": "Office-by-igitweb-${version}-${arch}.${ext}"
+      "title": "Workburg by igitweb",
+      "artifactName": "Workburg-${version}-${arch}.${ext}"
     },
     "win": {
       "target": [
@@ -79,15 +79,15 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": false,
-      "shortcutName": "Office by igitweb",
-      "artifactName": "Office-by-igitweb-Setup-${version}.${ext}"
+      "shortcutName": "Workburg by igitweb",
+      "artifactName": "Workburg-Setup-${version}.${ext}"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
       "category": "Development",
-      "executableName": "office-by-igitweb"
+      "executableName": "workburg"
     },
     "publish": [
       {
@@ -98,7 +98,7 @@
       }
     ],
     "appImage": {
-      "artifactName": "Office-by-igitweb-${version}.${ext}"
+      "artifactName": "Workburg-${version}.${ext}"
     }
   },
   "homepage": "https://github.com/kaayro/office",

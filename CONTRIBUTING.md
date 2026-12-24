@@ -1,8 +1,8 @@
-# Contributing to Office by igitweb
+# Contributing to Workburg by igitweb
 
 [Español](CONTRIBUTING.es.md)
 
-Thanks for wanting to help! Office is a young project and every contribution counts: code, art, translations, testing on your system or bug reports.
+Thanks for wanting to help! Workburg is a young project and every contribution counts: code, art, translations, testing on your system or bug reports.
 
 By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
 
@@ -13,7 +13,7 @@ By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
 - **Code:** look for [`good first issue`](https://github.com/kaayro/office/labels/good%20first%20issue) or [`help wanted`](https://github.com/kaayro/office/labels/help%20wanted). For anything big, comment on an issue first so we can agree on the approach.
 - **Art:** sprite packs for the city (see "Sprite packs" below).
 - **Translations:** the interface speaks Spanish and English. See "Translations" below.
-- **Testing on Windows and Linux:** that is where Office has been tested the least. Tell us how it runs on your machine.
+- **Testing on Windows and Linux:** that is where Workburg has been tested the least. Tell us how it runs on your machine.
 
 Issues, pull requests and discussions are welcome in English or Spanish.
 
@@ -23,7 +23,7 @@ Issues, pull requests and discussions are welcome in English or Spanish.
 git clone https://github.com/kaayro/office.git
 cd office/app
 npm install
-npm start          # builds the interface and opens Office
+npm start          # builds the interface and opens Workburg
 ```
 
 You need Node.js 22 or newer, and a Claude account to talk to the agents. The technical guide (architecture, environment variables and self-tests) is in [`app/README.md`](app/README.md), in Spanish.
@@ -32,7 +32,7 @@ You need Node.js 22 or newer, and a Claude account to talk to the agents. The te
 
 ## Self-tests
 
-Office ships self-tests that open the real app and drive it on their own. The ones without agents don't use your Claude usage:
+Workburg ships self-tests that open the real app and drive it on their own. The ones without agents don't use your Claude usage:
 
 ```bash
 cd app && node build.mjs
@@ -47,7 +47,7 @@ If your change touches anything visible, attach before and after screenshots to 
 
 ## Project rules
 
-- **Permissions identical to Claude Code.** Office never invents its own rules or uses `bypassPermissions`. If something needs permission in the terminal, it needs it in Office too.
+- **Permissions identical to Claude Code.** Workburg never invents its own rules or uses `bypassPermissions`. If something needs permission in the terminal, it needs it in Workburg too.
 - **Original art.** Sprites copied or traced from other games are not accepted. Being inspired by a style is fine; copying is not.
 - **Languages:** code, comments and identifiers are in English.
 - **Interface text:** every visible string goes through `t('…')` (see "Translations"). When you add one, add its English version too.
@@ -60,7 +60,7 @@ If your change touches anything visible, attach before and after screenshots to 
 2. Keep changes small and focused: one topic per PR.
 3. Run `node build.mjs` and at least the `smoke` self-test.
 4. Open the PR against `main` and fill in the template. Actions builds and tests the app on macOS, Windows and Linux.
-5. A maintainer reviews it. We may ask for changes: it's not personal, it keeps Office stable.
+5. A maintainer reviews it. We may ask for changes: it's not personal, it keeps Workburg stable.
 
 By sending a PR you agree that your contribution is published under the project's licenses: Apache 2.0 for code and CC BY 4.0 for art.
 
@@ -79,7 +79,7 @@ t('Piso {n}', { n: 2 })        // variables go in braces
 
 ## Sprite packs
 
-In the skin picker on the top bar choose "📦 Sprite packs…" → "Export template". Office saves one PNG per piece in `~/.office/custom/skins/<name>/`; repaint them and pick your pack in the same menu. To propose an official pack, open an issue with the "Sprite pack" template and attach screenshots.
+In the skin picker on the top bar choose "📦 Sprite packs…" → "Export template". Workburg saves one PNG per piece in `~/.office/custom/skins/<name>/`; repaint them and pick your pack in the same menu. To propose an official pack, open an issue with the "Sprite pack" template and attach screenshots.
 
 ## Reporting a vulnerability
 

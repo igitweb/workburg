@@ -200,7 +200,7 @@ export async function runSelfTest({ window, getCity, agents }) {
         if (now.error) throw new Error(now.error);
         await sleep(500);
       }
-      throw new Error('Office did not quit to install the update');
+      throw new Error('Workburg did not quit to install the update');
     } catch (error) {
       console.log('UPDATE FAILED:', error.stack ?? error);
       return false;
@@ -558,7 +558,7 @@ export async function runSelfTest({ window, getCity, agents }) {
     const t = 'window.__officeTest';
     const folder = office.folder;
     fs.writeFileSync(path.join(folder, 'slides.md'), '# Plan de lanzamiento\n\nUna presentación de **prueba** hecha en Markdown.\n\n---\n\n## Pasos\n\n1. Diseñar la landing\n2. Conectar pagos\n3. Lanzar la campaña\n\n> Las diapositivas se separan con ---\n\n---\n\n## Gracias\n\n![captura](captura.png)\n');
-    fs.writeFileSync(path.join(folder, 'demo.html'), '<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;background:#fef3c7;padding:40px"><h1>Sitio de prueba</h1><p>Servido dentro de la pantalla de Office.</p></body>');
+    fs.writeFileSync(path.join(folder, 'demo.html'), '<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;background:#fef3c7;padding:40px"><h1>Sitio de prueba</h1><p>Servido dentro de la pantalla de Workburg.</p></body>');
     fs.writeFileSync(path.join(folder, 'captura.png'), (await window.webContents.capturePage()).resize({ width: 480 }).toPNG());
     await js(`${t}.applySkin('cozy')`);
     await js(`${t}.navigate({ type: 'office', officeId: ${JSON.stringify(office.id)} })`);
@@ -736,7 +736,7 @@ export async function runSelfTest({ window, getCity, agents }) {
     await step('chat with permission card', async () => {
       await js(`window.__officeTest.tap('agent')`);
       await waitFor(`!!document.querySelector('[data-test=chat-input]') && !document.querySelector('[data-test=chat-input]').disabled`);
-      await fill('[data-test=chat-input]', 'First add two tasks to your task list: "Write notes" and "Report back". Then create a file named notes.txt in the current directory containing exactly: hola desde Office. Use the Write tool. Mark the tasks completed, then stop.');
+      await fill('[data-test=chat-input]', 'First add two tasks to your task list: "Write notes" and "Report back". Then create a file named notes.txt in the current directory containing exactly: hola desde Workburg. Use the Write tool. Mark the tasks completed, then stop.');
       await click('[data-test=chat-send]');
       await waitFor(`!!document.querySelector('[data-test=permission-card]:not(.resolved)')`, 180000);
       await shot('06-permission-card');
@@ -823,7 +823,7 @@ export async function runSelfTest({ window, getCity, agents }) {
     });
     await step('history after restart', async () => {
       const officeAgentId = await js(`window.__officeTest.state.snapshot.city.buildings[0].offices[0].agent.id`);
-      // Forget the in-memory chat, as if Office had been closed, and reopen it.
+      // Forget the in-memory chat, as if Workburg had been closed, and reopen it.
       await js(`window.__officeTest.chats.chats.delete(${JSON.stringify(officeAgentId)})`);
       await js(`window.__officeTest.openChat(${JSON.stringify(officeAgentId)})`);
       await waitFor(`[...document.querySelectorAll('.chat-entry')].some((e) => e.textContent.includes('Conversación retomada'))`, 15000);

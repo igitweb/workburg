@@ -2,11 +2,11 @@
 
 [English](SECURITY.md)
 
-Office corre agentes de IA que pueden leer y modificar archivos en tu computadora, siempre bajo los permisos de cada agente (Claude Code, Codex o Gemini CLI). Por eso nos tomamos en serio cualquier hueco que permita saltarse esos permisos.
+Workburg corre agentes de IA que pueden leer y modificar archivos en tu computadora, siempre bajo los permisos de cada agente (Claude Code, Codex o Gemini CLI). Por eso nos tomamos en serio cualquier hueco que permita saltarse esos permisos.
 
 ## Versiones con soporte
 
-Mientras Office esté en beta, solo la versión más reciente recibe arreglos de seguridad.
+Mientras Workburg esté en beta, solo la versión más reciente recibe arreglos de seguridad.
 
 | Versión | Soporte |
 |---|---|
@@ -26,11 +26,11 @@ Te contestaremos en un máximo de 7 días. Si el reporte se confirma, prepararem
 ## Qué nos interesa especialmente
 
 - Que un agente pueda hacer algo que sus permisos le niegan, o sin que aparezca la tarjeta de permiso.
-- Que una página, un archivo o el contenido de una pizarra hagan que Office ejecute código o acciones sin que tú lo apruebes.
+- Que una página, un archivo o el contenido de una pizarra hagan que Workburg ejecute código o acciones sin que tú lo apruebes.
 - Fugas de credenciales, tokens o archivos fuera de las carpetas que autorizaste.
 - Problemas en los instaladores o en la descarga de los agentes de otros proveedores (hashes, rutas).
 
-## Qué no es una vulnerabilidad de Office
+## Qué no es una vulnerabilidad de Workburg
 
 - Fallas de Claude Code, Codex o Gemini CLI en sí: repórtalas a Anthropic, OpenAI o Google.
 - Acciones que tú aprobaste en una tarjeta de permiso o con reglas `allow` de tu configuración.

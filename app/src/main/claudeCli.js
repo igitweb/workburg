@@ -1,5 +1,5 @@
-// The Claude Code that ships inside Office (the Agent SDK's own binary) and
-// its sign-in. Office never sees the password: `claude auth login` opens
+// The Claude Code that ships inside Workburg (the Agent SDK's own binary) and
+// its sign-in. Workburg never sees the password: `claude auth login` opens
 // Anthropic's own page in the browser and stores the session like the CLI does.
 import { execFile, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -30,7 +30,7 @@ export const claudePath = () => process.env.OFFICE_CLAUDE_PATH ?? packagedClaude
 export function authStatus() {
   return new Promise((resolve) => {
     const bin = claudePath();
-    if (!bin) return resolve({ loggedIn: false, error: t('No se encontró Claude Code dentro de Office.') });
+    if (!bin) return resolve({ loggedIn: false, error: t('No se encontró Claude Code dentro de Workburg.') });
     // `auth status` exits with 1 when signed out, but still prints its JSON.
     execFile(bin, ['auth', 'status', '--json'], { env: cleanEnvironment(), timeout: 20000 }, (error, stdout) => {
       try {
@@ -49,7 +49,7 @@ let login = null; // the running `claude auth login`
 export function startLogin(mode, onEvent) {
   cancelLogin();
   const bin = claudePath();
-  if (!bin) return onEvent({ type: 'error', message: t('No se encontró Claude Code dentro de Office.') });
+  if (!bin) return onEvent({ type: 'error', message: t('No se encontró Claude Code dentro de Workburg.') });
   const child = spawn(bin, ['auth', 'login', mode === 'console' ? '--console' : '--claudeai'], { env: cleanEnvironment(), stdio: ['pipe', 'pipe', 'pipe'] });
   login = child;
   let output = '';

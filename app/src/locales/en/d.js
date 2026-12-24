@@ -14,7 +14,7 @@ export default {
   'La imagen pesa más de 15 MB.': 'The image is larger than 15 MB.',
 
   // src/main/packs.js (the LEEME.txt written into a new sprite pack)
-  'Paquete de sprites «{name}» para Office.': 'Sprite pack “{name}” for Office.',
+  'Paquete de sprites «{name}» para Workburg.': 'Sprite pack “{name}” for Workburg.',
   'Cada PNG reemplaza una pieza dibujada por código. Píntalos encima, sin cambiar su nombre.':
     'Each PNG replaces a piece drawn by code. Paint over them without changing their names.',
   '1 pixel del PNG = 1 pixel de arte. Puedes cambiar el tamaño del lienzo; si lo haces, ajusta "anchor" en skin.json:':
@@ -23,7 +23,7 @@ export default {
     "it's the pixel (x, y) that touches the floor (the center of the lot, or the back corner for rugs).",
   'Borra del skin.json las piezas que no quieras reemplazar: esas se siguen dibujando con la skin base.':
     "Delete from skin.json the pieces you don't want to replace: those keep being drawn with the base skin.",
-  'Luego, en Office, elige este paquete en el selector de skins (🎨).': 'Then, in Office, pick this pack in the skin selector (🎨).',
+  'Luego, en Workburg, elige este paquete en el selector de skins (🎨).': 'Then, in Workburg, pick this pack in the skin selector (🎨).',
 
   // src/main/store.js
   Director: 'Director',
@@ -34,7 +34,7 @@ export default {
   'Archivo binario: ábrelo con su aplicación.': 'Binary file: open it with its app.',
 
   // src/main/claudeCli.js
-  'No se encontró Claude Code dentro de Office.': "Claude Code wasn't found inside Office.",
+  'No se encontró Claude Code dentro de Workburg.': "Claude Code wasn't found inside Workburg.",
   'No se pudo revisar la sesión.': "Couldn't check the session.",
 
   // src/main/providers.js
@@ -43,7 +43,7 @@ export default {
   'tu cuenta de Google': 'your Google account',
   'Proveedor de prueba': 'Test provider',
   'una cuenta de mentiras': 'a pretend account',
-  'Este proveedor no se puede instalar desde Office en esta computadora.': "This provider can't be installed from Office on this computer.",
+  'Este proveedor no se puede instalar desde Workburg en esta computadora.': "This provider can't be installed from Workburg on this computer.",
   'No se pudo descargar ({status}).': "Couldn't download ({status}).",
   'La descarga no coincide con la versión verificada. No se instaló nada.': "The download doesn't match the verified version. Nothing was installed.",
   'La instalación terminó, pero no se encontró el agente.': "The installation finished, but the agent wasn't found.",
@@ -52,7 +52,7 @@ export default {
   '💡 Idea': '💡 Idea',
   '🐞 Error': '🐞 Bug',
   '💬 Otra': '💬 Other',
-  '_Enviado desde el botón de sugerencias de Office._': '_Sent from the Office feedback button._',
+  '_Enviado desde el botón de sugerencias de Workburg._': '_Sent from the Workburg feedback button._',
 
   // src/main/agents.js
   'Encargo de {from} (junta): {task}': 'Assignment from {from} (meeting): {task}',

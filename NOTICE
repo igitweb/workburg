@@ -1,4 +1,4 @@
-Office by igitweb
+Workburg by igitweb
 Copyright 2026 IGITWEB
 
 The code in this repository is licensed under the Apache License 2.0 (see LICENSE).
@@ -21,6 +21,6 @@ Electron (MIT), PixiJS (MIT), Zod (MIT) and the other npm dependencies keep thei
 own licenses, which travel inside each package in node_modules and in the
 installers.
 
-Office by igitweb is an independent project. It is not an official product of
+Workburg by igitweb is an independent project. It is not an official product of
 Anthropic, OpenAI or Google. Claude and Claude Code are trademarks of Anthropic;
 ChatGPT and Codex, of OpenAI; Gemini, of Google.

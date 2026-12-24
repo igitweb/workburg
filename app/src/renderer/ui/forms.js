@@ -123,9 +123,9 @@ export function runOnboarding(onDone) {
         'div',
         { class: 'onboarding' },
         h('div', { class: 'onboarding-language' }, languageSelect()),
-        h('h1', { class: 'title-logo' }, 'OFFICE', h('small', { class: 'logo-by' }, 'by igitweb')),
+        h('h1', { class: 'title-logo' }, 'WORKBURG', h('small', { class: 'logo-by' }, 'by igitweb')),
         h('p', {}, t('Tu Claude Code, convertido en una ciudad. Cada edificio es una empresa o un proyecto grande, y cada oficina es un proyecto con su propio agente.')),
-        h('p', { class: 'muted' }, t('Office trabaja con tu propia cuenta de Claude. Si ya usas Claude Code, no tienes que hacer nada más.')),
+        h('p', { class: 'muted' }, t('Workburg trabaja con tu propia cuenta de Claude. Si ya usas Claude Code, no tienes que hacer nada más.')),
         h(
           'button',
           {

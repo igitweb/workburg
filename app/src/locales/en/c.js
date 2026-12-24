@@ -42,8 +42,8 @@ export default {
   'Paquetes instalados: {list}.': 'Installed packs: {list}.',
   'ninguno todavía': 'none yet',
   'Empezar uno nuevo': 'Start a new one',
-  'Office exporta la skin actual ({skin}) como plantilla: un PNG por pieza, listo para pintarle encima.':
-    'Office exports the current skin ({skin}) as a template: one PNG per piece, ready to paint over.',
+  'Workburg exporta la skin actual ({skin}) como plantilla: un PNG por pieza, listo para pintarle encima.':
+    'Workburg exports the current skin ({skin}) as a template: one PNG per piece, ready to paint over.',
   'Abrir carpeta': 'Open folder',
   'Mi skin': 'My skin',
   'Plantilla lista en {path} ({count} piezas). Píntala y elígela en 🎨.': 'Template ready in {path} ({count} pieces). Paint it and pick it in 🎨.',
@@ -62,7 +62,7 @@ export default {
   '{sender} le encargó a {recipient}: {task}': '{sender} assigned {recipient}: {task}',
   'Alguien': 'Someone',
   '{sender} entregó su reporte a {recipient}': '{sender} delivered their report to {recipient}',
-  'Office no pudo arrancar:\n{error}': 'Office could not start:\n{error}',
+  'Workburg no pudo arrancar:\n{error}': 'Workburg could not start:\n{error}',
 
   // src/renderer/ui/whiteboard.js
   'Mover': 'Move',

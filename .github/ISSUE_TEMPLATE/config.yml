@@ -3,7 +3,7 @@ blank_issues_enabled: true
 contact_links:
   - name: 💬 Questions and help
     url: https://github.com/kaayro/office/discussions/categories/q-a
-    about: How to use Office? Ask in Discussions (English or Spanish).
+    about: How to use Workburg? Ask in Discussions (English or Spanish).
   - name: 🔒 Report a vulnerability
     url: https://github.com/kaayro/office/security/advisories/new
     about: Never in a public issue. Report it privately.

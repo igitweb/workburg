@@ -21,8 +21,8 @@ export default {
   'Editor': 'Editor',
   'Tu Claude Code, convertido en una ciudad. Cada edificio es una empresa o un proyecto grande, y cada oficina es un proyecto con su propio agente.':
     'Your Claude Code, turned into a city. Each building is a company or a big project, and each office is a project with its own agent.',
-  'Office trabaja con tu propia cuenta de Claude. Si ya usas Claude Code, no tienes que hacer nada más.':
-    'Office works with your own Claude account. If you already use Claude Code, there\'s nothing else to do.',
+  'Workburg trabaja con tu propia cuenta de Claude. Si ya usas Claude Code, no tienes que hacer nada más.':
+    'Workburg works with your own Claude account. If you already use Claude Code, there\'s nothing else to do.',
   'Empezar': 'Get started',
   'No uso Claude: trabajo con ChatGPT o Gemini': 'I don\'t use Claude: I work with ChatGPT or Gemini',
   'Por ejemplo: Ada': 'For example: Ada',
@@ -105,8 +105,8 @@ export default {
   'Listo: {name} cambió de lugar.': 'Done: {name} has moved.',
   '¿Quitar {name} de la ciudad?': 'Remove {name} from the city?',
   'El edificio desaparece del mapa junto con sus oficinas.': 'The building disappears from the map along with its offices.',
-  'Su carpeta ({folder}) y sus archivos no se tocan. Office guarda sus datos por si lo quieres de vuelta.':
-    'Its folder ({folder}) and its files are not touched. Office keeps its data in case you want it back.',
+  'Su carpeta ({folder}) y sus archivos no se tocan. Workburg guarda sus datos por si lo quieres de vuelta.':
+    'Its folder ({folder}) and its files are not touched. Workburg keeps its data in case you want it back.',
   '{name} ya no está en la ciudad.': '{name} is no longer in the city.',
   'Quitar de la ciudad': 'Remove from the city',
   'Toca un terreno libre para poner: {item}. Clic derecho y arrastrar mueve la cámara.':
@@ -142,8 +142,8 @@ export default {
   'Usar para agentes nuevos': 'Use for new agents',
   'Usa {account}.': 'Uses {account}.',
   '🧠 Proveedores de IA': '🧠 AI providers',
-  'Cada agente de tu ciudad puede trabajar con una IA distinta. Tú usas tu propia cuenta de cada una: inicias sesión en la página oficial del proveedor y Office nunca ve tu contraseña.':
-    'Each agent in your city can work with a different AI. You use your own account for each one: you sign in on the provider\'s official page and Office never sees your password.',
+  'Cada agente de tu ciudad puede trabajar con una IA distinta. Tú usas tu propia cuenta de cada una: inicias sesión en la página oficial del proveedor y Workburg nunca ve tu contraseña.':
+    'Each agent in your city can work with a different AI. You use your own account for each one: you sign in on the provider\'s official page and Workburg never sees your password.',
   'Para cambiar la IA de un agente que ya existe, abre su chat y dale ✏️. Los permisos, los modos y las reglas son los de cada proveedor, tal cual.':
     'To change the AI of an existing agent, open its chat and tap ✏️. Permissions, modes and rules are each provider\'s own, as is.',
   'Cerrar': 'Close',
@@ -158,8 +158,8 @@ export default {
   'Ponle un título a tu sugerencia.': 'Give your suggestion a title.',
   'Se abrió GitHub con tu sugerencia lista: revisa y dale «Submit new issue».': 'GitHub opened with your suggestion ready: review it and click “Submit new issue”.',
   '💡 Sugerencias': '💡 Suggestions',
-  '¿Qué le cambiarías a Office? Lo leemos todo.': 'What would you change about Office? We read everything.',
-  ' Incluir la versión de Office y el sistema operativo': ' Include the Office version and the operating system',
+  '¿Qué le cambiarías a Workburg? Lo leemos todo.': 'What would you change about Workburg? We read everything.',
+  ' Incluir la versión de Workburg y el sistema operativo': ' Include the Workburg version and the operating system',
   'Esto es exactamente lo que se envía': 'This is exactly what gets sent',
   'Se abre GitHub (github.com/{repo}) para que lo publiques con tu cuenta. No se manda código, archivos ni conversaciones. La sugerencia queda pública.':
     'GitHub opens (github.com/{repo}) so you can post it with your account. No code, files or conversations are sent. The suggestion will be public.',
@@ -172,15 +172,15 @@ export default {
   '¡Listo! Tu cuenta de Claude quedó conectada.': 'Done! Your Claude account is connected.',
   'No se completó el inicio de sesión. Intenta de nuevo.': 'Sign-in wasn\'t completed. Try again.',
   '🔌 Conecta tu cuenta de Claude': '🔌 Connect your Claude account',
-  'Office trabaja con tu propio Claude Code, y todavía no tiene una sesión iniciada en esta computadora.':
-    'Office works with your own Claude Code, and it isn\'t signed in on this computer yet.',
+  'Workburg trabaja con tu propio Claude Code, y todavía no tiene una sesión iniciada en esta computadora.':
+    'Workburg works with your own Claude Code, and it isn\'t signed in on this computer yet.',
   'Abre Claude Code (la app de escritorio o la terminal) e inicia sesión. Después regresa aquí y dale «Ya inicié sesión».':
     'Open Claude Code (the desktop app or the terminal) and sign in. Then come back here and click “I already signed in”.',
   '📥 Descargar Claude': '📥 Download Claude',
   'Todavía no veo la sesión.': 'I don\'t see the session yet.',
   'Ya inicié sesión': 'I already signed in',
-  'Office usa tu cuenta de Claude para que los agentes trabajen. Inicias sesión en la página oficial de Anthropic: Office nunca ve tu contraseña.':
-    'Office uses your Claude account so the agents can work. You sign in on Anthropic\'s official page: Office never sees your password.',
+  'Workburg usa tu cuenta de Claude para que los agentes trabajen. Inicias sesión en la página oficial de Anthropic: Workburg nunca ve tu contraseña.':
+    'Workburg uses your Claude account so the agents can work. You sign in on Anthropic\'s official page: Workburg never sees your password.',
   'Necesitas una suscripción de Claude (Pro o Max), o una cuenta de Anthropic Console con saldo para la API.':
     'You need a Claude subscription (Pro or Max), or an Anthropic Console account with API credit.',
   'Iniciar sesión con Claude': 'Sign in with Claude',
@@ -199,18 +199,18 @@ export default {
   "Versión {version}": "Version {version}",
   "Reiniciar para actualizar": "Restart to update",
   "Actualizando…": "Updating…",
-  "Hay una versión nueva de Office": "A new version of Office is available",
+  "Hay una versión nueva de Workburg": "A new version of Workburg is available",
   "Seguir trabajando": "Keep working",
   "Después": "Later",
   "Actualizar ahora": "Update now",
   "Abrir la descarga": "Open the download",
   "Detenerlos y reiniciar": "Stop them and restart",
   "Reiniciar e instalar": "Restart and install",
-  "⬆ Office {version}": "⬆ Office {version}",
+  "⬆ Workburg {version}": "⬆ Workburg {version}",
   "Tienes la {current}. Tu ciudad y tus conversaciones se conservan.": "You have {current}. Your city and your conversations are kept.",
   "Ver esta versión en GitHub": "See this version on GitHub",
   "En este sistema la instalación es manual: descarga la versión nueva y reemplaza la app.": "On this system the install is manual: download the new version and replace the app.",
   "La descarga está lista. Hay agentes trabajando ({n}); puedes esperar a que terminen.": "The download is ready. Some agents are working ({n}); you can wait for them to finish.",
-  "Instalando… Office se abre solo en un momento.": "Installing… Office will open by itself in a moment.",
+  "Instalando… Workburg se abre solo en un momento.": "Installing… Workburg will open by itself in a moment.",
   "No se pudo descargar: {error}": "Couldn't download: {error}",
 };

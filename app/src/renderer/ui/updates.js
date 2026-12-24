@@ -33,7 +33,7 @@ export class UpdatesUi {
     const { phase, version, percent } = this.status;
     if (phase === 'idle') return null;
     const label = { available: t('Versión {version}', { version }), downloading: `${percent ?? 0}%`, ready: t('Reiniciar para actualizar'), installing: t('Actualizando…') }[phase];
-    return h('button', { class: 'pixel-btn small primary', title: t('Hay una versión nueva de Office'), 'data-test': 'update-button', onclick: () => this.open() }, `⬆ ${label}`);
+    return h('button', { class: 'pixel-btn small primary', title: t('Hay una versión nueva de Workburg'), 'data-test': 'update-button', onclick: () => this.open() }, `⬆ ${label}`);
   }
 
   open() {
@@ -56,14 +56,14 @@ export class UpdatesUi {
     }[phase];
     const text = notesText(notes);
     this.view.replaceChildren(
-      h('h2', {}, t('⬆ Office {version}', { version })),
+      h('h2', {}, t('⬆ Workburg {version}', { version })),
       h('p', { class: 'muted' }, t('Tienes la {current}. Tu ciudad y tus conversaciones se conservan.', { current })),
       ...(text ? [h('pre', { class: 'update-notes' }, text)] : []),
       h('button', { class: 'link-btn', type: 'button', onclick: () => window.office.openUpdatePage() }, t('Ver esta versión en GitHub')),
       ...(phase === 'available' && !canInstall ? [h('p', {}, t('En este sistema la instalación es manual: descarga la versión nueva y reemplaza la app.'))] : []),
       ...(phase === 'downloading' ? [h('progress', { class: 'update-progress', max: 100, value: String(percent ?? 0) }), h('p', {}, t('Descargando… {percent}%', { percent: percent ?? 0 }))] : []),
       ...(phase === 'ready' && busy ? [h('p', {}, t('La descarga está lista. Hay agentes trabajando ({n}); puedes esperar a que terminen.', { n: busy }))] : []),
-      ...(phase === 'installing' ? [h('p', {}, t('Instalando… Office se abre solo en un momento.'))] : []),
+      ...(phase === 'installing' ? [h('p', {}, t('Instalando… Workburg se abre solo en un momento.'))] : []),
       ...(error ? [h('p', { class: 'update-error', 'data-test': 'update-error' }, t('No se pudo descargar: {error}', { error }))] : []),
       ...(phase === 'installing' ? [] : [h('div', { class: 'form-actions' }, later, main)]),
     );

@@ -1,6 +1,6 @@
 // AI providers: which account each agent thinks with. Claude is built in; for
-// ChatGPT and Gemini, Office installs the vendor's own agent (Codex, Gemini
-// CLI) and runs its sign-in. The browser opens the vendor's page: Office never
+// ChatGPT and Gemini, Workburg installs the vendor's own agent (Codex, Gemini
+// CLI) and runs its sign-in. The browser opens the vendor's page: Workburg never
 // sees a password.
 import { closeModal, h, openModal, toast } from './dom.js';
 import { t } from '../i18n.js';
@@ -140,7 +140,7 @@ export function openProviders({ onChange, onClose, focus } = {}) {
   function draw() {
     root.replaceChildren(
       h('h2', {}, t('🧠 Proveedores de IA')),
-      h('p', {}, t('Cada agente de tu ciudad puede trabajar con una IA distinta. Tú usas tu propia cuenta de cada una: inicias sesión en la página oficial del proveedor y Office nunca ve tu contraseña.')),
+      h('p', {}, t('Cada agente de tu ciudad puede trabajar con una IA distinta. Tú usas tu propia cuenta de cada una: inicias sesión en la página oficial del proveedor y Workburg nunca ve tu contraseña.')),
       ...providers.map(row),
       h('p', { class: 'muted' }, t('Para cambiar la IA de un agente que ya existe, abre su chat y dale ✏️. Los permisos, los modos y las reglas son los de cada proveedor, tal cual.')),
       h('div', { class: 'form-actions' }, h('button', { class: 'pixel-btn', type: 'button', 'data-test': 'providers-close', onclick: () => (closeModal(), onClose?.()) }, t('Cerrar'))),

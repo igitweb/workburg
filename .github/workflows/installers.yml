@@ -1,4 +1,4 @@
-# Builds the Office installers on each operating system (the SDK ships a
+# Builds the Workburg installers on each operating system (the SDK ships a
 # platform-specific Claude Code binary, so each one is built natively), then
 # opens the packaged app once (OFFICE_SELFTEST=smoke) before keeping it.
 # - Pull requests and pushes to main: builds the unpacked app (no installer) and
@@ -64,20 +64,20 @@ jobs:
       - name: Smoke test (macOS)
         if: runner.os == 'macOS'
         timeout-minutes: 5
-        run: '"release/mac-arm64/Office by igitweb.app/Contents/MacOS/Office by igitweb"'
+        run: '"release/mac-arm64/Workburg by igitweb.app/Contents/MacOS/Workburg by igitweb"'
       - name: Smoke test (Windows)
         if: runner.os == 'Windows'
         timeout-minutes: 5
         shell: pwsh
         run: |
-          $process = Start-Process -FilePath "release/win-unpacked/Office by igitweb.exe" -Wait -PassThru
-          Write-Host "Office exit code: $($process.ExitCode)"
+          $process = Start-Process -FilePath "release/win-unpacked/Workburg by igitweb.exe" -Wait -PassThru
+          Write-Host "Workburg exit code: $($process.ExitCode)"
           if ($process.ExitCode -ne 0) { exit 1 }
-          if (Get-Process -Name "Office by igitweb" -ErrorAction SilentlyContinue) { Write-Error "Office is still running after quitting"; exit 1 }
+          if (Get-Process -Name "Workburg by igitweb" -ErrorAction SilentlyContinue) { Write-Error "Workburg is still running after quitting"; exit 1 }
       - name: Smoke test (Linux)
         if: runner.os == 'Linux'
         timeout-minutes: 5
-        run: xvfb-run -a release/linux-unpacked/office-by-igitweb --no-sandbox
+        run: xvfb-run -a release/linux-unpacked/workburg --no-sandbox
 
       - uses: actions/upload-artifact@v5
         if: always()
@@ -123,5 +123,5 @@ jobs:
         run: >
           gh release create "${GITHUB_REF_NAME}" dist/*
           --repo "${GITHUB_REPOSITORY}" --draft --prerelease
-          --title "Office by igitweb ${GITHUB_REF_NAME#v}"
+          --title "Workburg by igitweb ${GITHUB_REF_NAME#v}"
           --notes-file notes.md

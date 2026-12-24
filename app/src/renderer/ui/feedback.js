@@ -23,7 +23,7 @@ export async function openFeedback() {
       t('Título: {title}', { title: title.value.trim() || '…' }),
       '',
       body.value.trim() || '…',
-      system.checked ? `\n---\nOffice ${info.version} · ${info.platform} ${info.arch} (${info.osRelease})` : '',
+      system.checked ? `\n---\nWorkburg ${info.version} · ${info.platform} ${info.arch} (${info.osRelease})` : '',
     ].join('\n');
   };
   title.addEventListener('input', update);
@@ -44,11 +44,11 @@ export async function openFeedback() {
         },
       },
       h('h2', {}, t('💡 Sugerencias')),
-      h('p', {}, t('¿Qué le cambiarías a Office? Lo leemos todo.')),
+      h('p', {}, t('¿Qué le cambiarías a Workburg? Lo leemos todo.')),
       kinds,
       title,
       body,
-      h('label', { class: 'check-row' }, system, t(' Incluir la versión de Office y el sistema operativo')),
+      h('label', { class: 'check-row' }, system, t(' Incluir la versión de Workburg y el sistema operativo')),
       h('div', { class: 'picker-title' }, t('Esto es exactamente lo que se envía')),
       preview,
       h('p', { class: 'muted' }, t('Se abre GitHub (github.com/{repo}) para que lo publiques con tu cuenta. No se manda código, archivos ni conversaciones. La sugerencia queda pública.', { repo: info.feedbackRepo })),

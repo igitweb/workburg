@@ -5,14 +5,15 @@ All notable changes to Office by igitweb. The format follows [Keep a Changelog](
 ## [Unreleased]
 
 ### Changed
-- **Office is now free and open source** (Apache 2.0 for code, CC BY 4.0 for art).
+- **New name: Office by igitweb is now Workburg by igitweb.** Your city, conversations and settings stay where they were (`~/.office`). On macOS, delete the old "Office by igitweb" app after installing this one.
+- **The app is now free and open source** (Apache 2.0 for code, CC BY 4.0 for art).
 - Removed the 14-day trial and the license screen.
 - The 💡 suggestions button files issues in this repository.
 
 ### Added
-- **Updates from the app:** Office tells you when there is a new version. On Windows and Linux one click downloads and installs it; on macOS it opens the download page until the app is signed.
+- **Updates from the app:** Workburg tells you when there is a new version. On Windows and Linux one click downloads and installs it; on macOS it opens the download page until the app is signed.
 - **Model picker:** choose the Claude model in each agent's chat, or use one for every agent.
-- **English interface.** Office follows the system language (Spanish or English) and can be switched from the top bar. Translations live in `app/src/locales/`.
+- **English interface.** Workburg follows the system language (Spanish or English) and can be switched from the top bar. Translations live in `app/src/locales/`.
 - **Other AI providers:** each agent can work with Claude, ChatGPT (Codex agent) or Gemini (Gemini CLI), using the user's own subscription, over the Agent Client Protocol (ACP). Not yet tested with real accounts.
 - Community files: contributing guide, code of conduct, security policy, issue and PR templates.
 - CI runs the smoke test on every pull request.

@@ -1,4 +1,4 @@
-// Office renderer: app state, navigation between city, building and office,
+// Workburg renderer: app state, navigation between city, building and office,
 // and the side panel (chat, board, file cabinet).
 import { MEETING_SPOT, SceneManager, buildBuilding, buildCity, buildOffice, floorsOf, officeSpot } from './iso/scenes.js';
 import { freePlots, mapBounds } from '../main/cityMap.js';
@@ -327,7 +327,7 @@ function renderHud() {
     );
   }
   document.getElementById('hud').replaceChildren(
-    h('div', { class: 'hud-left' }, h('span', { class: 'logo' }, 'OFFICE', h('small', { class: 'logo-by' }, 'by igitweb')), ...crumbs),
+    h('div', { class: 'hud-left' }, h('span', { class: 'logo' }, 'WORKBURG', h('small', { class: 'logo-by' }, 'by igitweb')), ...crumbs),
     h(
       'div',
       { class: 'hud-right' },
@@ -536,7 +536,7 @@ function packsDialog() {
       h('p', {}, t('Un paquete reemplaza edificios, alcaldía, decoración y muebles por dibujos tuyos en PNG. Lo que no traiga se sigue dibujando con su skin base.')),
       h('p', { class: 'muted' }, t('Paquetes instalados: {list}.', { list: packs.length ? packs.map((p) => p.name).join(', ') : t('ninguno todavía') })),
       h('div', { class: 'picker-title' }, t('Empezar uno nuevo')),
-      h('p', { class: 'muted' }, t('Office exporta la skin actual ({skin}) como plantilla: un PNG por pieza, listo para pintarle encima.', { skin: skin.label })),
+      h('p', { class: 'muted' }, t('Workburg exporta la skin actual ({skin}) como plantilla: un PNG por pieza, listo para pintarle encima.', { skin: skin.label })),
       nameInput,
       h(
         'div',
@@ -755,5 +755,5 @@ window.__officeTest = {
 };
 
 start().catch((error) => {
-  document.body.append(h('pre', { class: 'fatal' }, t('Office no pudo arrancar:\n{error}', { error: error.stack ?? error })));
+  document.body.append(h('pre', { class: 'fatal' }, t('Workburg no pudo arrancar:\n{error}', { error: error.stack ?? error })));
 });

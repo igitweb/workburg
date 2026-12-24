@@ -1,4 +1,4 @@
-// Office main process: owns the city data, the agents and file access.
+// Workburg main process: owns the city data, the agents and file access.
 import { app, BrowserWindow, ipcMain, dialog, net, protocol, session, shell } from 'electron';
 import { currentLanguage, setLanguage, t } from './i18n.js';
 import fs from 'node:fs';
@@ -258,7 +258,7 @@ app.whenReady().then(() => {
     minWidth: 960,
     minHeight: 640,
     backgroundColor: '#14162a',
-    title: 'Office by igitweb',
+    title: 'Workburg by igitweb',
     webPreferences: {
       preload: path.join(here, '..', 'preload.cjs'),
       contextIsolation: true,

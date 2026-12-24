@@ -141,7 +141,7 @@ export class Builder {
         { class: 'form' },
         h('h2', {}, t('¿Quitar {name} de la ciudad?', { name: building.name })),
         h('p', {}, t('El edificio desaparece del mapa junto con sus oficinas.')),
-        h('p', { class: 'muted' }, t('Su carpeta ({folder}) y sus archivos no se tocan. Office guarda sus datos por si lo quieres de vuelta.', { folder: building.folder })),
+        h('p', { class: 'muted' }, t('Su carpeta ({folder}) y sus archivos no se tocan. Workburg guarda sus datos por si lo quieres de vuelta.', { folder: building.folder })),
         h(
           'div',
           { class: 'form-actions' },

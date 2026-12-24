@@ -1,5 +1,5 @@
 // Folder trust, shared with Claude Code: until a folder is trusted, Claude Code
-// ignores its project allow rules. Office asks the same question the CLI asks.
+// ignores its project allow rules. Workburg asks the same question the CLI asks.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

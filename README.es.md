@@ -1,16 +1,16 @@
-# Office by igitweb
+# Workburg by igitweb
 
 **Tu computadora convertida en una ciudad pixel art donde trabajan tus agentes de IA.**
 
-Office es una app de escritorio, gratis y de código abierto, para usar [Claude Code](https://code.claude.com) sin pelearte con la terminal. Cada carpeta de tu computadora se vuelve una oficina con su propio agente; las empresas son edificios con director y sala de juntas, y el asistente general despacha desde la alcaldía.
+Workburg es una app de escritorio, gratis y de código abierto, para usar [Claude Code](https://code.claude.com) sin pelearte con la terminal. Cada carpeta de tu computadora se vuelve una oficina con su propio agente; las empresas son edificios con director y sala de juntas, y el asistente general despacha desde la alcaldía.
 
 [English version](README.md) · [Descargas](https://github.com/kaayro/office/releases) · [Sugerencias y errores](https://github.com/kaayro/office/issues) · [Cómo contribuir](CONTRIBUTING.es.md)
 
-![La ciudad de Office](docs/img/ciudad.png)
+![La ciudad de Workburg](docs/img/ciudad.png)
 
-> Office habla **español e inglés** y usa el idioma de tu sistema; lo puedes cambiar desde la barra de arriba. ¿Lo quieres en tu idioma? Mira [Traducciones](CONTRIBUTING.es.md#traducciones).
+> Workburg habla **español e inglés** y usa el idioma de tu sistema; lo puedes cambiar desde la barra de arriba. ¿Lo quieres en tu idioma? Mira [Traducciones](CONTRIBUTING.es.md#traducciones).
 
-> ⚠️ **Beta.** Office funciona, pero todavía está verde: espera cambios y algún error. Cuéntanos lo que encuentres con el botón 💡 de la app.
+> ⚠️ **Beta.** Workburg funciona, pero todavía está verde: espera cambios y algún error. Cuéntanos lo que encuentres con el botón 💡 de la app.
 
 ## Lo que hace
 
@@ -25,7 +25,7 @@ Office es una app de escritorio, gratis y de código abierto, para usar [Claude 
   | Junta general | El asistente reparte trabajo entre edificios |
   | Post-its | Las tareas de cada agente |
 
-- **Los mismos permisos que la terminal.** Office no inventa reglas: usa tus `settings.json`, hooks, modos de permiso y `CLAUDE.md` tal cual. Cuando un agente quiere escribir un archivo o correr un comando, te aparece una tarjeta para **Permitir** o **Negar**.
+- **Los mismos permisos que la terminal.** Workburg no inventa reglas: usa tus `settings.json`, hooks, modos de permiso y `CLAUDE.md` tal cual. Cuando un agente quiere escribir un archivo o correr un comando, te aparece una tarjeta para **Permitir** o **Negar**.
 - **Pizarra.** Un lienzo infinito con notas, flechas, marcos, bocetos, imágenes y links. El agente la lee, te repite lo que entendió y espera tu visto bueno antes de trabajar.
 - **Pantalla.** Navegador, visor de PDF, video, imágenes y presentaciones en Markdown, más la terminal del agente en solo lectura.
 - **Juntas.** El director o el alcalde reparten encargos; los mensajeros caminan por las calles y los reportes regresan solos.
@@ -47,19 +47,19 @@ Descarga el instalador de tu sistema en [Releases](https://github.com/kaayro/off
 |---|---|---|
 | macOS (Apple Silicon) | `.dmg` | Sin firma todavía: la primera vez, clic derecho sobre la app → **Abrir**. |
 | Windows 10/11 | `.exe` | Sin firma todavía: en el aviso de SmartScreen, **Más información** → **Ejecutar de todas formas**. Se instala en tu usuario, sin pedir administrador. |
-| Linux (x64) | `.AppImage` | `chmod +x Office*.AppImage` y ábrelo. |
+| Linux (x64) | `.AppImage` | `chmod +x Workburg*.AppImage` y ábrelo. |
 
-**Requisitos:** una cuenta de [Claude](https://claude.ai) (Pro, Max, Team o Enterprise) o de Anthropic Console. No hace falta instalar Claude Code: Office trae el suyo y, si no tienes sesión, te guía para iniciarla en la página oficial de Anthropic. Office nunca ve tu contraseña.
+**Requisitos:** una cuenta de [Claude](https://claude.ai) (Pro, Max, Team o Enterprise) o de Anthropic Console. No hace falta instalar Claude Code: Workburg trae el suyo y, si no tienes sesión, te guía para iniciarla en la página oficial de Anthropic. Workburg nunca ve tu contraseña.
 
-> Varios agentes trabajando a la vez usan tu límite de Claude más rápido. Office no cobra nada; lo que consumes es de tu propia cuenta.
+> Varios agentes trabajando a la vez usan tu límite de Claude más rápido. Workburg no cobra nada; lo que consumes es de tu propia cuenta.
 
-**Actualizaciones:** desde la 0.8.0, Office muestra un botón ⬆ cuando hay una versión nueva. En Windows y Linux se descarga e instala con un clic; en macOS abre la página de descarga (Apple solo deja actualizarse solas a las apps firmadas). Cada versión también queda en Releases con sus notas y sus instaladores.
+**Actualizaciones:** desde la 0.8.0, Workburg muestra un botón ⬆ cuando hay una versión nueva. En Windows y Linux se descarga e instala con un clic; en macOS abre la página de descarga (Apple solo deja actualizarse solas a las apps firmadas). Cada versión también queda en Releases con sus notas y sus instaladores.
 
 ## Privacidad y seguridad
 
-- Todo corre en tu computadora. Office no tiene servidor ni recoge datos. Solo le pregunta a GitHub si hay una versión nueva.
+- Todo corre en tu computadora. Workburg no tiene servidor ni recoge datos. Solo le pregunta a GitHub si hay una versión nueva.
 - Los agentes solo hacen lo que tus permisos de Claude Code dejan; lo demás te lo preguntan.
-- La primera vez que un agente entra a una carpeta, Office te pide confirmar que confías en ella, igual que la terminal.
+- La primera vez que un agente entra a una carpeta, Workburg te pide confirmar que confías en ella, igual que la terminal.
 - El botón 💡 solo abre GitHub con un issue que tú revisas y publicas con tu cuenta.
 - ¿Encontraste una vulnerabilidad? Repórtala en privado, como explica [SECURITY.md](SECURITY.md).
 
@@ -98,4 +98,4 @@ Necesitas Node.js 22 o más reciente. La guía de desarrollo, la arquitectura y 
 - El arte pixel (personajes, edificios, muebles, decoración e ícono) es [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
 - Los instaladores incluyen el ejecutable de **Claude Code**, que es de Anthropic y **no** es software libre; se rige por los [términos de Anthropic](https://code.claude.com/docs/en/legal-and-compliance). Detalles en [NOTICE](NOTICE).
 
-Office by igitweb es un proyecto independiente de [IGITWEB](https://github.com/kaayro). No es un producto oficial de Anthropic, OpenAI ni Google. Claude y Claude Code son marcas de Anthropic.
+Workburg by igitweb es un proyecto independiente de [IGITWEB](https://github.com/kaayro). No es un producto oficial de Anthropic, OpenAI ni Google. Claude y Claude Code son marcas de Anthropic.

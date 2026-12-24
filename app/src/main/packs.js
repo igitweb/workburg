@@ -56,13 +56,13 @@ export function writePack({ name, base, sprites }) {
   fs.writeFileSync(
     path.join(dir, 'LEEME.txt'),
     [
-      t('Paquete de sprites «{name}» para Office.', { name }),
+      t('Paquete de sprites «{name}» para Workburg.', { name }),
       '',
       t('Cada PNG reemplaza una pieza dibujada por código. Píntalos encima, sin cambiar su nombre.'),
       t('1 pixel del PNG = 1 pixel de arte. Puedes cambiar el tamaño del lienzo; si lo haces, ajusta "anchor" en skin.json:'),
       t('es el pixel (x, y) que toca el piso (el centro del terreno, o la esquina de atrás en los tapetes).'),
       t('Borra del skin.json las piezas que no quieras reemplazar: esas se siguen dibujando con la skin base.'),
-      t('Luego, en Office, elige este paquete en el selector de skins (🎨).'),
+      t('Luego, en Workburg, elige este paquete en el selector de skins (🎨).'),
     ].join('\n'),
   );
   return { id, dir };

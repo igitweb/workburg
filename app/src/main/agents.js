@@ -21,11 +21,11 @@ import path from 'node:path';
 
 const ASSIGN_TOOL = 'mcp__office__assign_task';
 const TEAM_TOOL = 'mcp__office__list_team';
-// Office's own tools that only touch Office itself (its whiteboard and screen): no permission card.
+// Workburg's own tools that only touch Workburg itself (its whiteboard and screen): no permission card.
 const ROOM_TOOLS = ['mcp__office__read_whiteboard', 'mcp__office__add_to_whiteboard', 'mcp__office__show_on_screen'];
 const shortName = (tool) => tool.replace('mcp__office__', '');
 
-// Agents that are not Claude keep their conversation in Office's own transcript.
+// Agents that are not Claude keep their conversation in Workburg's own transcript.
 const transcriptFile = (agentId) => path.join(dataDir, 'transcripts', `${agentId}.jsonl`);
 
 // The room (whiteboard and screen) of an agent: the hall, its meeting room or its office.
@@ -51,14 +51,14 @@ export class AgentManager {
 
   // ---------- Prompts and meeting tools ----------
   systemPromptFor(found) {
-    const intro = 'In this app (Office, a visual interface for Claude Code shaped like a city)';
+    const intro = 'In this app (Workburg, a visual interface for Claude Code shaped like a city)';
     const plain = 'The user may not know how to use a terminal: explain things simply and in the language the user writes in.';
     const provider = providerOf(found.agent);
     // Claude gets these lines as its system prompt; other agents get them with their first message.
     const other =
       provider === 'claude'
         ? null
-        : 'These are standing instructions from the Office app, not a request from the user. Your Office tools come from the MCP server named "office". If the folder has a CLAUDE.md file, read it and follow it as project instructions, together with your own instruction files.';
+        : 'These are standing instructions from the Workburg app, not a request from the user. Your Workburg tools come from the MCP server named "office". If the folder has a CLAUDE.md file, read it and follow it as project instructions, together with your own instruction files.';
     const tasks = 'Track multi-step work with your task list tool: those tasks appear as post-its on your board.';
     const room = [
       'Your room has a whiteboard: the user lays out ideas there with notes, boxes, frames, arrows, sketches, images, links and files. Read it with read_whiteboard whenever the user mentions the whiteboard ("pizarra"). Arrows mean connections or order; frames group related items.',
@@ -138,7 +138,7 @@ export class AgentManager {
       ),
       tool(
         'show_on_screen',
-        "Show something on your room's screen in Office: a web page (url, for example http://localhost:3000) or a file of your folder (path, relative to it: video, PDF, image, or a Markdown presentation with slides separated by ---).",
+        "Show something on your room's screen in Workburg: a web page (url, for example http://localhost:3000) or a file of your folder (path, relative to it: video, PDF, image, or a Markdown presentation with slides separated by ---).",
         { url: z.string().optional(), path: z.string().optional(), title: z.string().optional() },
         async ({ url, path: relativePath, title }) => {
           if (url && !/^https?:\/\//.test(url)) return { ...text('Only http:// or https:// addresses.'), isError: true };
@@ -254,7 +254,7 @@ export class AgentManager {
     const providerId = providerOf(found.agent);
     if (providerId !== 'claude') {
       const provider = PROVIDERS[providerId];
-      // Same as allowedTools below: Office's own room tools never need a card.
+      // Same as allowedTools below: Workburg's own room tools never need a card.
       const free = (leads ? [TEAM_TOOL, ...ROOM_TOOLS] : ROOM_TOOLS).map(shortName);
       const session = createAcpSession({
         provider,
@@ -292,7 +292,7 @@ export class AgentManager {
     return session;
   }
 
-  // Human wording for Office's own tools on permission cards.
+  // Human wording for Workburg's own tools on permission cards.
   describeOfficeTool({ toolName, input }) {
     if (toolName !== ASSIGN_TOOL) return undefined;
     const target = findTarget(this.getCity(), input?.to);
@@ -395,7 +395,7 @@ export class AgentManager {
   sendMessage(agentId, text) {
     const newName = this.renamed?.get(agentId);
     if (newName) this.renamed.delete(agentId);
-    this.ensureSession(agentId).send(newName ? `(Nota de Office: ahora te llamas «${newName}».)\n\n${text}` : text);
+    this.ensureSession(agentId).send(newName ? `(Nota de Workburg: ahora te llamas «${newName}».)\n\n${text}` : text);
   }
 
   // A running conversation keeps its old system prompt: tell the agent with its next message.

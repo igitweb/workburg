@@ -1,6 +1,6 @@
-// "Connect your Claude account": for people who never used Claude Code. Office
+// "Connect your Claude account": for people who never used Claude Code. Workburg
 // runs the official `claude auth login`; the browser opens Anthropic's page and
-// Office waits until the session exists. Office never sees the password.
+// Workburg waits until the session exists. Workburg never sees the password.
 import { h, openModal, toast } from './dom.js';
 import { t } from '../i18n.js';
 
@@ -83,7 +83,7 @@ function showConnect({ guided, resolve, onSkip }) {
     const parts = [h('h2', {}, t('🔌 Conecta tu cuenta de Claude'))];
     if (!guided) {
       parts.push(
-        h('p', {}, t('Office trabaja con tu propio Claude Code, y todavía no tiene una sesión iniciada en esta computadora.')),
+        h('p', {}, t('Workburg trabaja con tu propio Claude Code, y todavía no tiene una sesión iniciada en esta computadora.')),
         h('p', {}, t('Abre Claude Code (la app de escritorio o la terminal) e inicia sesión. Después regresa aquí y dale «Ya inicié sesión».')),
         h(
           'div',
@@ -94,7 +94,7 @@ function showConnect({ guided, resolve, onSkip }) {
       );
     } else if (state.phase === 'choose') {
       parts.push(
-        h('p', {}, t('Office usa tu cuenta de Claude para que los agentes trabajen. Inicias sesión en la página oficial de Anthropic: Office nunca ve tu contraseña.')),
+        h('p', {}, t('Workburg usa tu cuenta de Claude para que los agentes trabajen. Inicias sesión en la página oficial de Anthropic: Workburg nunca ve tu contraseña.')),
         h('p', { class: 'muted' }, t('Necesitas una suscripción de Claude (Pro o Max), o una cuenta de Anthropic Console con saldo para la API.')),
         state.error ? h('p', { class: 'form-error', 'data-test': 'claude-error' }, state.error) : null,
         h('button', { class: 'pixel-btn primary big', 'data-test': 'claude-login', onclick: () => start('claudeai') }, t('Iniciar sesión con Claude')),
