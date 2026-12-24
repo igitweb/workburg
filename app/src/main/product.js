@@ -7,6 +7,9 @@ import { t } from './i18n.js';
 export const PRODUCT = {
   // The project's repository: suggestions arrive as GitHub issues.
   feedbackRepo: process.env.OFFICE_FEEDBACK_REPO ?? 'kaayro/office',
+  // Public repository whose releases Office updates from. It must match
+  // build.publish in package.json. Move both when the main repository opens.
+  releasesRepo: 'kaayro/office-feedback',
   // Guided sign-in: when Claude has no session, onboarding offers to run the
   // official `claude auth login`. ⚠️ Confirm with Anthropic that a third-party
   // app may start this login; turn it off with

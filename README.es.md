@@ -53,9 +53,11 @@ Descarga el instalador de tu sistema en [Releases](https://github.com/kaayro/off
 
 > Varios agentes trabajando a la vez usan tu límite de Claude más rápido. Office no cobra nada; lo que consumes es de tu propia cuenta.
 
+**Actualizaciones:** desde la 0.8.0, Office muestra un botón ⬆ cuando hay una versión nueva. En Windows y Linux se descarga e instala con un clic; en macOS abre la página de descarga (Apple solo deja actualizarse solas a las apps firmadas). Cada versión también queda en Releases con sus notas y sus instaladores.
+
 ## Privacidad y seguridad
 
-- Todo corre en tu computadora. Office no tiene servidor ni recoge datos.
+- Todo corre en tu computadora. Office no tiene servidor ni recoge datos. Solo le pregunta a GitHub si hay una versión nueva.
 - Los agentes solo hacen lo que tus permisos de Claude Code dejan; lo demás te lo preguntan.
 - La primera vez que un agente entra a una carpeta, Office te pide confirmar que confías en ella, igual que la terminal.
 - El botón 💡 solo abre GitHub con un issue que tú revisas y publicas con tu cuenta.

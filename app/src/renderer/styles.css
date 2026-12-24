@@ -340,3 +340,8 @@ select { width: auto; }
 /* Language picker: top bar and welcome screen */
 .language-select { max-width: 9.5em; }
 .onboarding-language { display: flex; justify-content: flex-end; margin-bottom: -8px; }
+
+/* New version dialog */
+.update-notes { max-height: 240px; overflow: auto; white-space: pre-wrap; margin: 0; padding: 10px; background: rgba(0, 0, 0, 0.25); font: inherit; font-size: 12px; }
+.update-progress { width: 100%; height: 18px; accent-color: var(--accent, #e9a23b); }
+.update-error { color: #ff9a8b; }

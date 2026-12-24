@@ -142,6 +142,17 @@ La interfaz habla español e inglés (2026-12-17). Usa el idioma del sistema; se
 ## Modelo de Claude
 El chat de cada agente de Claude trae un selector de modelo (2026-12-23). La lista la da Claude Code según la cuenta (`supportedModels()`), sin mandar mensajes ni gastar uso. El cambio aplica en la conversación abierta y se guarda en el agente (`agent.model`). «Usar en todos» lo guarda en `settings.defaultModel` y borra la elección de cada agente. Sin elegir nada, manda la configuración de Claude Code. `OFFICE_SELFTEST=model` lo prueba con un agente real (gasta un poco de uso).
 
+## Actualizaciones y cómo publicar una versión
+`src/main/updates.js` (electron-updater) revisa las Releases 8 segundos después de abrir y luego cada 4 horas. Nada se descarga sin que el usuario dé clic, y si hay agentes trabajando pregunta antes de reiniciar. En Mac solo abre la página de descarga, porque la app no está firmada.
+
+Mientras el repo principal sea privado, las versiones se publican en `kaayro/office-feedback`. ⚠️ No archivar ni renombrar ese repo mientras haya copias instaladas que se actualicen de ahí. Para mudarlo: `build.publish` en `package.json` y `releasesRepo` en `product.js`, publicando una última versión en el repo anterior.
+
+1. Sube `version` en `package.json` y pasa lo de «Unreleased» de `CHANGELOG.md` a su sección `## [x.y.z] - fecha`. Esas notas son las que Office muestra.
+2. Sube el tag `vx.y.z`: Actions arma los instaladores y una Release en borrador.
+3. Publica la Release con **todos** los archivos, incluidos `latest.yml`, `latest-linux.yml`, `latest-mac.yml` y los `.blockmap`, con sus nombres intactos. Sin los `latest*.yml` nadie recibe el aviso.
+
+`OFFICE_SELFTEST=update` con `OFFICE_UPDATE_URL` prueba el botón contra una carpeta servida por HTTP. El flujo `update-test.yml` instala una versión vieja en Windows y Linux y comprueba que se actualice de verdad.
+
 ## Arquitectura
 ```
 src/main/        proceso principal (Node)

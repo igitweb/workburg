@@ -1,6 +1,7 @@
 // End-to-end self-test through the real window (OFFICE_SELFTEST=1):
 // onboarding → building → office → chat with a permission card → board →
 // file cabinet → meeting room → building meeting → history → floors → city. Screenshots go to OFFICE_SELFTEST_SHOTS when set.
+import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -169,6 +170,41 @@ export async function runSelfTest({ window, getCity, agents }) {
       console.log('PING FAILED:', error.stack ?? error);
     }
     return;
+  }
+
+  // OFFICE_SELFTEST=update: updates from the feed in OFFICE_UPDATE_URL by clicking
+  // the button. The new version inherits this mode where the system allows it,
+  // finds nothing newer and leaves its number in OFFICE_HOME/updated.txt.
+  // OFFICE_SELFTEST_UPDATE=look only opens the dialog (for the unsigned Mac app).
+  if (process.env.OFFICE_SELFTEST === 'update') {
+    try {
+      await waitFor('window.__officeReady === true', 60000);
+      const found = await js('window.office.checkForUpdates()');
+      if (found.phase === 'idle') {
+        fs.mkdirSync(process.env.OFFICE_HOME, { recursive: true });
+        fs.writeFileSync(path.join(process.env.OFFICE_HOME, 'updated.txt'), app.getVersion());
+        console.log('UPDATE: running', app.getVersion(), 'and nothing newer');
+        return true;
+      }
+      await waitFor(`!!document.querySelector('[data-test=update-button]')`);
+      await click('[data-test=update-button]');
+      await waitFor(`!!document.querySelector('[data-test=update-dialog]')`);
+      await shot('update-1');
+      console.log('UPDATE: found', JSON.stringify(found));
+      if (process.env.OFFICE_SELFTEST_UPDATE === 'look') return found.phase === 'available';
+      await click('[data-test=update-now]');
+      // With no agents working it installs and quits on its own.
+      const deadline = Date.now() + 180000;
+      while (Date.now() < deadline) {
+        const now = await js('window.office.updateStatus()');
+        if (now.error) throw new Error(now.error);
+        await sleep(500);
+      }
+      throw new Error('Office did not quit to install the update');
+    } catch (error) {
+      console.log('UPDATE FAILED:', error.stack ?? error);
+      return false;
+    }
   }
 
   // OFFICE_SELFTEST=model: picks a model for the mayor, asks a real agent for one

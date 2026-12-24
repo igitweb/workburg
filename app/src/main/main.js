@@ -9,6 +9,7 @@ import { AgentManager } from './agents.js';
 import { addAsset, assetPath, loadBoard, saveBoard } from './boards.js';
 import { listPacks, packFile, writePack } from './packs.js';
 import { PRODUCT, feedbackUrl, systemInfo } from './product.js';
+import { checkForUpdates, downloadUpdate, installUpdate, startUpdateChecks, updateStatus } from './updates.js';
 import { authStatus, cancelLogin, sendLoginCode, startLogin } from './claudeCli.js';
 import { cancelProviderLogin, providerSignedIn, startProviderLogin } from './acpSession.js';
 import { PROVIDERS, installProvider, isProvider, listProviders, resolveLaunch } from './providers.js';
@@ -160,6 +161,11 @@ const handlers = {
   },
   'agent:send': (_e, { agentId, text }) => agents.sendMessage(agentId, text),
   'agent:mode': (_e, { agentId, mode }) => agents.setPermissionMode(agentId, mode),
+  'update:status': () => updateStatus(),
+  'update:check': () => checkForUpdates(),
+  'update:download': () => downloadUpdate(),
+  'update:install': () => installUpdate({ closeAgents: () => agents.closeAll() }),
+  'update:page': () => updateStatus().url && shell.openExternal(updateStatus().url),
   'models:list': () => agents.models(),
   'agent:model': async (_e, { agentId, model, all }) => {
     await agents.setModel(agentId, model, all);
@@ -265,6 +271,7 @@ app.whenReady().then(() => {
     },
   });
   mainWindow.loadFile(path.join(here, '..', '..', 'dist', 'index.html'));
+  startUpdateChecks((status) => mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.send('update:status-changed', status));
   if (process.env.OFFICE_SELFTEST) {
     mainWindow.webContents.once('did-finish-load', async () => {
       const { runSelfTest } = await import('./selftest.js');

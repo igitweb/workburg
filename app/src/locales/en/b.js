@@ -194,4 +194,23 @@ export default {
   '¿La página te mostró un código?': 'Did the page show you a code?',
   'Código enviado. Revisando…': 'Code sent. Checking…',
   'Enviar': 'Send',
+
+  // src/renderer/ui/updates.js
+  "Versión {version}": "Version {version}",
+  "Reiniciar para actualizar": "Restart to update",
+  "Actualizando…": "Updating…",
+  "Hay una versión nueva de Office": "A new version of Office is available",
+  "Seguir trabajando": "Keep working",
+  "Después": "Later",
+  "Actualizar ahora": "Update now",
+  "Abrir la descarga": "Open the download",
+  "Detenerlos y reiniciar": "Stop them and restart",
+  "Reiniciar e instalar": "Restart and install",
+  "⬆ Office {version}": "⬆ Office {version}",
+  "Tienes la {current}. Tu ciudad y tus conversaciones se conservan.": "You have {current}. Your city and your conversations are kept.",
+  "Ver esta versión en GitHub": "See this version on GitHub",
+  "En este sistema la instalación es manual: descarga la versión nueva y reemplaza la app.": "On this system the install is manual: download the new version and replace the app.",
+  "La descarga está lista. Hay agentes trabajando ({n}); puedes esperar a que terminen.": "The download is ready. Some agents are working ({n}); you can wait for them to finish.",
+  "Instalando… Office se abre solo en un momento.": "Installing… Office will open by itself in a moment.",
+  "No se pudo descargar: {error}": "Couldn't download: {error}",
 };

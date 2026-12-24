@@ -19,6 +19,7 @@ import { agentEditor, buildingEditor, buildingForm, meetingForm, officeForm, run
 import { closeScreen, currentScreen, openScreen, showOnScreen, trackTerminal } from './ui/screen.js';
 import { boardChanged, boardIsOpen, closeWhiteboard, currentWhiteboard, openWhiteboard } from './ui/whiteboard.js';
 import { languageSelect, t } from './i18n.js';
+import { UpdatesUi } from './ui/updates.js';
 
 const state = {
   snapshot: null,
@@ -229,6 +230,8 @@ function navigate(view) {
   renderScene();
 }
 
+let updates = null;
+
 function renderHud() {
   const crumbs = [h('button', { class: 'crumb', 'data-test': 'crumb-city', onclick: () => navigate({ type: 'city' }) }, `🏙 ${t('Ciudad')}`)];
   const view = state.view;
@@ -328,6 +331,7 @@ function renderHud() {
     h(
       'div',
       { class: 'hud-right' },
+      updates?.button(),
       ...extra,
       ['office', 'meeting', 'hall'].includes(view.type) && !decorator.active ? h('button', { class: 'pixel-btn small', 'data-test': 'decorate', onclick: startDecorating }, `🛋 ${t('Decorar')}`) : null,
       skinSelect(),
@@ -656,6 +660,10 @@ async function start() {
   await scenes.init(document.getElementById('stage'));
   if (city().settings?.pack) await usePack(city().settings.pack);
   window.addEventListener('resize', () => renderScene());
+  updates = new UpdatesUi({
+    onChange: renderHud,
+    workingAgents: () => Object.values(chats.statusMap()).filter(Boolean).length,
+  });
   if (!city().assistant) {
     renderScene();
     runOnboarding(async ({ name, body, provider }) => {

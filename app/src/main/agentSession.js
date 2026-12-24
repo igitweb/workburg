@@ -115,6 +115,8 @@ export function createAgentSession({
     close() {
       closed = true;
       inputQueue.close();
+      // End its process too: on Windows a running one blocks updating Office.
+      agentQuery.close();
     },
   };
 }

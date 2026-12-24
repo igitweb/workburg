@@ -53,9 +53,11 @@ Grab the installer for your system from [Releases](https://github.com/kaayro/off
 
 > Several agents working at once use up your Claude limits faster. Office itself is free; usage comes from your own account.
 
+**Updates:** from 0.8.0 on, Office shows an ⬆ button when there is a new version. On Windows and Linux one click downloads and installs it; on macOS it opens the download page (Apple only lets signed apps update themselves). Every version also stays in Releases with its notes and installers.
+
 ## Privacy and security
 
-- Everything runs on your computer. Office has no server and collects no data.
+- Everything runs on your computer. Office has no server and collects no data. It only asks GitHub whether there is a new version.
 - Agents only do what your Claude Code permissions allow; anything else, they ask.
 - The first time an agent enters a folder, Office asks you to trust it, just like the terminal.
 - The 💡 button only opens GitHub with an issue that you review and post from your own account.
